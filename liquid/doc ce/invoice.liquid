@@ -1,0 +1,683 @@
+<style type="text/css">
+  /* ===== RESET & BASE ===== */
+  .certificat * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .certificat {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 13px;
+    color: #1a1a1a;
+    background: #ffffff;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    border: 2px solid #2e7d32;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  }
+
+  /* ===== HEADER ===== */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    background: linear-gradient(135deg, #f9fbe7 0%, #e8f5e9 100%);
+    border-bottom: 3px solid #2e7d32;
+    padding: 20px 28px;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2e7d32;
+    width: 160px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+
+  .logo img {
+    height: 80px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+  }
+
+  .title {
+    flex: 1;
+    text-align: center;
+  }
+
+  .title h1 {
+    font-size: 26px !important;
+    font-weight: 800;
+    color: #1b5e20;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 0 !important;
+  }
+
+  .title h2 {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    color: #388e3c;
+    margin: 6px 0 !important;
+    letter-spacing: 0.5px;
+  }
+
+  .title p {
+    margin: 0 !important;
+    color: #444;
+  }
+
+  .title p:last-child {
+    font-size: 11px !important;
+    color: #777;
+    margin-top: 8px !important;
+  }
+
+  /* ===== GREEN UTILITY ===== */
+  .green {
+    color: #2e7d32;
+  }
+
+  /* ===== CONTENT LAYOUT ===== */
+  .content {
+    display: flex;
+    gap: 0;
+    padding: 0;
+  }
+
+  .left {
+    flex: 1.1;
+    padding: 22px 20px 22px 24px;
+    border-right: 2px solid #c8e6c9;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .right {
+  flex: 0.9;
+  padding: 22px 24px 22px 20px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+}
+
+
+  /* ===== BOXES ===== */
+  .box {
+    background: #ffffff;
+    border: 1px solid #c8e6c9;
+    border-left: 4px solid #2e7d32;
+    border-radius: 4px;
+    padding: 12px 14px;
+    line-height: 1.6;
+  }
+
+  .left .box {
+    background: #ffffff;
+  }
+
+  .box p {
+    margin-bottom: 6px;
+    color: #333;
+  }
+
+  .box p:last-child {
+    margin-bottom: 0;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1b5e20;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid #a5d6a7;
+    padding-bottom: 5px;
+    margin-bottom: 10px;
+  }
+
+  /* ===== RIGHT COLUMN ===== */
+  .green-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #2e7d32;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-bottom: 2px solid #a5d6a7;
+    padding-bottom: 8px;
+    width: 100%;
+  }
+
+  .right img[alt="Produit"] {
+    width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 8px;
+    background: #f9f9f9;
+  }
+
+  /* ===== CE BOX ===== */
+  .ce-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    border-radius: 6px;
+    padding: 10px 14px;
+    width: 100%;
+  }
+
+  .ce-box img {
+    height: 60px;
+    flex-shrink: 0;
+  }
+
+  .ce-box p {
+    font-size: 12px;
+    color: #2e7d32;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* ===== GREEN BOX ===== */
+  .green-box {
+    background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+    border: 1.5px solid #81c784;
+    border-radius: 6px;
+    padding: 14px 16px;
+    width: 100%;
+    font-size: 12.5px;
+    color: #1b5e20;
+    line-height: 1.7;
+  }
+
+  .green-box hr {
+    border: none;
+    border-top: 1px solid #a5d6a7;
+    margin: 10px 0;
+  }
+
+  .green-box ul {
+    padding-left: 18px;
+    margin: 4px 0;
+  }
+
+  .green-box ul li {
+    margin-bottom: 3px;
+  }
+
+  .right .box {
+    width: 100%;
+  }
+
+/* ===== FOOTER ===== */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: linear-gradient(135deg, #e8f5e9 0%, #f9fbe7 100%);
+  border-top: 3px solid #2e7d32;
+  padding: 14px 28px;
+}
+
+/* Colonnes */
+.footer-left,
+.footer-center,
+.footer-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ALIGNEMENTS */
+.footer-left {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.footer-center {
+  align-items: center;
+  text-align: center;
+}
+
+.footer-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+.footer-right p {
+  margin: 0;
+  width: auto;
+  text-align: right;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.footer-right p.green {
+  position: relative;
+  left: -30px;
+}
+
+
+.footer p {
+  font-size: 12px;
+  color: #333;
+  margin-bottom: 3px;
+}
+
+.footer p.green {
+  color: #2e7d32;
+}
+
+.signature-img {
+  max-height: 120px;
+  max-width: 120px;
+  object-fit: contain;
+  margin-top: 6px;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.1));
+}
+
+.cachet-img {
+  max-height: 100px;
+  max-width: 100px;
+  object-fit: contain;
+  margin-top: 6px;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.15));
+}
+  
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    font-size: 10px;
+  }
+
+  .certificat {
+    width: 190mm;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    page-break-inside: avoid;
+  }
+
+  .content {
+    display: flex !important;
+    gap: 0;
+  }
+
+  * {
+    max-width: 100%;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .top {
+    padding: 8px 14px;
+  }
+
+  .left, .right {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .box, .ce-box, .green-box {
+    padding: 6px 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .box p {
+    margin-bottom: 1px;
+  }
+}
+
+
+.footer p {
+  font-size: 12px;
+  color: #333;
+  margin-bottom: 3px;
+}
+
+.footer p.green {
+  color: #2e7d32;
+}
+
+.signature-img {
+  max-height: 120px;
+  max-width: 120px;
+  object-fit: contain;
+  margin-top: 6px;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.1));
+}
+
+.cachet-img {
+  max-height: 100px;
+  max-width: 100px;
+  object-fit: contain;
+  margin-top: 6px;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.15));
+}
+  
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    font-size: 10px;
+  }
+
+  .certificat {
+    width: 190mm;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    page-break-inside: avoid;
+    zoom: 0.8;
+  }
+
+  .content {
+    display: flex !important;
+    gap: 0;
+  }
+
+  * {
+    max-width: 100%;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .top {
+    padding: 8px 14px;
+  }
+
+  .left, .right {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .box, .ce-box, .green-box {
+    padding: 6px 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .box p {
+    margin-bottom: 1px;
+  }
+
+  .logo img {
+    height: 45px;
+  }
+
+  .right img[alt="Produit"] {
+    max-height: 110px;
+  }
+
+  .title h1 {
+    font-size: 14px !important;
+  }
+
+  .title h2 {
+    font-size: 10px !important;
+  }
+
+  .section-title {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+
+  .green-title {
+    font-size: 12px;
+  }
+
+  .green-box ul {
+    padding-left: 10px;
+  }
+
+  .green-box hr {
+    margin: 4px 0;
+  }
+
+  .ce-box {
+    padding: 4px 8px;
+  }
+
+  .ce-box img {
+    height: 30px;
+  }
+
+  .footer {
+    padding: 6px 14px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .signature-img {
+    max-height: 50px;
+  }
+
+  .cachet-img {
+    max-height: 60px;
+  }
+}
+
+</style>
+
+<div class="certificat" style="box-sizing:border-box;font-family:'Segoe UI', Arial, sans-serif;font-size:13px;color:#1a1a1a;background:#ffffff;width:100%;max-width:900px;margin:0 auto;border:2px solid #2e7d32;border-radius:6px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.12);">
+  <!-- HEADER -->
+<div class="top" style="box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;background:#e8f5e9;background:linear-gradient(135deg,#f9fbe7 0%,#e8f5e9 100%);border-bottom:3px solid #2e7d32;padding:20px 28px;gap:20px;">
+
+  <div class="logo" style="box-sizing:border-box;display:flex;align-items:center;gap:14px;font-size:15px;font-weight:700;color:#2e7d32;width:160px;line-height:1.4;flex-shrink:0;">
+    <img src="https://cdn.shopify.com/s/files/1/0959/4535/9689/files/LOGO_-_Copie_c925ac04-41a7-4a6c-806d-3019a6eaa103.png?v=1754258212"
+         alt="E-VELO" style="height:80px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.15));">
+    <div>E-VELO<br>Evelostore.fr</div>
+  </div>
+
+  <div class="title" style="box-sizing:border-box;flex:1;text-align:center;">
+      <h1 style="font-size:28px; margin:0; text-align:center; font-weight:800; color:#1b5e20; letter-spacing:1px; text-transform:uppercase;">
+        Déclaration UE de conformité
+      </h1>
+
+      <h2 style="font-size:17px; margin:6px 0; text-align:center; font-weight:normal; color:#388e3c; letter-spacing:0.5px;">
+        CYCLE À ASSISTANCE ÉLECTRIQUE (EPAC)
+      </h2>
+
+      <p style="text-align:center; margin:0; color:#444;">
+        Conforme à la réglementation européenne
+        <strong class="green" style="color:#2e7d32;">EN 15194:2017</strong>
+      </p>
+
+      <p style="text-align:center; margin:8px 0 0; font-size:12px; color:#777;">
+        Certificat modèle n° : EV-EPAC-{{ product.id }} | Version 1.0
+      </p>
+    </div>
+ 
+    <!-- Spacer invisible pour équilibrer le logo -->
+  
+
+</div>
+
+
+  <!-- CONTENT -->
+  <div class="content" style="box-sizing:border-box;display:flex;gap:0;padding:0;">
+
+    <!-- LEFT -->
+    <div class="left" style="box-sizing:border-box;flex:1.1;padding:22px 20px 22px 24px;border-right:2px solid #c8e6c9;background:#fafafa;display:flex;flex-direction:column;gap:14px;">
+
+      <div class="box" style="box-sizing:border-box;background:#ffffff;border:1px solid #c8e6c9;border-left:4px solid #2e7d32;border-radius:4px;padding:12px 14px;line-height:1.6;color:#333;">
+        <p style="margin:0 0 6px;color:#333;">
+          <strong>E-VELO</strong><br>
+          18 Impasse de la frescoule, 13008 Marseille, France<br>
+          contact@evelostore.fr
+        </p>
+
+        <p style="margin:0 0 6px;color:#333;">
+          La présente déclaration de conformité est établie sous la seule responsabilité du fabricant.
+Nous déclarons que le produit décrit ci-dessous est conforme aux exigences essentielles de sécurité et de santé applicables.
+        </p>
+
+        <p style="margin:0 0 6px;color:#333;">
+          Conformité à la directive :
+<strong>2006/42/CE</strong>,
+et à la norme harmonisée <strong>EN 15194:2017</strong>.
+        </p>
+        <p style="margin:0;color:#333;">
+          Le dossier technique est conservé pendant 10 ans à l’adresse du fabricant et peut être mis à disposition des autorités compétentes sur demande.
+        </p>
+      </div>
+
+      <div class="box" style="box-sizing:border-box;background:#ffffff;border:1px solid #c8e6c9;border-left:4px solid #2e7d32;border-radius:4px;padding:12px 14px;line-height:1.6;color:#333;">
+        <h3 class="section-title" style="font-size:12px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid #a5d6a7;padding-bottom:5px;margin:0 0 10px;">1. IDENTIFICATION</h3>
+
+        <p style="margin:0 0 6px;color:#333;"><strong>Marque :</strong> {{ product.vendor }}</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Modèle :</strong> {{ product.title }}</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Référence :</strong> {{ product.handle }}</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Type :</strong> Cycle à assistance électrique (EPAC)</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Version :</strong> V1</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>N° de série / lot :</strong>
+  <span style="border-bottom: 1px dashed #999; display:inline-block; min-width:160px; position:relative; color:#aaa; font-style:italic; font-size:11px;">
+    Numéro apposé sur le cadre
+  </span>
+</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Procédure d’évaluation :</strong> Contrôle interne de la production (Annexe II)</p>
+        <p style="margin:0;color:#333;"><strong>SIRET :</strong> 932 946 538 00015</p>
+      </div>
+
+      <div class="box" style="box-sizing:border-box;background:#ffffff;border:1px solid #c8e6c9;border-left:4px solid #2e7d32;border-radius:4px;padding:12px 14px;line-height:1.6;color:#333;">
+        <h3 class="section-title" style="font-size:12px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid #a5d6a7;padding-bottom:5px;margin:0 0 10px;">2. CARACTÉRISTIQUES</h3>
+
+        <p style="margin:0 0 6px;color:#333;"><strong>Moteur :</strong> 250W</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Batterie :</strong> Lithium-ion</p>
+        <p style="margin:0 0 6px;color:#333;"><strong>Tension :</strong> 36V</p>
+        <p style="margin:0;color:#333;"><strong>Vitesse max :</strong> 25 km/h</p>
+      </div>
+
+      <div class="box" style="box-sizing:border-box;background:#ffffff;border:1px solid #c8e6c9;border-left:4px solid #2e7d32;border-radius:4px;padding:12px 14px;line-height:1.6;color:#333;">
+        <h3 class="section-title" style="font-size:12px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid #a5d6a7;padding-bottom:5px;margin:0 0 10px;">3. NORMES</h3>
+
+        <p style="margin:0 0 6px;color:#333;">EN 15194:2017</p>
+        <p style="margin:0 0 6px;color:#333;">EN 55014-1 / EN 55014-2 (CEM)</p>
+        <p style="margin:0 0 6px;color:#333;">EN 60204-1</p>
+        <p style="margin:0;color:#333;">UN 38.3 (batterie)</p>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right" style="box-sizing:border-box;flex:0.9;padding:22px 24px 22px 20px;background:#ffffff;display:flex;flex-direction:column;gap:14px;align-items:stretch;">
+
+      <h2 class="green-title" style="font-size:20px;font-weight:800;color:#2e7d32;text-align:center;text-transform:uppercase;letter-spacing:2px;border-bottom:2px solid #a5d6a7;padding-bottom:8px;margin:0;width:100%;">{{ product.vendor }}</h2>
+
+      {% if product.featured_image %}
+        <img src="{{ product.featured_image | image_url: width: 600 }}" alt="Produit" style="width:100%;max-height:200px;object-fit:contain;border:1px solid #e0e0e0;border-radius:6px;padding:8px;background:#f9f9f9;box-sizing:border-box;">
+      {% endif %}
+
+      <div class="ce-box" style="box-sizing:border-box;display:flex;align-items:center;gap:12px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;padding:10px 14px;width:100%;">
+        <img src="https://cdn.shopify.com/s/files/1/0959/4535/9689/files/telechargement_4.png?v=1779893466"
+             alt="CE"
+             style="height:60px;flex-shrink:0;">
+        <p style="margin:0;font-size:12px;color:#2e7d32;font-weight:600;line-height:1.4;">Conforme aux exigences européennes</p>
+      </div>
+
+      <div class="green-box" style="box-sizing:border-box;background:#e8f5e9;background:linear-gradient(135deg,#e8f5e9,#f1f8e9);border:1.5px solid #81c784;border-radius:6px;padding:14px 16px;width:100%;font-size:12.5px;color:#1b5e20;line-height:1.7;">
+        <p style="margin:0 0 6px;color:#1b5e20;">
+          Le cycle est conforme à la norme harmonisée <strong>EN 15194:2017</strong> relative aux cycles à assistance électrique (EPAC).
+        </p>
+
+        <hr style="border:none;border-top:1px solid #a5d6a7;margin:10px 0;">
+
+        <p style="margin:0 0 6px;color:#1b5e20;"><strong>Directives applicables :</strong></p>
+<ul style="padding-left:18px;margin:4px 0;color:#1b5e20;">
+  <li style="margin-bottom:3px;">2006/42/CE — Directive Machines</li>
+  <li style="margin-bottom:3px;">2014/30/UE — Directive CEM (Compatibilité Électromagnétique)</li>
+  <li style="margin-bottom:3px;">2011/65/UE — Directive RoHS (Restriction des substances dangereuses)</li>
+  <li style="margin-bottom:3px;">UN 38.3 — Norme de transport des batteries lithium</li>
+</ul>
+
+        <hr style="border:none;border-top:1px solid #a5d6a7;margin:10px 0;">
+
+        <p style="margin:0;color:#1b5e20;">Assistance coupée à 25 km/h.</p>
+      </div>
+
+      <div class="box" style="box-sizing:border-box;background:#ffffff;border:1px solid #c8e6c9;border-left:4px solid #2e7d32;border-radius:4px;padding:12px 14px;line-height:1.6;color:#333;width:100%;">
+        <h3 class="section-title" style="font-size:12px;font-weight:700;color:#1b5e20;text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid #a5d6a7;padding-bottom:5px;margin:0 0 10px;">4. USAGE</h3>
+
+        <p style="margin:0 0 6px;color:#333;"><strong>Usage :</strong> urbain / loisir</p>
+
+        <p style="margin:0 0 6px;color:#333;"><strong>Restrictions :</strong></p>
+        <p style="margin:0 0 6px;color:#333;">- 25 km/h max</p>
+        <p style="margin:0 0 6px;color:#333;">- modification interdite</p>
+        <p style="margin:0;color:#333;">- compétition interdite</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer" style="box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;background:#e8f5e9;background:linear-gradient(135deg,#e8f5e9 0%,#f9fbe7 100%);border-top:3px solid #2e7d32;padding:14px 28px;">
+
+    <div class="footer-left" style="box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;">
+      <p style="margin:0 0 3px;font-size:12px;color:#333;"><strong class="green" style="color:#2e7d32;">Lieu :</strong> Marseille</p>
+      <p style="margin:0 0 3px;font-size:12px;color:#333;"><strong class="green" style="color:#2e7d32;">Date :</strong> {{ 'now' | date: "%d/%m/%Y" }}</p>
+      <p style="margin:0;font-size:12px;color:#333;"><strong class="green" style="color:#2e7d32;">Version :</strong> 1.0</p>
+    </div>
+
+    <div class="footer-center" style="box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;">
+      <p class="green" style="margin:0 0 3px;font-size:12px;color:#2e7d32;"><strong>Responsable conformité</strong></p>
+      <p style="margin:0 0 3px;font-size:12px;color:#333;">Laurent Moreau</p>
+
+      <img src="https://cdn.shopify.com/s/files/1/0959/4535/9689/files/signature-evelostore.png?v=1779887406"
+           class="signature-img" style="max-height:120px;max-width:120px;object-fit:contain;margin-top:6px;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.1));">
+    </div>
+
+   <div class="footer-right" style="box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:flex-end;text-align:right;">
+  <p class="green" style="margin:0 30px 6px 0;font-size:12px;color:#2e7d32;text-align:right;"><strong>Cachet</strong></p>
+  <img src="https://cdn.shopify.com/s/files/1/0959/4535/9689/files/cachet-e-velo-evelostore-fr.png?v=1779887571"
+       class="cachet-img" style="max-height:100px;max-width:100px;object-fit:contain;margin-top:6px;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.15));">
+</div>
+
+</div>
+
+
+</div>

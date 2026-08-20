@@ -1,0 +1,541 @@
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+
+    {% # ===== Logo Resolution ===== %}
+    {% assign logo_src = '' %}
+    {% if templateLogo != blank and templateLogo != empty %}
+      {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+        {% assign logo_src = templateLogo %}
+      {% else %}
+        {% assign logo_src = baseUrl | append: templateLogo %}
+      {% endif %}
+    {% elsif templateSettings.logo_config.logoUrl != blank %}
+      {% assign logo_src = templateSettings.logo_config.logoUrl %}
+    {% elsif generalSettings.logoUrl != blank %}
+      {% assign logo_src = generalSettings.logoUrl %}
+    {% elsif logoUrl != blank %}
+      {% assign logo_src = logoUrl %}
+    {% endif %}
+
+    {% # ===== Header Box: Logo (Left) + DELIVERY NOTE Title (Right) ===== %}
+    <div class="header-box">
+      <div class="header-logo-col">
+        {% if logo_src != blank %}
+          <img src="{{ logo_src }}" alt="logo" class="logo-img">
+        {% elsif storeName != blank %}
+          <h2 class="store-name-heading">{{ storeName }}</h2>
+        {% else %}
+          <div class="logo-placeholder">
+            <span class="logo-text-top">TNC</span>
+            <span class="logo-text-main">NOURISH</span>
+            <span class="logo-text-sub">Collective</span>
+          </div>
+        {% endif %}
+      </div>
+      <div class="header-title-col">
+        <h1 class="invoice-title">DELIVERY NOTE</h1>
+      </div>
+    </div>
+
+    {% # ===== Tax Number Line ===== %}
+    {% assign displayTaxNumber = storeTaxNumber | default: generalSettings.taxNumber | default: 'MT29468815' %}
+    <div class="tax-number-line">
+      <p>{{ taxNumberLabel | default: 'Tax number' }}: {{ displayTaxNumber }}</p>
+    </div>
+
+    {% # ===== Overview Box: Bill To | Ship To | Order Details ===== %}
+    <div class="overview-box">
+      <!-- Column 1: Bill To -->
+      <div class="overview-col">
+        <h3 class="overview-heading">{{ billToLabel | default: 'BILL TO' }}</h3>
+        <div class="overview-details">
+          {% if billingCustomerName != blank %}
+            <p class="info-name">{{ billingCustomerName }}</p>
+          {% endif %}
+          {% if billingCompany != blank %}
+            <p>{{ billingCompany }}</p>
+          {% endif %}
+          {% if address1Billing != blank %}
+            <p>{{ address1Billing }}</p>
+          {% endif %}
+          {% if address2Billing != blank %}
+            <p>{{ address2Billing }}</p>
+          {% endif %}
+          {% if combinedBillingAddress != blank %}
+            <p>{{ combinedBillingAddress }}</p>
+          {% endif %}
+          {% if countryBilling != blank %}
+            <p>{{ countryBilling }}</p>
+          {% endif %}
+          {% if phoneBilling != blank %}
+            <p>{{ phoneBilling }}</p>
+          {% endif %}
+          {% if billingEmail != blank %}
+            <p>{{ billingEmail }}</p>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <!-- Column 2: Ship To -->
+      <div class="overview-col">
+        <h3 class="overview-heading">{{ shipToLabel | default: 'SHIP TO' }}</h3>
+        <div class="overview-details">
+          {% if shippingCustomerName != blank %}
+            <p class="info-name">{{ shippingCustomerName }}</p>
+          {% endif %}
+          {% if shippingCompany != blank %}
+            <p>{{ shippingCompany }}</p>
+          {% endif %}
+          {% if shippingAddress1 != blank %}
+            <p>{{ shippingAddress1 }}</p>
+          {% endif %}
+          {% if shippingAddress2 != blank %}
+            <p>{{ shippingAddress2 }}</p>
+          {% endif %}
+          {% if combinedShippingAddress != blank %}
+            <p>{{ combinedShippingAddress }}</p>
+          {% endif %}
+          {% if shippingCountry != blank %}
+            <p>{{ shippingCountry }}</p>
+          {% endif %}
+          {% if shippingPhone != blank %}
+            <p>{{ shippingPhone }}</p>
+          {% endif %}
+          {% if shippingEmail != blank %}
+            <p>{{ shippingEmail }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Column 3: Order Details -->
+      <div class="overview-col order-details-col">
+        <div class="overview-details">
+          {% assign displayOrderName = fullOrderName | default: order.name | default: '#1005' %}
+          <p><span class="detail-label">{{ orderNumberLabel | default: 'Order Number' }}:</span> <span class="detail-value">{{ displayOrderName }}</span></p>
+
+          {% assign displayInvoiceName = fullInvoiceName | default: invoiceName | default: displayOrderName %}
+          <p><span class="detail-label">{{ invoiceNumberLabel | default: 'Invoice Number' }}:</span> <span class="detail-value">{{ displayInvoiceName }}</span></p>
+
+          {% assign displayOrderDate = order.orderDate | default: orderDate | default: '7 August 2026' %}
+          <p>
+            <span class="detail-label">{{ orderDateTextLabel | default: 'Order Date' }}:</span>
+            <span class="detail-value">
+              {% if displayOrderDate contains '202' or displayOrderDate contains 'August' or displayOrderDate contains 'December' or displayOrderDate contains 'Jan' or displayOrderDate contains 'Feb' %}
+                {{ displayOrderDate }}
+              {% else %}
+                {{ displayOrderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+              {% endif %}
+            </span>
+          </p>
+
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Items Table ===== %}
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-items">{{ itemsLabel | default: 'Items' }}</th>
+          <th class="col-qty">{{ qtyLabel | default: 'Qty' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% assign items_to_render = lineItems %}
+        {% if items_to_render != blank and items_to_render.size > 0 %}
+          {% for item in items_to_render %}
+            <tr>
+              <td class="col-items">
+                <div class="item-name">{{ item.name | default: item.title | default: 'After Sun Moisturising Butter - Tan Prolonger' }}</div>
+                {% if item.variantName != blank and item.variantName != 'Default Title' %}
+                  <div class="item-sub">{{ item.variantName }}</div>
+                {% elsif item.variant_title != blank and item.variant_title != 'Default Title' %}
+                  <div class="item-sub">{{ item.variant_title }}</div>
+                {% endif %}
+                {% if item.sku != blank %}
+                  <div class="item-sub">{{ lineItemsTextLabel | default: 'SKU' }}: {{ item.sku }}</div>
+                {% endif %}
+              </td>
+              <td class="col-qty">{{ item.qty | default: item.quantity | default: 1 }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          {% # Fallback preview row %}
+          <tr>
+            <td class="col-items">
+              <div class="item-name">After Sun Moisturising Butter - Tan Prolonger</div>
+            </td>
+            <td class="col-qty">1</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+
+
+    {% # ===== Delivery Sign-Off Section ===== %}
+    <div class="sign-off-section">
+      <div class="sign-off-row">
+        <div class="sign-off-item">
+          <p class="sign-off-title">Received by (Name &amp; Surname)</p>
+          <div class="sign-off-line"></div>
+        </div>
+        <div class="sign-off-item">
+          <p class="sign-off-title">Signature</p>
+          <div class="sign-off-line"></div>
+        </div>
+      </div>
+      <div class="sign-off-row">
+        <div class="sign-off-item date-item">
+          <p class="sign-off-title">Date</p>
+          <div class="sign-off-line"></div>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Custom Content ===== %}
+    {% if isShowOtherCustomContent and otherCustomerContent != blank %}
+      <div class="section-terms">
+        {{ otherCustomerContent | raw }}
+      </div>
+    {% endif %}
+
+    {% # ===== Footer ===== %}
+    <footer>
+      {% if isShowStoreContactBlock or isShowThankYouBlock or isShowLogoFooterBlock %}
+        <div class="footer-grid">
+          {% if isShowStoreContactBlock %}
+            <div class="store-info-block footer-store-row">
+              <div class="info-block store-info">
+                {% if isShowFooterStoreName and storeName != blank %}
+                  <h3 class="heading store-name">{{ storeName }}</h3>
+                {% endif %}
+                {% if isShowFooterCompanyName and storeCompanyName != blank %}
+                  <p class="store-detail">{{ storeCompanyName }}</p>
+                {% endif %}
+                {% if isShowFooterTaxNumber and storeTaxNumber != blank %}
+                  <p class="store-detail">{{ taxNumberLabel | default: 'Tax number' }}: {{ displayTaxNumber }}</p>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+
+          {% if isShowThankYouBlock %}
+            <div class="thank-you-info-block">
+              {% if isShowFooterHeading %}
+                <p class="footer-thankyou-title subtitle">{{ footerHeading }}</p>
+              {% endif %}
+              {% if isShowFooterSubcontent %}
+                <p class="footer-thankyou-sub">{{ footerSubcontent }}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if isShowLogoFooterBlock %}
+            <div class="footer-right">
+              {% if isShowFooterLogo and footerLogo != empty %}
+                <img src="{{ footerLogo }}" alt="logo" class="footer-logo-img">
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>
+
+
+{% # ===== CSS Styles ===== %}
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img {
+    vertical-align: middle;
+  }
+
+  p, h1, h2, h3, h4, h5, h6, span {
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
+    line-height: 1.4;
+  }
+
+  /* Base Container */
+  .main-content {
+    position: relative;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 100%;
+    font-family: {{ bodyFont | default: 'Helvetica, Arial, sans-serif' }};
+    font-size: 13px;
+    color: {{ bodyColor | default: '#000000' }};
+    background-color: #ffffff;
+  }
+
+  /* 1. Header Box */
+  .header-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid {{ borderColor | default: '#707070' }};
+    width: 100%;
+    min-height: 80px;
+  }
+
+  .header-logo-col {
+    padding: 12px 16px;
+    border-right: 1px solid {{ borderColor | default: '#707070' }};
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .logo-img {
+    max-width: {{ logoWidth | default: 180 }}px;
+    max-height: 70px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .logo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.1;
+  }
+
+  .logo-text-top {
+    font-family: 'Times New Roman', Garamond, serif;
+    font-size: 24px;
+    color: #8a8a8a;
+    letter-spacing: 1px;
+  }
+
+  .logo-text-main {
+    font-family: 'Times New Roman', Garamond, serif;
+    font-size: 22px;
+    font-weight: bold;
+    color: #5a5a5a;
+    letter-spacing: 2px;
+  }
+
+  .logo-text-sub {
+    font-family: 'Brush Script MT', cursive, serif;
+    font-size: 14px;
+    color: #d4a373;
+  }
+
+  .store-name-heading {
+    font-size: 18px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .header-title-col {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .invoice-title {
+    font-family: 'Helvetica', 'Arial', sans-serif;
+    font-size: 24px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: {{ headingColor | default: '#000000' }};
+    letter-spacing: 0.5px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* 2. Tax Number Line */
+  .tax-number-line {
+    margin-top: 2px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: {{ bodyColor | default: '#000000' }};
+  }
+
+  /* 3. Overview Box (Bill To / Ship To / Order Details) */
+  .overview-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 1px solid {{ borderColor | default: '#707070' }};
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .overview-col {
+    padding: 12px;
+    border-right: 1px solid {{ borderColor | default: '#707070' }};
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 120px;
+  }
+
+  .overview-col:last-child {
+    border-right: none;
+  }
+
+  .overview-heading {
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: {{ headingColor | default: '#000000' }};
+    margin-bottom: 6px;
+  }
+
+  .overview-details p {
+    font-size: 13px;
+    line-height: 1.4;
+    color: {{ bodyColor | default: '#000000' }};
+  }
+
+  .info-name {
+    font-weight: bold;
+  }
+
+  .detail-label {
+    font-weight: bold;
+    color: {{ headingColor | default: '#1a3a5c' }};
+  }
+
+  .detail-value {
+    color: {{ headingColor | default: '#1a3a5c' }};
+  }
+
+  /* 4. Items Table */
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid {{ borderColor | default: '#707070' }};
+    margin-bottom: 24px;
+  }
+
+  .items-table th,
+  .items-table td {
+    padding: 8px 12px;
+    border-right: 1px solid {{ borderColor | default: '#707070' }};
+    font-size: 13px;
+  }
+
+  .items-table th:last-child,
+  .items-table td:last-child {
+    border-right: none;
+  }
+
+  .items-table th {
+    font-weight: bold;
+    color: {{ headingColor | default: '#000000' }};
+    border-bottom: 1px solid {{ borderColor | default: '#707070' }};
+    background-color: #ffffff;
+  }
+
+  .items-table td {
+    border-bottom: 1px solid {{ borderColor | default: '#707070' }};
+    vertical-align: top;
+  }
+
+  .items-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .col-items {
+    text-align: left;
+    width: 80%;
+  }
+
+  .col-qty {
+    text-align: right;
+    width: 20%;
+  }
+
+  .item-name {
+    font-weight: bold;
+  }
+
+  .item-sub {
+    font-size: 11px;
+    color: #555555;
+    margin-top: 2px;
+  }
+
+  /* 6. Sign-off Section */
+  .sign-off-section {
+    margin-top: 32px;
+    margin-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    font-size: 13px;
+  }
+
+  .sign-off-row {
+    display: flex;
+    gap: 48px;
+    width: 100%;
+  }
+
+  .sign-off-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .sign-off-item.date-item {
+    flex: 0 0 45%;
+  }
+
+  .sign-off-title {
+    font-weight: bold;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .sign-off-line {
+    border-bottom: 1px solid {{ borderColor | default: '#707070' }};
+    width: 100%;
+  }
+
+  /* 7. Footer */
+  footer {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
+  }
+
+  .trademark {
+    text-align: center;
+    font-size: 11px;
+    color: #888888;
+    margin-top: 16px;
+  }
+
+  @media print {
+    .trademark {
+      display: none;
+    }
+  }
+</style>
+

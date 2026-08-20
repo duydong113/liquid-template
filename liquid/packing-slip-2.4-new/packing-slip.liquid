@@ -1,0 +1,498 @@
+{% comment %}
+  PACKING SLIP — RECEIPT STYLE 2.4" x 4.5" (max)
+  Auto-scaling: shrinks font if content exceeds 4.5" height
+  Prints 1 slip per order
+{% endcomment %}
+
+{% comment %} === SECTION 1: VARIABLE INITIALIZATION === {% endcomment %}
+
+{% comment %} Count visible columns for the product table {% endcomment %}
+{% assign column_count = 1 %}
+{% if templateSettings.product_config.isShowProductQuantity %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+
+{% comment %} Date/time format derived from template settings {% endcomment %}
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%m/%d/%Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% comment %} Logo URL — use template setting or fallback {% endcomment %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% comment %} Core order data bindings {% endcomment %}
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign pageId = documentId %}
+
+{% comment %} Calculate logo width based on user-configured size percentage {% endcomment %}
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+
+
+{% comment %} === SECTION 2: IMPORT FONTS === {% endcomment %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+
+{% comment %} === SECTION 3: CSS STYLES === {% endcomment %}
+<style>
+  /* Design tokens — colors and spacing */
+  #{{ pageId }} {
+    --ps-text: #1a1a1a;
+    --ps-text-light: #555555;
+    --ps-bg: #FFFFFF;
+    --ps-border: #d0d0d0;
+    --ps-divider: #e8e8e8;
+  }
+
+  /* Base typography — Inter for body, Georgia for headings */
+  #{{ pageId }} {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, -apple-system, sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Prevent images and rows from breaking across pages */
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  /* Default paragraph style */
+  #{{ pageId }} p {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.4;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  /* Hide trademark watermark on print */
+  @media print {
+    #{{ pageId }} .ps-trademark { display: none; }
+  }
+
+  /* Logo sizing from template config */
+  #{{ pageId }} .logo-img { width: {{ logoWidth }}px; }
+
+  /* Container — 2.4" wide, max 4.5" tall (96dpi: 230.4px × 432px) */
+  #{{ pageId }}.ps-container {
+    position: relative;
+    width: 230.4px;
+    max-height: 432px;
+    overflow: hidden;
+    padding: 14px 12px 12px 12px;
+    box-sizing: border-box;
+    background: var(--ps-bg);
+    border: 1px solid #e0e0e0;
+    border-radius: 2px;
+  }
+
+  /* ── HEADER — Centered order number with elegant serif font ── */
+  #{{ pageId }} .ps-header {
+    text-align: center;
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+
+  /* "Order #" title — clean serif font matching the image */
+  #{{ pageId }} .ps-order-title {
+    font-family: Georgia, {{ templateSettings.style_config.titleFont }}, 'Times New Roman', serif;
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--ps-text);
+    margin: 0 0 2px 0;
+    line-height: 1.2;
+    letter-spacing: 0.3px;
+  }
+
+  /* Order number value below the title */
+  #{{ pageId }} .ps-order-number {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--ps-text-light);
+    margin: 2px 0 0 0;
+  }
+
+  /* Order date displayed under order number */
+  #{{ pageId }} .ps-order-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--ps-text-light);
+    margin: 2px 0 0 0;
+  }
+
+  /* ── PRODUCT TABLE — Item names + Qty columns ── */
+  #{{ pageId }} .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 0;
+  }
+
+  /* Table header row */
+  #{{ pageId }} .ps-table thead th {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ps-text);
+    padding: 6px 0;
+    border-bottom: 1px solid var(--ps-text);
+  }
+
+  #{{ pageId }} .ps-table thead th p {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ps-text);
+    margin: 0;
+  }
+
+  /* Table body rows — dotted separator between items */
+  #{{ pageId }} .ps-table tbody tr {
+    border-bottom: 1px dotted var(--ps-divider);
+  }
+
+  #{{ pageId }} .ps-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  /* Table body cells */
+  #{{ pageId }} .ps-table tbody td {
+    padding: 5px 0;
+    font-size: 10px;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .ps-table tbody td p {
+    font-size: 10px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    margin: 0;
+  }
+
+  /* Product name — normal weight */
+  #{{ pageId }} .ps-table .ps-product-name {
+    font-weight: 400;
+    color: var(--ps-text);
+  }
+
+  /* Product detail lines (SKU, variant, etc.) — smaller and lighter */
+  #{{ pageId }} .ps-table .ps-product-detail {
+    font-size: 8px;
+    color: var(--ps-text-light);
+    line-height: 1.3;
+  }
+
+  /* Description column takes most of the width */
+  #{{ pageId }} .ps-table .ps-desc-col {
+    width: 78%;
+    text-align: left;
+  }
+
+  /* Quantity column — right-aligned */
+  #{{ pageId }} .ps-table .ps-qty-col {
+    width: 22%;
+    text-align: right;
+  }
+
+  /* Summary row in table footer (total items / weight) */
+  #{{ pageId }} .ps-table tfoot td {
+    padding: 6px 0;
+    font-size: 10px;
+    border-top: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-label {
+    font-style: italic;
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-value {
+    font-weight: 600;
+    text-transform: uppercase;
+    text-align: right;
+  }
+
+  /* ── FOOTER — Thank-you message, website URL, and logo ── */
+  #{{ pageId }} .ps-footer {
+    text-align: center;
+    padding-top: 12px;
+    margin-top: 10px;
+  }
+
+  /* "Thank you for your order!" text — clean serif, italic */
+  #{{ pageId }} .ps-thank-you {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 12px;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--ps-text);
+    margin: 0 0 4px 0;
+    letter-spacing: 0.2px;
+  }
+
+  /* Store website URL */
+  #{{ pageId }} .ps-website {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--ps-text-light);
+    margin: 0 0 8px 0;
+  }
+
+  /* Logo at footer — centered, constrained size */
+  #{{ pageId }} .ps-logo-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  #{{ pageId }} .ps-logo-footer .logo-img {
+    max-width: 50px;
+    max-height: 50px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  /* Custom footer rich-text area */
+  #{{ pageId }} .ps-custom-footer p {
+    font-size: 8px;
+    color: var(--ps-text-light);
+    margin: 2px 0;
+    line-height: 1.3;
+  }
+
+  /* Order notes section */
+  #{{ pageId }} .ps-notes {
+    padding: 0;
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .ps-notes-title {
+    font-weight: 700;
+    font-size: 10px;
+    color: var(--ps-text);
+    margin-bottom: 2px;
+  }
+
+  #{{ pageId }} .ps-notes-text {
+    font-size: 9px;
+    color: var(--ps-text-light);
+  }
+
+  /* Trademark watermark */
+  #{{ pageId }} .ps-trademark {
+    font-style: italic;
+    font-size: 7px;
+    color: var(--ps-text-light);
+  }
+
+  /* Print: set paper size to 2.4" wide, auto height */
+  @media print {
+    @page {
+      size: 2.4in auto;
+      margin: 0;
+    }
+    #{{ pageId }}.ps-container {
+      width: 2.4in;
+      max-height: none;
+      padding: 0.12in 0.1in;
+      border: none;
+      border-radius: 0;
+    }
+  }
+</style>
+
+
+{% comment %} === SECTION 4: HTML LAYOUT === {% endcomment %}
+
+<div id="{{ pageId }}" class="ps-container">
+
+  {% comment %} Header — Order title with inline order number {% endcomment %}
+  <div class="ps-header">
+    <p class="ps-order-title">Order #{% if templateSettings.order_config.isShowOrderNumber %}{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}{% endif %}</p>
+    {% if templateSettings.order_config.isShowOrderDate %}
+      <p class="ps-order-date">
+        {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+      </p>
+    {% endif %}
+  </div>
+
+  {% comment %} Product table — Item names and quantities {% endcomment %}
+  <div class="ps-body">
+    <table class="ps-table">
+      <thead>
+        <tr>
+          <th class="ps-desc-col"><p>{{ label.itemsLabel | default: "Item name/descriptions" }}</p></th>
+          {% if templateSettings.product_config.isShowProductQuantity %}
+            <th class="ps-qty-col"><p>{{ label.lineItems.qtyLabel | default: "Qty" }}</p></th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in lineItems %}
+          <tr>
+            <td>
+              <p class="ps-product-name">{{ item.name }}</p>
+              {% if templateSettings.product_config.isShowDescription %}
+                <p class="ps-product-detail">{{ item.description }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowSku %}
+                <p class="ps-product-detail">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductVariantName %}
+                <p class="ps-product-detail">{{ item.variantName }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductWeight %}
+                <p class="ps-product-detail">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductVendor %}
+                <p class="ps-product-detail">{{ label.lineItems.vendorLabel }}: {{ item.vendor }}</p>
+              {% endif %}
+            </td>
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <td class="ps-qty-col"><p>{{ item.qty }}</p></td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% if templateSettings.product_config.isShowProductTotalQuantity or templateSettings.product_config.isShowProductTotalWeight %}
+        <tfoot>
+          <tr>
+            {% if templateSettings.product_config.isShowProductTotalQuantity %}
+              <td class="ps-summary-label">
+                <p>Total Items: <strong>{{ totalQuantityOrdered }}</strong></p>
+              </td>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTotalWeight %}
+              <td class="ps-summary-value">
+                <p>{{ totalWeight }}</p>
+              </td>
+            {% else %}
+              {% if templateSettings.product_config.isShowProductTotalQuantity %}
+                <td></td>
+              {% endif %}
+            {% endif %}
+          </tr>
+        </tfoot>
+      {% endif %}
+    </table>
+  </div>
+
+  {% comment %} Order notes — only shown if enabled in settings {% endcomment %}
+  {% if templateSettings.other_config.isShowOrderNotes %}
+    <div class="ps-notes">
+      <p class="ps-notes-title">{{ label.notesText }}</p>
+      <p class="ps-notes-text">{{ order.notes }}</p>
+    </div>
+  {% endif %}
+
+  {% comment %} Footer — Thank-you message, website URL, and logo {% endcomment %}
+  <div class="ps-footer">
+
+    {% comment %} Thank-you text — custom or default {% endcomment %}
+    {% if templateSettings.other_config.isShowFooterNotes %}
+      {% if templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+        <p class="ps-thank-you">{{ templateSettings.other_config.footerNotesDetail }}</p>
+      {% else %}
+        <p class="ps-thank-you">{{ label.thankYouText | default: "Thank you for your order!" }}</p>
+      {% endif %}
+    {% else %}
+      <p class="ps-thank-you">Thank you for your order!</p>
+    {% endif %}
+
+    {% comment %} Store website URL {% endcomment %}
+    {% assign storeDomain = templateSettings.heading_config.storeDomain | default: generalSettings.storeDomain | strip %}
+    {% if storeDomain != blank %}
+      <p class="ps-website">{{ storeDomain }}</p>
+    {% endif %}
+
+    {% comment %} Logo always displayed at bottom center {% endcomment %}
+    {% if templateLogo != blank and templateLogo != empty and templateLogo != nil %}
+      <div class="ps-logo-footer">
+        {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+          <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% comment %} Custom footer rich-text content {% endcomment %}
+    {% if templateSettings.other_config.isShowCustomFooterText %}
+      <div class="ps-custom-footer" style="margin-top:6px;">
+        {{ templateSettings.other_config.contentFooterText | raw }}
+      </div>
+    {% endif %}
+  </div>
+
+  {% comment %} Trademark watermark (hidden on print) {% endcomment %}
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <div style="text-align:center; margin-top:6px;">
+      <p class="ps-trademark">{{ label.createByMagestore }}</p>
+    </div>
+  {% endif %}
+
+</div>
+
+
+{% comment %} === SECTION 5: AUTO-SCALE SCRIPT ===
+  Measures content height after render; if it exceeds 4.5" (432px at 96dpi),
+  applies CSS transform to shrink everything proportionally.
+  - MAX_HEIGHT_PX: max slip height in pixels
+  - MIN_SCALE: floor ratio to keep text readable
+{% endcomment %}
+
+<script>
+(function() {
+  /* Maximum slip height in px (4.5" × 96dpi = 432px) */
+  var MAX_HEIGHT_PX = 432;
+  /* Never shrink below 55% — keeps text legible */
+  var MIN_SCALE = 0.55;
+  /* Slip width in px (2.4" × 96dpi = 230.4px) */
+  var SLIP_WIDTH_PX = 230.4;
+
+  var container = document.getElementById('{{ pageId }}');
+  if (!container) return;
+
+  /* Wait for fonts and images to load before measuring */
+  setTimeout(function() {
+    /* Remove max-height to measure true content height */
+    container.style.maxHeight = 'none';
+    container.style.overflow = 'visible';
+
+    var actualHeight = container.scrollHeight;
+
+    if (actualHeight > MAX_HEIGHT_PX) {
+      /* Content overflows — calculate scale factor */
+      var scale = MAX_HEIGHT_PX / actualHeight;
+      if (scale < MIN_SCALE) scale = MIN_SCALE;
+
+      /* Apply CSS transform to shrink content uniformly */
+      container.style.transformOrigin = 'top left';
+      container.style.transform = 'scale(' + scale + ')';
+      /* Expand width inversely so scaled result equals original width */
+      container.style.width = (SLIP_WIDTH_PX / scale) + 'px';
+      container.style.maxHeight = (MAX_HEIGHT_PX / scale) + 'px';
+      container.style.overflow = 'hidden';
+    } else {
+      /* Content fits — restore height constraint */
+      container.style.maxHeight = MAX_HEIGHT_PX + 'px';
+      container.style.overflow = 'hidden';
+    }
+  }, 100);
+})();
+</script>

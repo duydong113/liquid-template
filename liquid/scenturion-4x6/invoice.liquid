@@ -1,0 +1,352 @@
+
+{% assign dateTimeFormat = "%d-%m-%Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems | default: order.lineItems %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+  @page {
+    size: 4in 6in;
+    margin: 0;
+  }
+
+  @media print {
+    #{{ pageId }} .trademark { display: none; }
+  }
+
+  #{{ pageId }} {
+    width: 4in;
+    min-height: 6in;
+    max-width: 4in;
+    margin: 0 auto;
+    padding: 16px 20px;
+    box-sizing: border-box;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    font-size: 9px;
+    color: #1a1a1a;
+    background: #fff;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #{{ pageId }} * {
+    box-sizing: border-box;
+  }
+
+  #{{ pageId }} .sc-header {
+    text-align: center;
+    padding-bottom: 12px;
+  }
+
+  #{{ pageId }} .sc-logo {
+    width: {{ logoWidth }}px;
+    max-width: 200px;
+    height: auto;
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .sc-website {
+    font-size: 16px;
+    color: #333;
+    margin: 0px 0 0 0;
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .sc-email {
+    font-size: 16px;
+    color: #333;
+    margin: 0px 0 0 0;
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .sc-divider {
+    border: none;
+    border-top: 0.6px dashed #000000 !important;
+    margin: 10px 0;
+  }
+
+  #{{ pageId }} .sc-divider-thick {
+    border: none;
+    border-top: 0.6px dashed;
+    color: black;
+    margin: 10px 0;
+  }
+
+  #{{ pageId }} .sc-order-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  #{{ pageId }} .sc-order-info span {
+    font-size: 12px;
+    color: black;
+  }
+
+  #{{ pageId }} .sc-order-info .sc-bold {
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  #{{ pageId }} .sc-shipping {
+    margin: 8px 0;
+  }
+
+  #{{ pageId }} .sc-shipping-label {
+    font-size: 10px;
+    font-weight: 400;
+    color: black;
+    text-transform: normal;
+    letter-spacing: 0.3px;
+    margin: 0 0 2px 0;
+  }
+
+  #{{ pageId }} .sc-shipping-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0 0 2px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .sc-shipping-address {
+    font-size: 9px;
+    color: black;
+    margin: 0;
+    line-height: 1.5;
+  }
+  
+  #{{ pageId }} .sc-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+
+  #{{ pageId }} .sc-items-table thead tr {
+    border-bottom: 1.5px dashed #1a1a1a;
+  }
+
+  #{{ pageId }} .sc-items-table thead th {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #1a1a1a;
+    text-transform: none;
+    padding: 1px 4px;
+    text-align: left;
+    border: none;
+    background: transparent;
+  }
+
+  #{{ pageId }} .sc-items-table thead th.text-right {
+    text-align: right;
+  }
+
+  #{{ pageId }} .sc-items-table thead th.text-center {
+    text-align: center;
+  }
+
+  #{{ pageId }} .sc-items-table tbody tr {
+    border-top: 1px solid #e5e5e5;
+  }
+
+
+  #{{ pageId }} .sc-items-table tbody td {
+    font-size: 9px;
+    padding: 4px 4px;
+    vertical-align: top;
+    border: none;
+    color: #333;
+  }
+
+  #{{ pageId }} .sc-items-table tbody td.text-right {
+    text-align: right;
+  }
+
+  #{{ pageId }} .sc-items-table tbody td.text-center {
+    text-align: center;
+  }
+
+  #{{ pageId }} .sc-product-name {
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0;
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .sc-product-variant {
+    font-weight: 400;
+    color: #777;
+    font-size: 8px;
+    margin: 1px 0 0 0;
+  }
+
+  #{{ pageId }} .sc-product-desc {
+    font-weight: 400;
+    color: #555;
+    font-size: 7.5px;
+    margin: 2px 0 0 0;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .sc-col-items { width: 52%; }
+  #{{ pageId }} .sc-col-qty   { width: 12%; }
+  #{{ pageId }} .sc-col-price { width: 18%; }
+  #{{ pageId }} .sc-col-sub   { width: 18%; }
+
+  #{{ pageId }} .sc-total-section {
+    text-align: right;
+    padding: 8px 4px 0 0;
+  }
+
+  #{{ pageId }} .sc-total-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin: 2px 0;
+    font-size: 9px;
+    color: #333;
+  }
+
+  #{{ pageId }} .sc-total-paid {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1a1a1a;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  #{{ pageId }} .sc-footer {
+    text-align: center;
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
+  #{{ pageId }} .sc-thank-you {
+    font-family: 'Arial', Georgia, serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: black;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+  }
+  
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 16px;
+    font-size: 7px;
+    color: #aaa;
+  }
+
+  #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+</style>
+
+
+<div id="{{ pageId }}">
+
+  <div class="sc-header">
+    {% if templateLogo != blank and templateLogo != empty and templateLogo != nil %}
+      <div>
+        {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+          <img src="{{ templateLogo }}" alt="logo" class="sc-logo" />
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="sc-logo" />
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% assign storeDomain = templateSettings.heading_config.storeDomain | default: generalSettings.storeDomain | strip %}
+    {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+
+    {% if storeDomain != empty %}
+      <div class="sc-website">{{ storeDomain }}</div>
+    {% endif %}
+    {% if storeEmail != empty %}
+      <div class="sc-email">{{ storeEmail }}</div>
+    {% endif %}
+  </div>
+
+  <hr class="sc-divider" />
+  <div class="sc-order-info">
+    <span>Order no: <span class="sc-bold">{{ order.name }}</span></span>
+    <span>Order date: <span class="sc-bold">{{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span></span>
+  </div>
+  <hr class="sc-divider" />
+
+  <div class="sc-shipping">
+    <div class="sc-shipping-label">Shipping Address</div>
+    <div class="sc-shipping-name">{{ shippingAddress.customerName }}</div>
+    <div class="sc-shipping-address">{{ shippingAddress.address }}</div>
+    {% if shippingAddress.phone != blank %}
+      <div class="sc-shipping-address">{{ shippingAddress.phone }}</div>
+    {% endif %}
+  </div>
+
+  <hr class="sc-divider-thick" />
+  <table class="sc-items-table">
+    <thead>
+      <tr>
+        <th class="sc-col-items">Items</th>
+        <th class="sc-col-qty text-center">Qty</th>
+        <th class="sc-col-price text-right">Price</th>
+        <th class="sc-col-sub text-right">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+        <tr>
+          <td>
+            <div class="sc-product-name">{{ item.name }}</div>
+            {% if item.variantName != blank %}
+              <div class="sc-product-variant">Variant: {{ item.variantName }}</div>
+            {% endif %}
+            {% if item.description != blank %}
+              <div class="sc-product-desc">{{ item.description }}</div>
+            {% endif %}
+          </td>
+          <td class="text-center">{{ item.qty }}</td>
+          <td class="text-right">{{ item.unitPrice }}</td>
+          <td class="text-right">{{ item.rowTotal }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sc-total-section">
+    <div class="sc-total-row sc-total-paid">
+      <span>TOTAL PAID:</span>
+      <span>{{ total.grandTotal.value }}</span>
+    </div>
+  </div>
+
+  <hr class="sc-divider-thick" />
+
+  <div class="sc-footer">
+    <div class="sc-thank-you">Thank you for your order!</div>
+  </div>
+
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <p class="trademark">{{ label.createByMagestore }}</p>
+  {% endif %}
+
+</div>

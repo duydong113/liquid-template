@@ -1,0 +1,662 @@
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+
+    {% # ===== Logo Resolution ===== %}
+    {% assign logo_src = '' %}
+    {% if templateLogo != blank and templateLogo != empty %}
+      {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+        {% assign logo_src = templateLogo %}
+      {% else %}
+        {% assign logo_src = baseUrl | append: templateLogo %}
+      {% endif %}
+    {% elsif templateSettings.logo_config.logoUrl != blank %}
+      {% assign logo_src = templateSettings.logo_config.logoUrl %}
+    {% elsif generalSettings.logoUrl != blank %}
+      {% assign logo_src = generalSettings.logoUrl %}
+    {% elsif logoUrl != blank %}
+      {% assign logo_src = logoUrl %}
+    {% endif %}
+
+    {% # ===== Header: Logo (Left) + Title & Address (Right) ===== %}
+    <div class="header-section">
+      <div class="header-logo-col">
+        {% if logo_src != blank %}
+          <img src="{{ logo_src }}" alt="logo" class="logo-img">
+        {% elsif storeName != blank %}
+          <h2 class="store-name-heading">{{ storeName }}</h2>
+        {% endif %}
+      </div>
+      <div class="header-right-col">
+        <h1 class="doc-title">DELIVERY NOTE</h1>
+        <div class="store-address-block">
+          {% if storeCompanyName != blank %}
+            <p>{{ storeCompanyName }}</p>
+          {% endif %}
+          {% if storeAddress != blank %}
+            <p>{{ storeAddress }}</p>
+          {% endif %}
+          {% if storePhone != blank %}
+            <p>tel {{ storePhone }}</p>
+          {% endif %}
+          <p>email sales@ndfd.co.uk</p>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Customer Address + Order Info Table ===== %}
+    <div class="address-order-section">
+      <div class="customer-address-col">
+        {% if shippingCustomerName != blank %}
+          <p class="customer-name">{{ shippingCustomerName }}</p>
+        {% elsif billingCustomerName != blank %}
+          <p class="customer-name">{{ billingCustomerName }}</p>
+        {% endif %}
+        {% if shippingCompany != blank %}
+          <p>{{ shippingCompany }}</p>
+        {% elsif billingCompany != blank %}
+          <p>{{ billingCompany }}</p>
+        {% endif %}
+        {% if shippingAddress1 != blank %}
+          <p>{{ shippingAddress1 }}</p>
+        {% elsif address1Billing != blank %}
+          <p>{{ address1Billing }}</p>
+        {% endif %}
+        {% if shippingAddress2 != blank %}
+          <p>{{ shippingAddress2 }}</p>
+        {% endif %}
+        {% if combinedShippingAddress != blank %}
+          <p>{{ combinedShippingAddress }}</p>
+        {% elsif combinedBillingAddress != blank %}
+          <p>{{ combinedBillingAddress }}</p>
+        {% endif %}
+        {% if shippingCountry != blank %}
+          <p>{{ shippingCountry }}</p>
+        {% elsif countryBilling != blank %}
+          <p>{{ countryBilling }}</p>
+        {% endif %}
+      </div>
+
+      <div class="order-info-col">
+        <table class="order-info-table">
+          <thead>
+            <tr>
+              <th>{{ subjectLabel | default: 'SUBJECT' }}</th>
+              <th>{{ pageLabel | default: 'PAGE' }}</th>
+              <th>{{ orderNumberLabel | default: 'ORDER NUMBER' }}</th>
+              <th>{{ purchaseOrderLabel | default: 'PURCHASE ORDER' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                {% if vanNumber != blank or vanName != blank %}
+                  {{ vanLabel | default: 'VAN' }} {{ vanNumber | default: vanName }} - 
+                {% endif %}
+                {% if shippingCustomerName != blank %}
+                  {{ shippingCustomerName }}
+                {% elsif billingCustomerName != blank %}
+                  {{ billingCustomerName }}
+                {% endif %}
+                {% if fullOrderName != blank %} {{ fullOrderName }}{% endif %}
+              </td>
+              <td>{{ currentPage | default: '1' }} / {{ totalPages | default: '1' }}</td>
+              <td>{{ fullOrderName | default: order.name }}</td>
+              <td>{{ po.name | default: purchaseOrderNumber }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="van-date-area">
+          <p class="date-line">
+            <span class="date-label">{{ dateLabel | default: 'DATE' }}</span>
+            <span class="date-value">
+              {% assign displayOrderDate = order.orderDate | default: orderDate %}
+              {% if displayOrderDate != blank %}
+                {{ displayOrderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+              {% else %}
+                {{ 'now' | date: '%d-%m-%Y' }}
+              {% endif %}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Items Table ===== %}
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-qty">Quantity<br>Ordered</th>
+          <th class="col-product-name">Product Name</th>
+          <th class="col-product-code">Product Code</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% assign items_to_render = lineItems | default: order.lineItems %}
+        {% if items_to_render != blank and items_to_render.size > 0 %}
+          {% for item in items_to_render %}
+            <tr>
+              <td class="col-qty">{{ item.qty | default: item.quantity | default: 1 }}</td>
+              <td class="col-product-name">
+                {{ item.name | default: item.title }}
+                {% if item.variantName != blank and item.variantName != 'Default Title' %}
+                  - {{ item.variantName }}
+                {% elsif item.variant_title != blank and item.variant_title != 'Default Title' %}
+                  - {{ item.variant_title }}
+                {% endif %}
+              </td>
+              <td class="col-product-code">{{ item.sku | default: '' }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          {% # Fallback preview rows %}
+          <tr>
+            <td class="col-qty">1.0</td>
+            <td class="col-product-name">Bones 21 Beef Marrow</td>
+            <td class="col-product-code">NKBYBM</td>
+          </tr>
+          <tr>
+            <td class="col-qty">1.0</td>
+            <td class="col-product-name">Bones 21 Venison Marrow</td>
+            <td class="col-product-code">NKBYVM</td>
+          </tr>
+          <tr>
+            <td class="col-qty">5.0</td>
+            <td class="col-product-name">Treat Ducks Feet</td>
+            <td class="col-product-code">NKTDF</td>
+          </tr>
+        {% endif %}
+        {% # Empty rows to fill minimum table height %}
+        {% assign rendered_count = items_to_render.size | default: 3 %}
+        {% assign min_rows = 10 %}
+        {% if rendered_count < min_rows %}
+          {% assign empty_rows = min_rows | minus: rendered_count %}
+          {% for i in (1..empty_rows) %}
+            <tr class="empty-row">
+              <td class="col-qty">&nbsp;</td>
+              <td class="col-product-name">&nbsp;</td>
+              <td class="col-product-code">&nbsp;</td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+
+    {% # ===== Order Packed By / Additional Info / Weight ===== %}
+    <div class="packed-info-section">
+      <p>
+        <span class="packed-label">{{ orderPackedByLabel | default: 'Order Packed By' }}:</span>
+        <span class="packed-value">{{ orderPackedBy | default: '' }}</span>
+      </p>
+      <p>
+        <span class="packed-label">{{ additionalInfoLabel | default: 'Additional Information' }}</span>
+      </p>
+      {% assign displayWeight = orderWeight | default: order.totalWeight | default: totalWeight %}
+      {% if displayWeight != blank %}
+        <p>
+          <span class="packed-label">{{ orderWeightLabel | default: 'Order Weight' }}</span>
+          <span class="packed-value weight-value">{{ displayWeight }}</span>
+        </p>
+      {% endif %}
+    </div>
+
+    {% # ===== Acceptance / Signature Section ===== %}
+    <div class="acceptance-section">
+      <h3 class="acceptance-title"><u>{{ acceptanceLabel | default: 'Acceptance' }}</u></h3>
+
+      <div class="acceptance-grid">
+        <div class="acceptance-left">
+          <div class="sig-row">
+            <p><strong>{{ receivedByLabel | default: 'Received By' }}:</strong></p>
+          </div>
+          <div class="sig-row">
+            <p><strong>{{ customerSignatureLabel | default: 'Customer Signature' }}:</strong></p>
+            <div class="sig-line"></div>
+          </div>
+          <div class="sig-row">
+            <p><strong>{{ printNameLabel | default: 'Print Name' }}:</strong></p>
+            <div class="sig-line"></div>
+          </div>
+          <div class="sig-row tray-row">
+            <p>{{ fullTraysLabel | default: 'Full Trays' }}:</p>
+          </div>
+          <div class="sig-row tray-row">
+            <p>{{ partTraysLabel | default: 'Part Trays' }}:</p>
+          </div>
+        </div>
+
+        <div class="acceptance-middle">
+          <div class="sig-row">
+            <p>&nbsp;</p>
+          </div>
+          <div class="sig-row">
+            <p><strong>{{ driverSignatureLabel | default: 'Driver Signature' }}:</strong></p>
+            <div class="sig-line"></div>
+          </div>
+          <div class="sig-row">
+            <p>{{ dateLabel | default: 'Date' }}:</p>
+            <div class="sig-line"></div>
+          </div>
+          <div class="sig-row office-row">
+            <p>{{ officeNumberLabel | default: 'Office number' }}</p>
+            <p class="office-number">{{ officeNumber | default: storePhone | default: '' }}</p>
+          </div>
+        </div>
+
+        <div class="acceptance-right">
+          <p class="discrepancy-note">{{ discrepancyNote | default: 'Please report any discrepancies within 24 hours of delivery.' }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Custom Content ===== %}
+    {% if isShowOtherCustomContent and otherCustomerContent != blank %}
+      <div class="section-terms">
+        {{ otherCustomerContent | raw }}
+      </div>
+    {% endif %}
+
+    {% # ===== Footer ===== %}
+    <footer>
+      <div class="footer-line">
+        <p>
+          {% if storeCompanyName != blank %}{{ storeCompanyName }}{% endif %}{% if storeTaxNumber != blank %}. {{ taxNumberLabel | default: 'VAT' }} {{ storeTaxNumber }}{% endif %}{% if storeRegistrationNumber != blank %}, {{ registrationNumberLabel | default: 'REG' }} {{ storeRegistrationNumber }}{% endif %}
+        </p>
+      </div>
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>
+
+
+{% # ===== CSS Styles ===== %}
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img {
+    vertical-align: middle;
+  }
+
+  p, h1, h2, h3, h4, h5, h6, span {
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
+    line-height: 1.4;
+  }
+
+  /* Base Container */
+  .main-content {
+    position: relative;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 100%;
+    font-family: {{ bodyFont | default: 'Arial, Helvetica, sans-serif' }};
+    font-size: {{ bodySize | default: '12px' }};
+    color: {{ bodyColor | default: '#000000' }};
+    background-color: #ffffff;
+  }
+
+  /* ============================================
+     1. HEADER SECTION
+     ============================================ */
+  .header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 8px;
+  }
+
+  .header-logo-col {
+    flex: 0 0 40%;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .logo-img {
+    max-width: {{ logoWidth | default: 200 }}px;
+    max-height: 100px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .store-name-heading {
+    font-size: 18px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .header-right-col {
+    flex: 0 0 55%;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .doc-title {
+    font-family: {{ headingFont | default: 'Arial, Helvetica, sans-serif' }};
+    font-size: 22px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: {{ headingColor | default: '#000000' }};
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+
+  .store-address-block {
+    text-align: right;
+    font-size: 12px;
+    line-height: 1.5;
+    color: {{ bodyColor | default: '#000000' }};
+  }
+
+  .store-address-block p {
+    font-style: italic;
+  }
+
+  /* ============================================
+     2. ADDRESS + ORDER INFO SECTION
+     ============================================ */
+  .address-order-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .customer-address-col {
+    flex: 0 0 30%;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .customer-name {
+    font-weight: bold;
+  }
+
+  .order-info-col {
+    flex: 0 0 68%;
+  }
+
+  .order-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .order-info-table th {
+    background-color: {{ headerBgColor | default: '#e8e8e8' }};
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    padding: 4px 6px;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    font-size: 10px;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .order-info-table td {
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 11px;
+    vertical-align: top;
+  }
+
+  .van-date-area {
+    padding: 4px 0;
+    font-size: 11px;
+  }
+
+  .van-line {
+    font-weight: bold;
+    padding: 2px 0;
+    font-size: 11px;
+    margin-left: 4px;
+  }
+
+  .date-line {
+    padding: 2px 0;
+    margin-left: 4px;
+  }
+
+  .date-label {
+    font-weight: bold;
+    text-transform: uppercase;
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    padding: 2px 10px;
+    margin-right: 10px;
+    font-size: 10px;
+    display: inline-block;
+  }
+
+  .date-value {
+    font-size: 11px;
+  }
+
+  /* ============================================
+     3. ITEMS TABLE
+     ============================================ */
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    margin-bottom: 0;
+  }
+
+  .items-table th,
+  .items-table td {
+    padding: 5px 8px;
+    font-size: 12px;
+    vertical-align: middle;
+  }
+
+  .items-table th {
+    font-weight: normal;
+    font-style: normal;
+    color: {{ headingColor | default: '#000000' }};
+    background-color: #ffffff;
+    text-align: left;
+    padding: 6px 8px;
+    border: 1px solid {{ borderColor | default: '#000000' }};
+  }
+
+  .items-table td {
+    border: none;
+    border-bottom: 1px solid {{ borderColor | default: '#e0e0e0' }};
+  }
+
+  .items-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .items-table tbody tr:nth-child(odd) {
+    background-color: #f5f5f5;
+  }
+
+  .items-table tbody tr:nth-child(even) {
+    background-color: #ffffff;
+  }
+
+  .items-table .col-qty {
+    width: 10%;
+    text-align: left;
+  }
+
+  .items-table .col-product-name {
+    width: 58%;
+    text-align: left;
+  }
+
+  .items-table .col-product-code {
+    width: 32%;
+    text-align: right;
+  }
+
+  .items-table td.col-qty {
+    font-weight: normal;
+  }
+
+  .items-table td.col-product-name {
+    font-weight: bold;
+  }
+
+  .items-table td.col-product-code {
+    font-weight: bold;
+  }
+
+  .empty-row td {
+    height: 22px;
+    background-color: #ffffff !important;
+  }
+
+  /* ============================================
+     4. ORDER PACKED BY / ADDITIONAL INFO
+     ============================================ */
+  .packed-info-section {
+    margin-top: 30px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .packed-label {
+    font-weight: bold;
+  }
+
+  .packed-value {
+    margin-left: 4px;
+  }
+
+  .weight-value {
+    margin-left: 24px;
+  }
+
+  /* ============================================
+     5. ACCEPTANCE / SIGNATURE SECTION
+     ============================================ */
+  .acceptance-section {
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    padding: 12px 16px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .acceptance-title {
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    color: {{ headingColor | default: '#000000' }};
+    margin-bottom: 12px;
+  }
+
+  .acceptance-grid {
+    display: flex;
+    gap: 24px;
+    font-size: 12px;
+  }
+
+  .acceptance-left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .acceptance-middle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .acceptance-right {
+    flex: 0 0 28%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+
+  .sig-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sig-line {
+    border-bottom: 1px solid {{ borderColor | default: '#000000' }};
+    width: 100%;
+    min-height: 20px;
+  }
+
+  .tray-row {
+    margin-top: 4px;
+  }
+
+  .office-row {
+    margin-top: 8px;
+  }
+
+  .office-number {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .discrepancy-note {
+    font-weight: bold;
+    font-size: 11px;
+    text-align: right;
+    line-height: 1.4;
+    max-width: 180px;
+  }
+
+  /* ============================================
+     6. FOOTER
+     ============================================ */
+  footer {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-line {
+    text-align: center;
+    font-size: 11px;
+    font-style: italic;
+    color: {{ bodyColor | default: '#000000' }};
+    width: 100%;
+    border-top: 1px solid {{ borderColor | default: '#000000' }};
+    padding-top: 8px;
+  }
+
+  .trademark {
+    text-align: center;
+    font-size: 11px;
+    color: #888888;
+    margin-top: 8px;
+  }
+
+  @media print {
+    .trademark {
+      display: none;
+    }
+  }
+</style>

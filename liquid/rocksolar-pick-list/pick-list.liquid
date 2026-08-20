@@ -1,0 +1,347 @@
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%B %d, %Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% assign lineItems = lineItems | default: invoice.lineItems | default: packingSlip.lineItems | default: order.lineItems %}
+{% assign totalWeight = totalWeight | default: invoice.totalWeight | default: packingSlip.totalWeight | default: order.totalWeight %}
+{% assign totalQuantityOrdered = totalQuantityOrdered | default: invoice.totalQuantityOrdered | default: packingSlip.totalQuantityOrdered | default: order.totalQuantityOrdered %}
+{% assign pageId = documentId | default: 'pick-list-doc' %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  #{{ pageId }} {
+    --pl-text: #000000;
+    --pl-text-secondary: #555555;
+    --pl-bg: #ffffff;
+    --pl-border: #cccccc;
+  }
+
+  #{{ pageId }} {
+    font-family: 'Inter', sans-serif;
+    font-size: {{ templateSettings.style_config.textSize | default: 12 }}px;
+    color: var(--pl-text);
+    line-height: 1.5;
+    background: var(--pl-bg);
+    padding: 30px;
+    box-sizing: border-box;
+  }
+
+  #{{ pageId }} *, #{{ pageId }} *::before, #{{ pageId }} *::after {
+    box-sizing: border-box;
+  }
+
+  #{{ pageId }} p {
+    margin: 0;
+    font-size: {{ templateSettings.style_config.textSize | default: 12 }}px;
+    color: var(--pl-text);
+  }
+
+  #{{ pageId }} table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    table-layout: fixed;
+    border: 1px solid var(--pl-border);
+  }
+
+  #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} th, #{{ pageId }} td {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  #{{ pageId }} th {
+    background-color: var(--pl-bg);
+    color: var(--pl-text);
+    font-weight: 700;
+    font-size: 10px;
+    padding: 8px 6px;
+    border: 1px solid var(--pl-border);
+    text-align: left;
+    vertical-align: middle;
+    word-break: normal;
+  }
+
+  #{{ pageId }} td {
+    padding: 12px 10px;
+    border: 1px solid var(--pl-border);
+    color: var(--pl-text);
+    vertical-align: top;
+    font-size: {{ templateSettings.style_config.textSize | default: 12 }}px;
+  }
+
+  #{{ pageId }} .col-order { width: 11%; white-space: nowrap; }
+  #{{ pageId }} .col-title { width: 23%; }
+  #{{ pageId }} .col-variant { width: 10%; }
+  #{{ pageId }} .col-image { width: 10%; }
+  #{{ pageId }} .col-qty { width: 7%; }
+  #{{ pageId }} .col-sku { width: 12%; }
+  #{{ pageId }} .col-bin { width: 9%; }
+  #{{ pageId }} .col-order-tag { width: 9%; }
+  #{{ pageId }} .col-product-tag { width: 9%; }
+
+  #{{ pageId }} .header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+  }
+
+  #{{ pageId }} .header-left {
+    flex: 1;
+  }
+
+  #{{ pageId }} .header-right {
+    text-align: right;
+    flex: 1;
+  }
+
+  #{{ pageId }} .title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--pl-text);
+    margin: 0 0 5px 0;
+    line-height: 1.2;
+  }
+
+  #{{ pageId }} .customer-info-box {
+    margin-top: 5px;
+  }
+
+  #{{ pageId }} .customer-info-box p {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--pl-text);
+  }
+
+  #{{ pageId }} .customer-name {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .customer-contact {
+    color: var(--pl-text-secondary);
+  }
+
+  #{{ pageId }} .shop-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pl-text);
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .doc-date {
+    font-size: 13px;
+    color: var(--pl-text-secondary);
+  }
+
+  #{{ pageId }} .product-img {
+    max-width: 50px;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 2px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  #{{ pageId }} .product-img-placeholder {
+    max-width: 50px;
+    width: 100%;
+    height: 50px;
+    background-color: #f9fafb;
+    border-radius: 2px;
+    border: 1px solid var(--pl-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999999;
+    margin: 0 auto;
+  }
+
+  #{{ pageId }} .order-name-text {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .order-subtext {
+    font-size: 10px;
+    color: var(--pl-text-secondary);
+    margin-top: 2px;
+  }
+
+  #{{ pageId }} .total-label-cell {
+    text-align: right;
+    font-weight: 700;
+    border: 1px solid var(--pl-border);
+  }
+
+  #{{ pageId }} .total-qty-cell {
+    text-align: center;
+    font-weight: 700;
+    border: 1px solid var(--pl-border);
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .cell-center {
+    text-align: center;
+  }
+
+  #{{ pageId }} .cell-semibold {
+    font-weight: 500;
+  }
+
+  @media print {
+    #{{ pageId }} {
+      padding: 0;
+    }
+  }
+</style>
+
+<div id="{{ pageId }}">
+  <div class="header-container">
+    <div class="header-left">
+      <h1 class="title">Pick list</h1>
+      
+      <div class="customer-info-box">
+        <p class="customer-name">
+          Customer: {{ shippingAddress.customerName | default: paymentInfo.customerName | default: customer.name | default: "N/A" }}
+        </p>
+        <p class="customer-contact">
+          {% assign phone = shippingAddress.phone | default: paymentInfo.phone | default: customer.phone %}
+          {% assign email = shippingAddress.email | default: paymentInfo.email | default: customer.email %}
+          {% if phone != blank %}{{ phone }}{% endif %}
+          {% if phone != blank and email != blank %} | {% endif %}
+          {% if email != blank %}{{ email }}{% endif %}
+          {% if phone == blank and email == blank %}No Contact Info{% endif %}
+        </p>
+      </div>
+    </div>
+    
+    <div class="header-right">
+      <p class="shop-name">{{ shop.name | default: "Rocksolar Store" }}</p>
+      <p class="doc-date">
+        {{ order.orderDate | default: order.createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+      </p>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="col-order">Order</th>
+        <th class="col-title">Product Title</th>
+        <th class="col-variant">Variant</th>
+        <th class="cell-center col-image">Image</th>
+        <th class="cell-center col-qty">Qty</th>
+        <th class="col-sku">SKU</th>
+        <th class="col-bin">Bin name</th>
+        <th class="col-order-tag">Order tag</th>
+        <th class="col-product-tag">Product tag</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+        <tr>
+          <td class="cell-semibold col-order">
+            <span class="order-name-text">
+              {% if order.name contains '#' %}
+                {{ order.name }}
+              {% else %}
+                #{{ order.name }}
+              {% endif %}
+            </span>
+            <div class="order-subtext">({{ forloop.index }} of {{ lineItems | size }})</div>
+          </td>
+
+          <td>{{ item.name }}</td>
+
+          <td>{{ item.variantName | default: "Default Title" }}</td>
+
+          <td class="cell-center">
+            {% if item.image != blank %}
+              <img src="{{ item.image }}" alt="{{ item.name }}" class="product-img">
+            {% else %}
+              <div class="product-img-placeholder">
+                <svg viewBox="0 0 24 24" width="20" height="20" style="color: #cccccc;">
+                  <path fill="currentColor" d="M3,3V21H21V3H3M5,5H19V13L16,10L12,14L9,11L5,15V5M5,17.5L8.5,14L11,16.5L15,12.5L19,16.5V19H5V17.5Z"/>
+                </svg>
+              </div>
+            {% endif %}
+          </td>
+
+          <td class="cell-center cell-semibold">{{ item.qty }}</td>
+
+          <td>{{ item.sku }}</td>
+
+          <td>
+            {% assign bin_location = "" %}
+            {% for location in item.fulfillmentLocation %}
+              {% if location != blank %}
+                {% if bin_location != blank %}{% assign bin_location = bin_location | append: ", " %}{% endif %}
+                {% assign bin_location = bin_location | append: location %}
+              {% endif %}
+            {% endfor %}
+            {% if bin_location == blank %}
+              {% for dataMetafield in item.dataMetafields %}
+                {% if dataMetafield.namespace == 'custom' and dataMetafield.key == 'bin' or dataMetafield.key == 'bin_location' or dataMetafield.key == 'location' %}
+                  {% assign bin_location = dataMetafield.value %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if bin_location == blank %}
+              {% for li in custom.lineItems.nodes %}
+                {% if li.sku == item.sku and item.sku != blank %}
+                  {% assign bin_location = li.product.metafield.value %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {{ bin_location | default: "" }}
+          </td>
+
+          <td>
+            {% if order.tags != blank %}
+              {% assign order_tags = order.tags | split: ", " %}
+              {{ order_tags | join: ", " }}
+            {% endif %}
+          </td>
+
+          <td>
+            {% assign product_tags = "" %}
+            {% for dataMetafield in item.dataMetafields %}
+              {% if dataMetafield.namespace == 'custom' and dataMetafield.key == 'product_tags' or dataMetafield.key == 'tags' %}
+                {% assign product_tags = dataMetafield.value %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+            {% if product_tags == blank %}
+              {% for li in custom.lineItems.nodes %}
+                {% if li.sku == item.sku and item.sku != blank %}
+                  {% assign product_tags = li.product.tags | join: ", " %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {{ product_tags }}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    
+    <tfoot>
+      <tr>
+        <td colspan="4" class="total-label-cell"></td>
+        <td class="total-qty-cell">Total: {{ totalQuantityOrdered }}</td>
+        <td colspan="4" style="border: 1px solid var(--pl-border);"></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>

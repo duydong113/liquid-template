@@ -1,0 +1,195 @@
+<!-- Please write your code here -->
+<div id="{{ pageId }}" class="preview-container">
+  <div class="preview-paper">
+    <div class="sample-div">
+      <!-- HTML and Liquid goes here -->
+<div class="receipt">
+  <div class="receipt__header">
+    <div class="receipt__header-flex">
+      <div class="receipt__header-left">
+        <img src="https://cdn.shopify.com/s/files/1/0590/0851/6305/files/logo_new_480.png?v=1645161470" width="480" height="132" alt="金井酒造店" loading="lazy" class="receipt__heading-logo" >
+      </div>
+      <div class="receipt__header-right">
+        <p>発行日：{{ 'now' | date: "%Y年%m月%d日" }}</p>
+        <p>注文番号：{{ order.name }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="receipt__main">
+    <section class="receipt__main-receipt">
+      <h2>領収書</h2>
+      <div class="receipt__main-receipt-label"><p>様</p></div>
+      <p class="receipt__main-receipt-however">但し：下記商品の購入代金として、正に領収いたしました。</p>
+    </section>
+    <section class="receipt__main-u_detail">
+      <h3>利用明細</h3>
+      <div class="receipt__main-u_detail-flex">
+        <div class="receipt__main-u_detail-item">
+          <p>注文番号：{{ order.name }}</p>
+          <p>お支払い方法：{{ order.transactions[0].gateway }}{% if order.transactions[0].payment_details %} ({{ order.transactions[0].payment_details.credit_card_company }}){% endif %}</p>
+        </div>
+        {%- assign raw_fulfillment_date = nil -%}
+        {%- if custom.fulfillments and custom.fulfillments.size > 0 -%}
+          {%- for f in custom.fulfillments -%}
+            {%- assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at -%}
+            {%- if f_date != blank -%}
+              {%- assign raw_fulfillment_date = f_date -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {%- if raw_fulfillment_date == blank and fulfillments and fulfillments.size > 0 -%}
+          {%- for f in fulfillments -%}
+            {%- assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at -%}
+            {%- if f_date != blank -%}
+              {%- assign raw_fulfillment_date = f_date -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {%- if raw_fulfillment_date == blank and order.fulfillments and order.fulfillments.size > 0 -%}
+          {%- for f in order.fulfillments -%}
+            {%- assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at -%}
+            {%- if f_date != blank -%}
+              {%- assign raw_fulfillment_date = f_date -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {%- if raw_fulfillment_date == blank -%}
+          {%- assign items_to_check = order.lineItems | default: lineItems | default: custom.lineItems -%}
+          {%- for item in items_to_check -%}
+            {%- if item.fulfillment -%}
+              {%- assign f_date = item.fulfillment.createdAt | default: item.fulfillment.created_at | default: item.fulfillment.updatedAt | default: item.fulfillment.updated_at -%}
+              {%- if f_date != blank -%}
+                {%- assign raw_fulfillment_date = f_date -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+        {%- if raw_fulfillment_date == blank -%}
+          {%- assign raw_fulfillment_date = order.fulfillmentDate | default: order.fulfillment_date | default: order.fulfilledAt | default: order.fulfilled_at -%}
+        {%- endif -%}
+
+        {%- assign f_status = order.fulfillmentStatus | default: order.fulfillment_status | default: order.displayFulfillmentStatus | downcase -%}
+        {%- if raw_fulfillment_date != blank -%}
+          {%- assign shipping_date = raw_fulfillment_date | date: "%Y年%m月%d日" -%}
+        {%- elsif f_status contains 'fulfill' or f_status contains 'shipped' or f_status contains 'complete' -%}
+          {%- assign fallback_date = order.updatedAt | default: order.updated_at | default: order.orderDate -%}
+          {%- if fallback_date != blank -%}
+            {%- assign shipping_date = fallback_date | date: "%Y年%m月%d日" -%}
+          {%- else -%}
+            {%- assign shipping_date = nil -%}
+          {%- endif -%}
+        {%- else -%}
+          {%- assign shipping_date = nil -%}
+        {%- endif -%}
+
+        {%- assign is_local_pickup = false -%}
+        {%- assign shipping_method_lower = order.shippingMethod | downcase -%}
+        {%- if shipping_method_lower contains 'pick_up' or shipping_method_lower contains 'pick up' or shipping_method_lower contains 'local' -%}
+          {%- assign is_local_pickup = true -%} 
+        {%- endif -%}
+      
+        {%- unless is_local_pickup -%}
+          {%- assign shipping_rate_name = "" -%}
+          {%- if orderTotal.shipping.shippingRateName != blank -%}
+            {%- assign shipping_rate_name = orderTotal.shipping.shippingRateName -%}
+          {%- elsif total.shipping.shippingRateName != blank -%}
+            {%- assign shipping_rate_name = total.shipping.shippingRateName -%}
+          {%- endif -%}
+          {%- assign shipping_rate_lower = shipping_rate_name | downcase -%}
+          {%- if shipping_rate_lower contains 'pickup' or shipping_rate_lower contains 'pick up' or shipping_rate_lower contains '店頭受取' or shipping_rate_lower contains '店頭' or shipping_rate_lower contains '金井酒造店' -%}
+            {%- assign is_local_pickup = true -%}
+          {%- elsif shipping_rate_name != blank and shipping_rate_name != "標準配送" -%}
+            {% comment %} Fallback: if not standard shipping and not blank, treat as local pickup {% endcomment %}
+            {%- assign is_local_pickup = true -%}
+          {%- endif -%}
+        {%- endunless -%}
+        <div class="receipt__main-u_detail-item">
+          <p>注文日：{{ order.orderDate | date: "%Y年%m月%d日" }}</p>
+          <p>発送日：{% if is_local_pickup %}店頭受取{% elsif shipping_date %}{{ shipping_date }}{% else %}発送準備中{% endif %}</p>
+        </div>
+        <div class="receipt__main-u_detail-item">
+          <p>領収者：株式会社金井酒造店</p>
+          <p>〒259-1304　神奈川県秦野市堀山下182-1</p>
+          <p>適格請求書発行事業者の登録番号：</p>
+          <p>T4021001073483</p>
+        </div>
+      </div>
+    </section>
+    <section class="receipt__main-p_detail">
+      <h3>商品明細</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>商品名</th>
+            <th>数量</th>
+            <th>単価 (税込)</th>
+            <th>税率</th>
+            <th>小計 (税込)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lineItem in order.lineItems %}
+            <tr>
+              <td class="receipt__main-p_detail-td_first">{{ lineItem.name }}</td>
+              <td class="receipt__main-p_detail-td">{{ lineItem.qty }}</td>
+              <td class="receipt__main-p_detail-td">{{ lineItem.unitPrice | money }}</td>
+              <td class="receipt__main-p_detail-td">{{ lineItem.taxPercent }}</td>
+              <td class="receipt__main-p_detail-td">{{ lineItem.rowTotal | money }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="receipt__main-p_detail-flex">
+        <div class="receipt__main-p_detail-left">
+          <div></div>
+        </div>
+        <div class="receipt__main-p_detail-right">
+          <div class="receipt__main-p_detail-right-item">
+            <div><h4>商品小計 (税込)</h4></div>
+            <div><p>{{ orderTotal.subtotal.value | money }}</p></div>
+          </div>
+          {%- if orderTotal.discount.details -%}
+            {%- for discountDetail in orderTotal.discount.details -%}
+              <div class="receipt__main-p_detail-right-item">
+                <div><h4>割引（{{- discountDetail.label -}}）</h4></div>
+                <div><p>{{ discountDetail.value | money }}</p></div>
+              </div>
+            {%- endfor -%}
+          {%- endif -%}
+          <div class="receipt__main-p_detail-right-item">
+            <div><h4>送料 (税込)</h4></div>
+            <div><p>{{ orderTotal.shipping.value | money }}</p></div>
+          </div>
+          {% for taxDetail in orderTotal.tax.details %}
+            <div class="receipt__main-p_detail-right-item">
+              <div><h4>内税 ({{ taxDetail.label | remove: "CT " }})</h4></div>
+              <div>
+                {%- if taxDetail.label contains "10%" -%}
+                  {% comment %} 消費税率10%の行に配送料の税を含む {% endcomment %}
+                  {%- assign shippingTax = orderTotal.shipping.valueNumber | divided_by: 1.1 | times: 0.1 | floor -%}
+                  <p>{{ taxDetail.valueNumber | plus: shippingTax | money }}</p>
+                {%- else -%}
+                  <p>{{ taxDetail.value | money }}</p>
+                {%- endif -%}
+              </div>
+            </div>
+          {% endfor %}
+          <div class="receipt__main-p_detail-right-item">
+            <div><h3>ご請求金額</h3></div>
+            <div><p>{{ orderTotal.grandTotal.value }} - (税込)</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</div>
+    </div>
+  </div>
+</div>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">

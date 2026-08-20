@@ -1,0 +1,204 @@
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%Y-%m-%d %H:%M' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% assign pageId = documentId %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+@media print {
+  @page {
+    size: 100mm 80mm;
+    margin: 0;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 100%;
+    overflow: hidden;
+    background: white;
+  }
+
+  #{{ pageId }} {
+    margin: 0 !important;
+    padding: 3mm;
+    box-sizing: border-box;
+    box-shadow: none;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .trademark {
+    display: none;
+  }
+}
+
+  
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      background: #f0f0f0;
+    }
+
+  #{{ pageId }} {
+      /*width: 10cm;
+      height: 8cm;
+      padding: 15px;*/
+      margin: 0 auto;
+    height: 80mm;
+    overflow: hidden;
+
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+  }
+
+
+
+    #{{ pageId }} .order-id-label {
+      /* margin-top: 100px; */
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      text-align: center;
+      color: #000;
+    }
+
+    #{{ pageId }} .order-id-wrapper {
+      width: 100%;
+      overflow: hidden;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    #{{ pageId }} .order-id {
+      font-size: 55px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1;
+      color: #000;
+      display: inline-block;
+      white-space: nowrap;
+      transform-origin: center center;
+    }
+
+    #{{ pageId }} .info-section {
+      font-size: 11px;
+      line-height: 1.2;
+      color: #000;
+      text-align: center;
+      width: 100%;
+      max-width: 100%;
+      word-wrap: break-word;
+
+    }
+
+    #{{ pageId }} .info-line {
+      margin-bottom: 2px;
+    }
+
+    #{{ pageId }} .info-label {
+      font-weight: bold;
+      display: inline-block;
+    }
+
+
+</style>
+
+<div id="{{ pageId }}" class="container preview-container">
+  <div class="order-id-label">Order ID</div>
+  <div class="order-id-wrapper">
+    <span class="order-id">{{ order.name }}</span>
+  </div>
+
+  <div class="info-section">
+    {% if templateSettings.order_config.isShowOrderAdditionalDetails %}
+      <div class="info-line">
+        <span class="info-label">Delivery date:</span>
+        {% if order.additionalDetails == 'Additional details example' %}
+          <span class="additional-details-value">{{ order.additionalDetails }}</span>
+        {% else %}
+          {% assign order_due_date = '' %}
+          {% assign order_due_time = '' %}
+          {% if order.additionalDetails and order.additionalDetails != 'Additional details example' %}
+            {% for additional in order.additionalDetails %}
+              {% if additional.key == 'Order Due Date' %}
+                {% assign order_due_date = additional.value %}
+              {% elsif additional.key == 'Order Due Time' %}
+                {% assign order_due_time = additional.value %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          <span class="additional-details-value">
+            {{- order_due_date | strip -}}
+            {% if order_due_date != '' and order_due_time != '' %}, {% endif %}
+            {{- order_due_time | strip -}}
+          </span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if shippingAddress.customerName %}
+      <div class="info-line"><span class="info-label">Deliver To:</span> {{ shippingAddress.customerName }}</div>
+    {% endif %}
+
+    {% if shippingAddress.address %}
+      <div class="info-line"><span class="info-label">Delivery Add:</span> {{ shippingAddress.address }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function() {
+  var container = document.getElementById('{{ pageId }}');
+  if (!container) return;
+  var wrapper = container.querySelector('.order-id-wrapper');
+  var orderIdEl = container.querySelector('.order-id');
+  if (!wrapper || !orderIdEl) return;
+
+  function scaleOrderId() {
+    // Reset any previous transform to measure natural width
+    orderIdEl.style.transform = 'none';
+
+    var wrapperWidth = wrapper.clientWidth;
+    var textWidth = orderIdEl.offsetWidth;
+
+    if (textWidth > wrapperWidth && wrapperWidth > 0) {
+      var scale = wrapperWidth / textWidth;
+      orderIdEl.style.transform = 'scaleX(' + scale + ')';
+    } else {
+      orderIdEl.style.transform = 'none';
+    }
+  }
+
+  // Scale on load
+  setTimeout(scaleOrderId, 50);
+
+  // Re-scale before printing (print layout may have different width)
+  if (window.onbeforeprint !== undefined) {
+    window.addEventListener('beforeprint', function() {
+      setTimeout(scaleOrderId, 0);
+    });
+  }
+
+  // Also use matchMedia for browsers that support it
+  if (window.matchMedia) {
+    window.matchMedia('print').addListener(function(mql) {
+      if (mql.matches) {
+        scaleOrderId();
+      }
+    });
+  }
+})();
+</script>

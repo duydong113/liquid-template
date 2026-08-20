@@ -1,0 +1,1202 @@
+{% # Rosinande packing slip overrides %}
+{% assign invoiceTitleLabel = label.packingSlipTitle | default: invoiceTitleLabel %}
+{% assign invoiceNumberLabel = label.packingSlipNumberText | default: invoiceNumberLabel %}
+{% capture invoiceName %}{{ templateSettings.order_config.prefixDocumentNumber }}{{ order.name }}{{ templateSettings.order_config.suffixDocumentNumber }}{% endcapture %}
+{% assign lineItems = invoice.lineItems | default: lineItems %}
+{% assign totalWeight = packingSlip.totalWeight | default: totalWeight %}
+{% assign totalQuantityOrdered = packingSlip.totalQuantityOrdered | default: totalQuantityOrdered %}
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+    {% # ===== Logo + Store Info & Title ===== %}
+    <div class="header-grid">
+      {% # Invoice Title + Number + Store Info %}
+      <div class="invoice-title-area">
+        <div class="info-block store-info">
+          <h3 class="heading store-name">Roxanne Fashions</h3>
+          <p class="store-detail">ABN 48762074765</p>
+          <p class="store-detail">125 Glenferrie Road Malvern Vic 3144</p>
+        </div>
+        <div class="invoice-title-block">
+          <h1 class="invoice-title">{{ invoiceTitleLabel }}</h1>
+          {% if isShowHeaderInvoiceNumber %}
+            <p class="invoice-number subtitle document-number">{{ invoiceName }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% # Logo %}
+      <div class="logo-area">
+        <div class="logo-icon">
+          {% if isShowHeaderLogo %}
+            {% if templateLogo != empty %}
+              {% if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              %}
+                <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+              {% else %}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-block">
+      <div class="info-block">
+        {% # ===== Ship To ===== %}
+        <h3 class="heading">{{ shipToLabel }}</h3>
+
+        {% # Shipping name & address %}
+        {% if isShowShippingName and shippingCustomerName != blank %}
+          <p>{{ shippingCustomerName }}</p>
+        {% endif %}
+        {% if isShowShippingCompany and shippingCompany != blank %}
+          <p>{{ shippingCompany }}</p>
+        {% endif %}
+        {% if isShowShippingAddress1 and shippingAddress1 != blank %}
+          <p>{{ shippingAddress1 }}</p>
+        {% endif %}
+        {% if isShowShippingAddress2 and shippingAddress2 != blank %}
+          <p>{{ shippingAddress2 }}</p>
+        {% endif %}
+        {% if combinedShippingAddress and combinedShippingAddress != blank %}
+          <p>{{ combinedShippingAddress }}</p>
+        {% endif %}
+        {% if isShowShippingCountry and shippingCountry != blank %}
+          <p>{{ shippingCountry }}</p>
+        {% endif %}
+        {% # Shipping contact %}
+        {% if isShowShippingPhone and shippingPhone != blank %}
+          <p>{{ shippingPhone }}</p>
+        {% endif %}
+        {% if isShowShippingEmail and shippingEmail != blank %}
+          <p>{{ shippingEmail }}</p>
+        {% endif %}
+      </div>
+
+      <div class="order-detail">
+        {% # ===== Order Overview ===== %}
+        <div class="info-block">
+          {% # Identity %}
+          {% if isShowOrderNumber and fullOrderName != blank %}
+            <p>
+              <span class="title-info">{{ orderNumberLabel }}: </span
+              ><span class="document-number info-value">{{ fullOrderName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowDocumentNumber and invoiceName != blank %}
+            <p>
+              <span class="title-info">{{ invoiceNumberLabel }}: </span
+              ><span class="document-number info-value">{{ invoiceName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowPurchaseOrderNumber and po.name != blank %}
+            <p>
+              <span class="title-info">{{ poNumberTextLabel }}: </span
+              ><span class="document-number info-value">{{ po.name }}</span>
+            </p>
+          {% endif %}
+
+          {% # Date & Time %}
+          {% if isShowOrderDate %}
+            <p>
+              <span class="title-info">{{ orderDateTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+          {% if isShowFulfillBy %}
+            <p>
+              <span class="title-info">{{ fulfillByTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.fulfillBy | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+        </div>
+        {% # Barcode / QR %}
+        {% if orderBarcodeQrType != 'none' and documentSymbolContent != blank %}
+          <div class="order-barcode-img">
+            {% if orderBarcodeQrType == 'qr' %}
+              {{ documentSymbolContent | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+            {% elsif orderBarcodeQrType == 'barcode' %}
+              {{
+                documentSymbolContent
+                | ms_barcode:
+                  format: 'CODE128',
+                  lineColor: bodyColor,
+                  background: 'transparent',
+                  font: bodyFont,
+                  fontSize: bodySize,
+                  height: 80,
+                  margin: 0,
+                  marginBottom: 5,
+                  width: 2,
+                  textMargin: 0,
+                  displayValue: true
+                | raw
+              }}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="item-summary-total">
+      {% # ===== Item List/Table ===== %}
+      <div class="line-items-grid">
+        {% # ===== Header Row ===== %}
+        <div class="items-header">
+          {% if isShowProductImage %}
+            <div class="item-cell item-image-col heading"></div>
+          {% endif %}
+          <div class="item-cell col-item-information">
+            <div class="value-container">
+              <p class="title-column-text heading">{{ itemsLabel }}</p>
+            </div>
+          </div>
+          {% if isShowProductLineFulfillmentLocation %}
+            <div class="item-cell col-other col-fulfil">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ fulfillmentLocationLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductWeight %}
+            <div class="item-cell col-other col-weight">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ weightLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductQuantity %}
+            <div class="item-cell col-qty">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ qtyLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+
+        {% # ===== Line Item Data Rows ===== %}
+        {% for item in lineItems %}
+          <div class="item-data-row">
+            {% if isShowProductImage %}
+              <div class="item-cell item-image-col">
+                {% if item.image %}
+                  <img src="{{ item.image }}" alt="{{ item.name }}" class="image-product">
+                {% else %}
+                  <img src="{{productFallbackImage}}" alt="no-product-image">
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="item-cell col-item-information">
+              <div class="item-info-detail">
+                <div class="item-info-detail-text">
+                  {% # Item info %}
+                  <p class="heading">{{ item.name }}</p>
+                  {% if isShowProductVariantName %}
+                    <p class="sub-detail">{{ item.variantName }}</p>
+                  {% endif %}
+                  {% if isShowSku %}
+                    <p class="sub-detail">{{ lineItemsTextLabel }}: {{ item.sku }}</p>
+                  {% endif %}
+                  {% if isShowProductVendor %}
+                    <p class="sub-detail">{{ vendorLabel }}: {{ item.vendor }}</p>
+                  {% endif %}
+                  {% if isShowProductCountryRegion %}
+                    <p class="sub-detail">{{ countryRegionLabel }}: {{ item.countryRegion }}</p>
+                  {% endif %}
+                  {% if isShowCommercialInvoiceHsCode %}
+                    <p class="sub-detail">{{ hsCodeLabel }}: {{ item.hsCode }}</p>
+                  {% endif %}
+                  {% if isShowProductMetafields %}
+                    {% for productDataMetafield in item.dataMetafields %}
+                      {% assign isAllowedProductMetafield = false %}
+                      {% if productDataMetafield.key != blank %}
+                        {% assign fullKeyProductMetafield = productDataMetafield.namespace
+                          | append: '.'
+                          | append: productDataMetafield.key
+                        %}
+                        {% if productMetafieldsTypeSelect == 'all' %}
+                          {% assign isAllowedProductMetafield = true %}
+                        {% elsif productMetafieldsTypeSelect == 'exclude' %}
+                          {% if not productMetafieldsSelected contains productDataMetafield.key and not productMetafieldsSelected contains fullKeyProductMetafield -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% else %}
+                          {% if productMetafieldsSelected contains productDataMetafield.key
+                            or productMetafieldsSelected contains fullKeyProductMetafield
+                          -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% endif %}
+                      {% endif %}
+
+                      {% if isAllowedProductMetafield %}
+                        {% assign itemMetafield = '' %}
+                        {% if productDataMetafield.format == 'date_time' %}
+                          {% for dateItem in productDataMetafield.value %}
+                            {% assign formattedDateTime = dateItem
+                              | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                            %}
+                            {% if forloop.first %}
+                              {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemMetafield = productDataMetafield.value %}
+                        {% endif %}
+                        <p class="metafields-value">{{ itemMetafield }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+
+                  {% if isShowProductCustomAttributes %}
+                    {% for attribute in item.customAttributes %}
+                      {% assign isAllowedAttribute = false %}
+                      {% if productAttributesChoiceListSelected == 'all' %}
+                        {% assign isAllowedAttribute = true %}
+                      {% elsif productAttributesChoiceListSelected == 'exclude' %}
+                        {% if not productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% else %}
+                        {% if productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% endif %}
+
+                      {% if isAllowedAttribute %}
+                        <p class="attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+
+                  {% # Item barcode / QR %}
+                  {% if itemProductBarcodeType != 'none' %}
+                    <p class="barcode-product-img">
+                      {% # ===== QR render product ===== %}
+                      {% if itemProductBarcodeType == 'qr' %}
+                        {% assign qrContentProduct = item.barcode %}
+                        {% if itemProductQrDataType == 'sku' %}
+                          {% assign qrContentProduct = item.sku %}
+                        {% endif %}
+                        {% if qrContentProduct %}
+                          {{ qrContentProduct | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                        {% endif %}
+                      {% endif %}
+
+                      {% # ===== Barcode render product ===== %}
+                      {% if itemProductBarcodeType == 'barcode' %}
+                        {% assign barcodeContentProduct = item.barcode %}
+                        {% if itemProductBarcodeDataType == 'sku' %}
+                          {% assign barcodeContentProduct = item.sku %}
+                        {% endif %}
+                        {% if barcodeContentProduct != blank %}
+                          {{
+                            barcodeContentProduct
+                            | ms_barcode:
+                              format: 'CODE128',
+                              lineColor: bodyColor,
+                              background: 'transparent',
+                              font: bodyFont,
+                              fontSize: bodySize,
+                              height: 80,
+                              margin: 0,
+                              marginBottom: 5,
+                              width: 2,
+                              textMargin: 0,
+                              displayValue: true
+                            | raw
+                          }}
+                        {% endif %}
+                      {% endif %}
+                    </p>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% if isShowProductLineFulfillmentLocation %}
+              <div class="item-cell col-other col-fulfil">
+                {% for location in item.fulfillmentLocation %}
+                  <div class="value-container">
+                    <p class="fulfillmentLocation-value">{{ location }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if isShowProductWeight %}
+              <div class="item-cell col-other col-weight">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.weight }}</p>
+                </div>
+              </div>
+            {% endif %}
+            {% if isShowProductQuantity %}
+              <div class="item-cell col-qty">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.qty }}</p>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="section-summary">
+        <div class="summary-grid">
+          {% # ===== Notes & Additional ===== %}
+          {% # Notes & Additional %}
+          <div class="notes-area">
+            {% # Notes %}
+            <div class="info-block">
+              <p class="note-title heading">{{ notesTextLabel }}</p>
+              {% if isShowOrderNotes and orderNotes != blank %}
+                <p>{{ orderNotes }}</p>
+              {% endif %}
+              {% if isShowCustomNotes and customNoteText != blank %}
+                <p>{{ customNoteText }}</p>
+              {% endif %}
+            </div>
+
+            {% # Additional Image %}
+            {% if isShowNoteAdditionalImage %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalImageTitle and noteAdditionalImageTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalImageTitle }}</h3>
+                {% endif %}
+                {% if noteAdditionalImageUrl and noteAdditionalImageUrl != blank %}
+                  {% if noteAdditionalImageUrl contains 'blob:'
+                    or noteAdditionalImageUrl contains 'https://'
+                    or noteAdditionalImageUrl contains 'http://'
+                  %}
+                    <img src="{{ noteAdditionalImageUrl }}" class="additional-image" alt="additional-image">
+                  {% else %}
+                    <img
+                      src="{{ baseUrl }}{{ noteAdditionalImageUrl }}"
+                      class="additional-image"
+                      alt="additional-image"
+                    >
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% # Additional Barcode / QR %}
+            {% if noteAdditionalBarcodeQrType == 'qr' or noteAdditionalBarcodeQrType == 'barcode' %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalQrBarcodeTitle and noteAdditionalQrBarcodeTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalQrBarcodeTitle }}</h3>
+                {% endif %}
+                <div class="additional-barcode-img">
+                  {% if noteAdditionalBarcodeQrType == 'qr' and additionalQrBarcode != blank %}
+                    {{ additionalQrBarcode | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                  {% elsif noteAdditionalBarcodeQrType == 'barcode' and additionalQrBarcode != blank %}
+                    {{
+                      additionalQrBarcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: bodyColor,
+                        background: 'transparent',
+                        font: bodyFont,
+                        fontSize: bodySize,
+                        height: 80,
+                        margin: 0,
+                        marginBottom: 5,
+                        width: 2,
+                        textMargin: 0,
+                        displayValue: true
+                      | raw
+                    }}
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          {% # ===== Packing slip summary ===== %}
+          <div class="packing-slip-total-block">
+            {% if isShowTotalWeight or isShowTotalQuantity %}
+              <div class="additional-info">
+                {% if isShowTotalWeight %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalWeightLabel }}</span>
+                    <span>{{ totalWeight }}</span>
+                  </div>
+                {% endif %}
+                {% if isShowTotalQuantity %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalQuantityLabel }}</span>
+                    <span>{{ totalQuantityOrdered }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Custom Content ===== %}
+    {% if isShowOtherCustomContent and otherCustomerContent != blank %}
+      <div class="section-terms">
+        {{ otherCustomerContent | raw }}
+      </div>
+    {% endif %}
+
+    {% # ===== Footer ===== %}
+    <footer>
+      <div class="footer-grid" style="text-align: center; justify-content: center;">
+        {% # Store's business details %}
+        {% if isShowStoreContactBlock %}
+          <div class="store-info-block footer-store-row">
+            {% # Store's business details %}
+            <div class="info-block store-info">
+              {% if isShowFooterStoreName and storeName != blank %}
+                <h3 class="heading store-name">{{ storeName }}</h3>
+              {% endif %}
+              {% if isShowFooterCompanyName and storeCompanyName != blank %}
+                <p class="store-detail">{{ storeCompanyName }}</p>
+              {% endif %}
+              {% if isShowFooterTaxNumber and storeTaxNumber != blank %}
+                <p class="store-detail">{{ taxNumberLabel }}: {{ storeTaxNumber }}</p>
+              {% endif %}
+              {% if isShowFooterRegistrationNumber and storeRegistrationNumber != blank %}
+                <p class="store-detail">{{ registrationNumberLabel }}: {{ storeRegistrationNumber }}</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% # Thank you notes %}
+        {% if isShowThankYouBlock %}
+          <div class="thank-you-info-block">
+            {% # Thank you notes %}
+            {% if isShowFooterHeading %}
+              <p class="footer-thankyou-title subtitle">{{ footerHeading }}</p>
+            {% endif %}
+
+            {% if isShowFooterSubcontent %}
+              <p class="footer-thankyou-sub">{{ footerSubcontent }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% # Store logo %}
+        {% if isShowLogoFooterBlock %}
+          <div class="footer-right">
+            {% # Store logo %}
+            {% if isShowFooterLogo %}
+              {% if footerLogo != empty %}
+                {% if footerLogo contains 'blob:' or footerLogo contains 'https://' or footerLogo contains 'http://' %}
+                  <img src="{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% else %}
+                  <img src="{{ baseUrl }}{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      {% # ===== Footer Bottom Content ===== %}
+      <div class="footer-bottom" style="text-align: center;">
+        <p class="footer-pobox" style="margin-bottom: 12px; text-align: center;">PO Box 115, Malvern Vic 3144</p>
+        <div class="footer-links" style="width: 100%; text-align: center;">
+          {% # Store contact %}
+          {% if hasFooterAddress or hasFooterPhone or hasFooterEmail or hasFooterWebsite %}
+            <p class="footer-links-text store-contact-block" style="display: block; width: 100%; margin-left: auto; margin-right: auto; text-align: center;">
+              {% if hasFooterAddress %}
+                <span class="footer-link-item" style="display: inline-block;">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ addressLabel }}:</span>
+                    <span>{{ storeAddress }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterEmail %}
+                <span class="footer-link-item" style="display: inline-block;">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ emailLabel }}:</span>
+                    <span>{{ storeEmail }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterPhone %}
+                <span class="footer-link-item" style="display: inline-block;">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ phoneLabel }}:</span>
+                    <span>{{ storePhone }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterWebsite %}
+                <span class="footer-link-item" style="display: inline-block;">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ websiteLabel }}:</span>
+                    <span>{{ storeDomain }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+            </p>
+          {% endif %}
+
+          {% if socialProfiles != blank
+            and isShowFooterPlatformLogo
+            or isShowFooterPlatformName
+            or isShowFooterProfileInfo
+          %}
+            <p class="footer-links-text social-profiles-block">
+              {% # Social profiles %}
+              <span class="social-display">
+                {% for id in templateSettings.footer_config.socialProfiles %}
+                  {% assign profile = profileInfo[id] %}
+                  {% case profileInfoType %}
+                    {% when 'profile_name' %}
+                      {% assign profileName = profile.profileName %}
+                    {% when 'profile_url' %}
+                      {% assign profileName = profile.profileUrl %}
+                    {% when 'auto' %}
+                      {% assign profileName = profile.profileUrl %}
+                      {% if not profile.profileName == "" %}
+                        {% assign profileName = profile.profileName %}
+                      {% endif %}
+                  {% endcase %}
+                  {% assign hasProfileInfoValue = isShowFooterProfileInfo and profileName != blank %}
+                  {% if isShowFooterPlatformLogo or isShowFooterPlatformName or hasProfileInfoValue %}
+                    <span class="social-profile-item">
+                      <span class="social-profile-content">
+                        {% if isShowFooterPlatformLogo %}
+                          {% case profile.profilePlatform %}
+                            {% when 'facebook' %}
+                              {% assign platformIcon = facebookIcon %}
+                            {% when 'tiktok' %}
+                              {% assign platformIcon = tiktokIcon %}
+                            {% when 'instagram' %}
+                              {% assign platformIcon = instagramIcon %}
+                            {% when 'linkedin' %}
+                              {% assign platformIcon = linkedinIcon %}
+                            {% when 'google' %}
+                              {% assign platformIcon = googlePlusIcon %}
+                            {% when 'pinterest' %}
+                              {% assign platformIcon = pinterestIcon %}
+                            {% when 'x' %}
+                              {% assign platformIcon = xIcon %}
+                            {% when 'youtube' %}
+                              {% assign platformIcon = youtubeIcon %}
+                          {% endcase %}
+                          {% if isShowPlatformLogoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="social-icon"
+                            >
+                              {{ platformIcon | raw }}
+                            </a>
+                          {% else %}
+                            <span class="social-icon">
+                              {{ platformIcon | raw }}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if isShowFooterPlatformName %}
+                          {% if isShowPlatformNameEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              class="footer-subtitle"
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </a>
+                          {% else %}
+                            <span class="footer-subtitle">
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if hasProfileInfoValue %}
+                          {% if isShowProfileInfoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a href="{{ profile.profileUrl }}" target="_blank" rel="noopener noreferrer">
+                              {{- profileName -}}
+                            </a>
+                          {% else %}
+                            <span>{{ profileName }}</span>
+                          {% endif %}
+                        {% endif %}
+                      </span>
+                      <span class="separator">&bull;</span>
+                    </span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>
+{% # ===== Base Styles ===== %}
+<style>
+    /* ========== Reset & Base ========== */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img {
+    vertical-align: middle;
+  }
+
+  p, h1, h2, h3, h4, h5, h6, span {
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
+    line-height: normal;
+  }
+
+    /* ========== Typography ========== */
+  .header-grid, .overview-block, .item-summary-total, footer {
+    font-weight: 300;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    line-height: normal;
+    color: {{bodyColor}};
+  }
+
+  .section-terms {
+    line-height: normal;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    font-weight: 300;
+    color: {{ bodyColor }};
+  }
+
+  .section-terms ol, .section-terms ul, .section-terms li {
+    padding: revert;
+  }
+
+  strong {
+    font-weight: 700;
+  }
+
+  @media print {
+    .trademark {
+      display: none;
+    }
+  }
+
+  .info-block,
+  .line-items-grid,
+  .additional-info,
+  .footer-thankyou-sub,
+  .sub-detail {
+    font-size: {{ bodySize }}px;
+    font-family: {{ bodyFont }};
+  }
+
+  .info-block .title,
+  .title-text {
+    font-size: {{ titleSize }}px;
+    font-weight: 500;
+  }
+
+  .summary-title, .heading, .note-title, .footer-thankyou-title, .title-info {
+    font-weight: 500;
+  }
+
+  .heading, .trademark, .title-column-text, .footer-thankyou-title, .separator {
+    color: {{headingColor}};
+  }
+
+  .item-info-detail-text .heading {
+    color: {{ bodyColor }};
+  }
+
+  .notes-area .heading {
+    color: {{ bodyColor }};
+  }
+
+  .footer-thankyou-title {
+    text-transform: uppercase;
+  }
+
+  .footer-subtitle {
+    color: #707070;
+  }
+
+  .subtitle {
+    font-size: {{ subtitleSize }}px;
+    font-family: {{ subtitleFont }};
+  }
+
+  .title {
+    font-size: 40px;
+    font-family: {{ titleFont }};
+    flex-wrap: nowrap !important;
+  }
+
+  .heading {
+    font-size: {{ headingSize }}px;
+    font-family: {{ headingFont }};
+  }
+
+  .invoice-title {
+    font-family: {{ titleFont }};
+    font-weight: 700;
+    font-size: {{ titleSize }}px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+
+  .invoice-title-block {
+    margin-left: -4px;
+  }
+
+  .invoice-number {
+    color: {{accentColor}};
+  }
+
+  .uppercase {
+    text-transform: uppercase;
+  }
+
+  .strikethrough {
+    text-decoration: line-through;
+  }
+
+  .store-name {
+    text-transform: uppercase;
+  }
+
+  .document-number {
+    white-space: pre;
+  }
+
+  .trademark {
+    text-align: center;
+    line-height: 1.5;
+  }
+
+
+    /* ========== Page ========== */
+  .main-content {
+    position: relative;
+    padding-top: 28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 100%;
+  }
+
+
+    /* ========== Header ========== */
+  .header-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr;
+    row-gap: 32px;
+    column-gap: 32px;
+  }
+
+  .logo-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+    grid-column: span 2;
+    margin-right: 120px !important;
+    margin-top: 12px;
+  }
+
+  .info-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .info-block .heading, .info-block .store-detail {
+    width: 100%;
+  }
+
+  .logo-icon img {
+    width: calc({{ logoWidth }}px * 2.5);
+  }
+
+  .invoice-title-area {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .invoice-title {
+    font-size: 30px !important;
+    white-space: nowrap;
+  }
+
+  .overview-block {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .overview-block .heading {
+    text-transform: uppercase;
+  }
+
+  .order-detail,
+  .item-info-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-info-detail-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+
+    /* ========== Line Items ========== */
+  .line-items-grid {
+    display: grid;
+    width: 100%;
+  }
+
+  .items-header,
+  .item-data-row {
+    display: contents;
+  }
+
+  .items-header > .item-cell {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 1px solid {{ accentColor }};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .item-data-row > .item-cell {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 0.5px solid {{ borderColor }};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .line-items-grid {
+    grid-template-columns:
+      {% if isShowProductImage %}{{ productColWidth }}px {% endif %}
+      minmax(152px, auto)
+      {% if isShowProductLineFulfillmentLocation %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductWeight %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductQuantity %}fit-content(108px) {% endif %};
+  }
+
+  .item-image-col {
+    justify-content: left;
+  }
+
+  .item-image-col img, .item-image-col svg {
+    width: {{ productImageWidth }}px;
+  }
+
+  .col-qty, .col-weight {
+    text-align: center;
+  }
+
+  .item-image-col, .col-fulfil, .col-item-information {
+    text-align: left;
+  }
+
+  .line-items-grid .item-image-col {
+    padding-right: 8px;
+    padding-left: 0px;
+  }
+
+  .column-product-info, .item-data-row {
+    min-width: 112px;
+  }
+
+
+    /* ========== Notes & Additional ========== */
+  .notes-area {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .additional-info {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 0.5px solid {{borderColor}};
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .additional-image {
+    width: {{ additionalImageWidth }}px;
+  }
+
+
+    /* ========== Summary Grid ========== */
+  .summary-grid {
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 32px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .summary-grid > :first-child {
+    flex: 1;
+  }
+
+  .summary-grid > :last-child {
+    width: 60%;
+    max-width: 384px;
+  }
+
+  .item-summary-total {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-summary {
+    position: relative;
+  }
+
+
+    /* ========== Packing Slip Summary ========== */
+  .packing-slip-total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+  }
+
+    /* ========== Barcode / QR ========== */
+  .order-barcode-img svg {
+    width: {{ orderBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .additional-barcode-img svg {
+    width: {{ additionalBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .barcode-product-img svg {
+    width: {{ productBarcodeQrWidth }}px;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .order-barcode-img svg text,
+  .additional-barcode-img svg text,
+  .barcode-product-img svg text {
+    font-weight: 300 !important;
+  }
+
+    /* ========== Footer ========== */
+  footer {
+    background-color: {{footerColor}};
+    margin-left: -28px;
+    margin-right: -28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 32px;
+  }
+
+  {% if isFooterLogoOnly or isFooterStoreContactOnly or isFooterThankYouOnly %}
+    .footer-store-row, .thank-you-info-block, .footer-right {
+      grid-column: span 3;
+    }
+  {% endif %}
+
+  {% if isFooterLogoAndStoreContactOnly %}
+    .store-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+  {% if isFooterLogoAndThankYouOnly or isFooterStoreContactAndThankYouOnly %}
+    .thank-you-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+
+  .footer-store-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .footer-bottom {
+    border-top: 0.5px solid {{borderColor}};
+    padding-top: 16px;
+  }
+
+  .footer-links {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .footer-link-item:last-child > .separator,
+  .social-display > .social-profile-item:last-child > .separator {
+    display: none;
+  }
+
+  .footer-links-text {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .footer-link-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .footer-link-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .footer-links-text .footer-subtitle {
+    white-space: nowrap;
+  }
+
+  .footer-logo-img {
+    width: {{ footerLogoWidth }}px;
+    height: fit-content;
+  }
+
+  .thank-you-info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.3;
+  }
+
+  .footer-right {
+    justify-content: right;
+    display: flex;
+    gap: 12px;
+  }
+
+  {% if isFooterReorderStoreThankYou %}
+    .store-info-block {
+      order: 2;
+    }
+    .thank-you-info-block {
+      order: 1;
+    }
+  {% endif %}
+  {% if isFooterLogoOnly %}
+    .footer-right {
+      justify-content: flex-start;
+    }
+  {% endif %}
+
+
+    /* ========== Social Profiles ========== */
+  .social-display {
+    display: contents;
+  }
+
+  .social-profile-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .social-profile-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .social-display a {
+    text-decoration-line: none;
+    color: inherit;
+  }
+
+  .social-display a.footer-subtitle {
+    color: #707070;
+  }
+
+  .social-icon {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    vertical-align: middle;
+  }
+
+  .social-icon svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+  }
+</style>

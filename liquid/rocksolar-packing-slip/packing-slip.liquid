@@ -1,0 +1,518 @@
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%B %d, %Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+
+<style>
+  #{{ pageId }} {
+    --ps-text: #1a1a1a;
+    --ps-text-secondary: #555555;
+    --ps-text-muted: #888888;
+    --ps-bg: #FFFFFF;
+    --ps-border: #cccccc;
+    --ps-accent: #8B6914;
+    --ps-link: #c87e2a;
+  }
+
+  #{{ pageId }} {
+    font-family: 'Inter', sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} p {
+    font-family: 'Inter', sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.6;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  @media print {
+    #{{ pageId }} .ps-trademark { display: none; }
+  }
+
+  #{{ pageId }} .logo-img { width: {{ logoWidth }}px; }
+
+  #{{ pageId }}.ps-container {
+    position: relative;
+    padding: 0;
+    max-width: 100% !important;
+    background: var(--ps-bg);
+  }
+
+  #{{ pageId }} .ps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 40px 48px 32px 48px;
+  }
+
+  #{{ pageId }} .ps-header-left {
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+
+  #{{ pageId }} .ps-header-logo .logo-img {
+    width: {{ logoWidth }}px;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .ps-header-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  #{{ pageId }} .ps-order-ref {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    font-style: normal;
+    color: var(--ps-text);
+    margin: 0 0 2px 0;
+    line-height: 1.5;
+  }
+
+  #{{ pageId }} .ps-order-date {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--ps-text);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  #{{ pageId }} .ps-address-section {
+    padding: 0 48px 24px 48px;
+  }
+
+  #{{ pageId }} .ps-address-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  #{{ pageId }} .ps-address-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--ps-text);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  #{{ pageId }} .ps-address-block p {
+    font-size: 13px;
+    color: var(--ps-text);
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-address-block p.ps-name {
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .ps-body {
+    padding: 16px 48px 8px 48px;
+  }
+
+  #{{ pageId }} .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .ps-table thead th {
+    background: transparent;
+    color: var(--ps-text);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 8px 0;
+    border: none;
+  }
+
+  #{{ pageId }} .ps-table thead th p {
+    color: var(--ps-text) !important;
+    font-size: 11px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-table thead th.ps-items-col {
+    text-align: left;
+  }
+
+  #{{ pageId }} .ps-table thead th.ps-witb-col,
+  #{{ pageId }} .ps-table thead th.ps-qty-col,
+  #{{ pageId }} .ps-table thead th.ps-price-col {
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-table tbody tr {
+    border-bottom: none;
+  }
+
+  #{{ pageId }} .ps-table tbody td {
+    padding: 16px 0;
+    font-size: 13px;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .ps-table tbody td p {
+    font-size: 13px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-table .ps-items-col {
+    width: 70%;
+    text-align: left;
+  }
+
+  #{{ pageId }} .ps-table .ps-qty-col {
+    width: 12%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-table .ps-price-col {
+    width: 18%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-table .ps-product-name {
+    font-weight: 400;
+    color: var(--ps-text);
+    line-height: 1.5;
+  }
+
+  #{{ pageId }} .ps-table .ps-product-detail {
+    font-size: 11px;
+    color: var(--ps-text-secondary);
+  }
+
+  #{{ pageId }} .ps-table .ps-witb-list {
+    margin: 4px 0 0 0;
+    padding: 0;
+  }
+
+  #{{ pageId }} .ps-table .ps-witb-item {
+    font-size: 11px;
+    color: var(--ps-text-secondary);
+    display: block;
+    line-height: 1.6;
+  }
+
+  #{{ pageId }} .ps-qty-value,
+  #{{ pageId }} .ps-price-value {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ps-text);
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-table tfoot td {
+    padding: 10px 0;
+    font-size: 13px;
+    border-top: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-label {
+    font-style: italic;
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-value {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-partial-note {
+    margin: 0 48px;
+    padding: 16px 0 0 0;
+  }
+
+  #{{ pageId }} .ps-partial-note p {
+    font-size: 13px;
+    font-style: normal;
+    color: var(--ps-text);
+    text-align: left;
+  }
+
+  #{{ pageId }} .ps-notes {
+    padding: 16px 48px 0 48px;
+  }
+
+  #{{ pageId }} .ps-notes-title {
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ps-text);
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .ps-notes-text {
+    font-size: 12px;
+    color: var(--ps-text-secondary);
+  }
+
+  #{{ pageId }} .ps-footer {
+    text-align: center;
+    padding: 32px 48px 40px 48px;
+  }
+
+  #{{ pageId }} .ps-thank-you {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--ps-text);
+    margin: 0 0 24px 0;
+  }
+
+  #{{ pageId }} .ps-footer-company {
+   font-size: 12px;
+    color: var(--ps-text);
+    margin: 2px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .ps-footer-info {
+    font-size: 12px;
+    color: var(--ps-text);
+    margin: 2px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .ps-footer-link {
+    font-size: 12px;
+    color: var(--ps-text);
+    text-decoration: none;
+  }
+
+  #{{ pageId }} .ps-custom-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-custom-footer p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: var(--ps-text-secondary) !important;
+  }
+
+  #{{ pageId }} .ps-trademark {
+    font-style: italic;
+    font-size: 10px;
+    color: var(--ps-text-muted);
+  }
+</style>
+
+
+
+<div id="{{ pageId }}" class="ps-container">
+
+  <div class="ps-header">
+    <div class="ps-header-left">
+      {% if templateSettings.heading_config.showLogo %}
+        {% if templateLogo != blank and templateLogo != empty and templateLogo != nil %}
+          <div class="ps-header-logo">
+            {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+              <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+            {% else %}
+              <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="ps-header-right">
+      <p class="ps-order-ref">
+        Order #{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}
+      </p>
+      <p class="ps-order-date">
+        {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+      </p>
+    </div>
+  </div>
+
+  <div class="ps-address-section">
+    <div class="ps-address-grid">
+      <div class="ps-address-block">
+        <span class="ps-address-label">SHIP TO</span>
+        <p class="ps-name">{{ shippingAddress.customerName }}</p>
+        {% if shippingAddress.company != blank %}
+          <p>{{ shippingAddress.company }}</p>
+        {% endif %}
+        <p>{{ shippingAddress.address }}</p>
+        <p>{{ shippingAddress.phone }}</p>
+        <p>{{ shippingAddress.email }}</p>
+      </div>
+
+      <div class="ps-address-block">
+        <span class="ps-address-label">BILL TO</span>
+        <p class="ps-name">{{ paymentInfo.customerName }}</p>
+        {% if paymentInfo.company != blank %}
+          <p>{{ paymentInfo.company }}</p>
+        {% endif %}
+        <p>{{ paymentInfo.address }}</p>
+        <p>{{ customer.email }}</p>
+        <p>{{ customer.phone }}</p>
+      </div>
+
+    </div>
+  </div>
+
+  <hr style="border: none; border-top: 2px solid #000000; margin: 0 48px;">
+
+  <div class="ps-body">
+    <table class="ps-table">
+      <thead>
+        <tr>
+          <th class="ps-items-col"><p>{{ label.itemsLabel | default: "ITEMS" }}</p></th>
+          {% if templateSettings.product_config.isShowProductQuantity %}
+            <th class="ps-qty-col"><p>{{ label.lineItems.qtyLabel | default: "QTY" }}</p></th>
+          {% endif %}
+          <th class="ps-price-col"><p>{{ label.lineItems.priceLabel | default: "PRICE" }}</p></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in lineItems %}
+          {% assign witb = '' %}
+          {% for dataMetafield in item.dataMetafields %}
+            {% if dataMetafield.namespace == 'custom' and dataMetafield.key == 'what_s_in_the_box' %}
+              {% assign witb = dataMetafield.value %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          <tr>
+            <td class="ps-items-col">
+              <p class="ps-product-name">{{ item.name }}</p>
+              {% if templateSettings.product_config.isShowProductVariantName %}
+                <p class="ps-product-detail">{{ item.variantName }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowDescription %}
+                <p class="ps-product-detail">{{ item.description }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowSku %}
+                <p class="ps-product-detail">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductWeight %}
+                <p class="ps-product-detail">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductVendor %}
+                <p class="ps-product-detail">{{ label.lineItems.vendorLabel }}: {{ item.vendor }}</p>
+              {% endif %}
+              {% if witb != blank and witb != nil %}
+                {% assign witb_lines = witb | split: "," %}
+                <div class="ps-witb-list">
+                  {% for witb_line in witb_lines %}
+                    {% assign witb_trimmed = witb_line | strip %}
+                    {% if witb_trimmed != blank %}
+                      <span class="ps-witb-item">{{ witb_trimmed }}</span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <td class="ps-qty-col">
+                <p class="ps-qty-value">{{ item.qty }} of {{ item.qty }}</p>
+              </td>
+            {% endif %}
+            <td class="ps-price-col">
+              <p class="ps-price-value">{{ item.price }}</p>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% if templateSettings.product_config.isShowProductTotalQuantity or templateSettings.product_config.isShowProductTotalWeight %}
+        <tfoot>
+          <tr>
+            <td class="ps-summary-label" colspan="{% if templateSettings.product_config.isShowProductQuantity %}3{% else %}2{% endif %}">
+              {% if templateSettings.product_config.isShowProductTotalQuantity %}
+                <p>Total Items: <strong>{{ totalQuantityOrdered }}</strong></p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTotalWeight %}
+                <p>{{ totalWeight }}</p>
+              {% endif %}
+            </td>
+          </tr>
+        </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  <hr style="border: none; border-top: 1px solid #cccccc; margin: 0 48px;">
+
+  {% if templateSettings.other_config.isShowPartialNote %}
+    <div class="ps-partial-note">
+      {% if templateSettings.other_config.enableCustomPartialNote %}
+        <p>{{ templateSettings.other_config.partialNoteText }}</p>
+      {% else %}
+        <p>There are other items from your order not included in this shipment.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if templateSettings.other_config.isShowOrderNotes %}
+    <div class="ps-notes">
+      <p class="ps-notes-title">{{ label.notesText }}</p>
+      <p class="ps-notes-text">{{ order.notes }}</p>
+    </div>
+  {% endif %}
+  
+  <hr style="border: none; border-top: 2px solid #000000; margin: 16px 48px 0 48px;">
+
+  <div class="ps-footer">
+    <p class="ps-thank-you">Thank you for shopping with us!</p>
+
+    <p class="ps-footer-company">ROCKSOLAR</p>
+    <p class="ps-footer-info">6585 Arville St, Suite A, Las Vegas NV 89118, United States</p>
+    <p class="ps-footer-info"><a href="mailto:support@rocksolar.io" class="ps-footer-link">support@rocksolar.io</a></p>
+    <p class="ps-footer-info"><a href="https://rocksolar.io" class="ps-footer-link" target="_blank">rocksolar.io</a></p>
+  </div>
+
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <div style="text-align: center; padding-bottom: 16px;">
+      <p class="ps-trademark">{{ label.createByMagestore }}</p>
+    </div>
+  {% endif %}
+
+</div>

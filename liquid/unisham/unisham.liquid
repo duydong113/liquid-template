@@ -1,0 +1,932 @@
+
+{% assign column_count = 1 %}
+{% if templateSettings.product_config.isShowProductImage %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductFulfillmentLocation %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductQuantity %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductUnitPrice %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductPrice %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductDiscount %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductTax %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductTaxAmount %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductPriceExcludeTax %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductTotal %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+{% if templateSettings.product_config.isShowProductCompareAtPrice %}{% assign column_count = column_count | plus: 1 %}{% endif %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" as="style" onload="this.rel='stylesheet'" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%d/%m/%Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% if templateSettings.other_config.symbolData == 'order_number' %}
+  {% assign documentSymbolContent = order.name %}
+{% else %}
+  {% assign documentSymbolContent = templateSettings.other_config.barcodeDataText | default: order.name %}
+{% endif %}
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+{% if templateSettings.style_config.colorStyle contains 'colorful' %}
+  {% assign colorOrderCode = templateSettings.style_config.color.colorful | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.colorful | ms_get_field: valueProductColor %}
+{% else %}
+  {% assign colorOrderCode = templateSettings.style_config.color.simple | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.simple | ms_get_field: valueProductColor %}
+{% endif %}
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign pageId = documentId %}
+{% if documentType == 'invoice' %}{% assign customDocumentNumber = customInvoiceNumber %}{% elsif documentType == 'refund' %}{% assign customDocumentNumber = refund.customRefundNumber %}{% endif %}
+{% assign storeName = templateSettings.heading_config.storeName | default: generalSettings.storeName | strip %}
+{% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
+{% assign storeCompanyName = templateSettings.heading_config.companyName | default: generalSettings.companyName | strip %}
+{% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+{% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+{% assign storeDomain = templateSettings.heading_config.storeDomain | default: generalSettings.storeDomain | strip %}
+{% assign storeTaxNumber = templateSettings.heading_config.taxNumber | default: generalSettings.taxNumber | strip %}
+
+<style>
+  @media print {
+    #{{ pageId }} .trademark { display: none; }
+  }
+
+  #{{ pageId }} {
+    font-family: 'Poppins', 'Helvetica Neue', sans-serif;
+    font-size: 13px;
+    color: #15221A;
+    background: #fff;
+    --color1: #15221A;
+    --color2: #444;
+    --color3: #15221A;
+    --color4: #C2842B;
+    --color5: #ECC180;
+    --color6: #ECC180;
+    --color7: #ffffff;
+  }
+
+  #{{ pageId }}.preview-container {
+    position: relative;
+    padding: 0;
+    max-width: 800px !important;
+    margin: 0 auto;
+  }
+
+  /* ── UNISHAM EN-TÊTE ── */
+  #{{ pageId }} .u-header {
+    background: #15221A;
+    padding: 36px 48px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  #{{ pageId }} .u-logo-section { display: flex; flex-direction: column; gap: 4px; }
+  #{{ pageId }} .u-brand-name {
+    font-size: 32px; font-weight: 700; color: #C2842B;
+    letter-spacing: 5px; text-transform: uppercase; line-height: 1;
+  }
+  #{{ pageId }} .u-brand-tagline {
+    font-size: 9px; color: #ECC180; letter-spacing: 2.5px;
+    text-transform: uppercase; font-weight: 400; opacity: 0.85;
+  }
+  #{{ pageId }} .u-logo-img { max-height: 72px; width: auto; margin-bottom: 6px; }
+  #{{ pageId }} .u-doc-type { text-align: right; }
+  #{{ pageId }} .u-doc-type h1 {
+    font-size: 28px; font-weight: 700; color: #ECC180;
+    letter-spacing: 3px; text-transform: uppercase; margin: 0;
+  }
+  #{{ pageId }} .u-doc-number { font-size: 13px; color: #C2842B; margin-top: 4px; font-weight: 500; }
+  #{{ pageId }} .u-doc-date { font-size: 11px; color: #ECC180; opacity: 0.65; margin-top: 2px; }
+
+  /* ── BANDE DORÉE ── */
+  #{{ pageId }} .u-gold-bar {
+    height: 3px;
+    background: linear-gradient(90deg, #C2842B, #ECC180, #C2842B);
+  }
+
+  /* ── ADRESSES ── */
+  #{{ pageId }} .u-addresses {
+    background: #f9f6f2;
+    padding: 28px 48px;
+    display: flex;
+    gap: 40px;
+  }
+  #{{ pageId }} .u-address-block { flex: 1; }
+  #{{ pageId }} .u-address-label {
+    font-size: 9px; font-weight: 700; color: #C2842B;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 8px; padding-bottom: 5px;
+    border-bottom: 1px solid #C2842B;
+  }
+  #{{ pageId }} .u-address-block p {
+    font-size: 12px !important; color: #15221A !important;
+    line-height: 1.7; font-weight: 300 !important;
+  }
+  #{{ pageId }} .u-address-block strong { font-weight: 600; font-size: 13px; }
+
+  /* ── MÉTA COMMANDE ── */
+  #{{ pageId }} .u-order-meta {
+    background: #15221A;
+    padding: 14px 48px;
+    display: flex;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  #{{ pageId }} .u-meta-item { display: flex; flex-direction: column; gap: 2px; flex: 1; text-align: center; align-items: center; }
+  #{{ pageId }} .u-meta-label {
+    font-size: 9px; color: #ECC180; letter-spacing: 2px;
+    text-transform: uppercase; opacity: 0.65;
+  }
+  #{{ pageId }} .u-meta-value {
+    font-size: 12px !important; color: #ECC180 !important;
+    font-weight: 500 !important;
+  }
+
+  /* ── SECTION TITRE ── */
+  #{{ pageId }} .u-section-title {
+    font-size: 9px; font-weight: 700; color: #C2842B;
+    letter-spacing: 2.5px; text-transform: uppercase;
+    margin-bottom: 14px; padding: 0;
+  }
+
+  /* ── TABLEAU ARTICLES ── */
+  #{{ pageId }} .u-items-section { padding: 32px 48px 0; }
+
+  #{{ pageId }} .table-order-items {
+    width: 100%; max-width: 100%;
+    table-layout: fixed; border-collapse: collapse; margin-bottom: 0;
+  }
+  #{{ pageId }} .table-order-items thead tr { background: transparent; }
+  #{{ pageId }} .table-order-items thead tr th {
+    padding: 10px 10px !important;
+    background: transparent !important;
+    -webkit-print-color-adjust: exact;
+    border: none !important;
+    border-top: 1px solid #ccc !important;
+    border-bottom: 1px solid #ccc !important;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+  #{{ pageId }} .table-order-items thead tr th p,
+  #{{ pageId }} .table-order-items thead tr th .title-column-text {
+    color: #555 !important; text-align: right;
+    font-size: 10px !important; font-weight: 600 !important;
+    letter-spacing: 0.5px; text-transform: capitalize;
+    word-wrap: break-word; overflow-wrap: break-word; white-space: normal;
+  }
+  #{{ pageId }} .table-order-items tbody tr {
+    border-bottom: 1px solid #e8e0d5 !important;
+  }
+  #{{ pageId }} .table-order-items tbody tr:nth-child(even) { background: transparent; }
+  #{{ pageId }} .table-order-items tbody tr td {
+    padding: 14px 10px !important;
+    font-size: 12px; color: #15221A;
+    vertical-align: top; border: none !important;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+  #{{ pageId }} .table-order-items tbody tr td p { color: #15221A !important; font-size: 12px !important; }
+  #{{ pageId }} .product-name-value { font-weight: 700 !important; color: #C2842B !important; }
+  #{{ pageId }} .sku-value, #{{ pageId }} .variant-value {
+    font-size: 10px !important; color: #888 !important;
+  }
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 2px solid #C2842B !important;
+    margin-bottom: 0; width: 100%;
+  }
+
+  /* ── TOTAUX ── */
+  #{{ pageId }} .u-totals-section { padding: 20px 48px 32px; display: flex; justify-content: flex-end; }
+  #{{ pageId }} .table-total-items {
+    width: 280px; border-collapse: separate;
+    border-spacing: 0 3px; table-layout: fixed;
+  }
+  #{{ pageId }} .table-total-items td { border: none !important; }
+  #{{ pageId }} .table.table-total-items>:not(caption)>*>* { padding: 5px 6px; }
+  #{{ pageId }} .total-label {
+    font-size: 12px !important; color: #555 !important;
+    font-weight: 400 !important; line-height: 1.5;
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  #{{ pageId }} .total-value {
+    font-size: 12px !important; color: #15221A !important;
+    font-weight: 600 !important; line-height: 1.5;
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  #{{ pageId }} .table.table-total-items .subtotal-label-row td { border-bottom: 1px solid #e8e0d5 !important; }
+  #{{ pageId }} .table.table-total-items .totalExcludeTax-label-row td { border-bottom: 1px solid #e8e0d5 !important; }
+
+  /* Grand total */
+  #{{ pageId }} .grandTotal-label-row td,
+  #{{ pageId }} .netPayment-label-row td,
+  #{{ pageId }} .balance-label-row td {
+    background: #15221A !important;
+    -webkit-print-color-adjust: exact;
+    padding: 10px 8px !important;
+  }
+  #{{ pageId }} .grandTotal-label-row .total-label,
+  #{{ pageId }} .netPayment-label-row .total-label,
+  #{{ pageId }} .balance-label-row .total-label {
+    color: #ECC180 !important; font-weight: 700 !important;
+    font-size: 13px !important; letter-spacing: 0.5px;
+  }
+  #{{ pageId }} .grandTotal-label-row .total-value,
+  #{{ pageId }} .netPayment-label-row .total-value,
+  #{{ pageId }} .balance-label-row .total-value {
+    color: #C2842B !important; font-weight: 700 !important; font-size: 15px !important;
+  }
+
+  /* ── CUSTOMER INFO ── */
+  #{{ pageId }} .u-customer-section {
+    padding: 12px 48px;
+    background: #fff;
+    border-bottom: 1px solid #e8e0d5;
+  }
+  #{{ pageId }} .u-customer-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+  }
+  #{{ pageId }} .u-customer-container .u-customer-label {
+    font-size: 9px; font-weight: 700; color: #C2842B;
+    letter-spacing: 2px; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  #{{ pageId }} .u-customer-container .u-customer-info {
+    font-size: 12px !important; color: #15221A !important;
+    font-weight: 400 !important;
+  }
+
+
+  /* ── PIED DE PAGE NOTES ── */
+  #{{ pageId }} .u-footer-notes-area { padding: 24px 48px 0; }
+  #{{ pageId }} .notes-container { margin-bottom: 20px; }
+  #{{ pageId }} .notes-container .section-title { font-size: 9px; font-weight: 700; color: #C2842B; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  #{{ pageId }} .text-notes { font-size: 12px !important; color: #555 !important; font-weight: 300 !important; }
+  #{{ pageId }} .footer-notes { font-size: 12px !important; color: #15221A !important; font-weight: 600 !important; }
+  #{{ pageId }} .additional-footer-notes { font-size: 11px !important; color: #555 !important; font-weight: 300 !important; }
+
+  /* ── POLITIQUE RETOUR ── */
+  #{{ pageId }} .u-return-note {
+    margin: 20px 48px 0;
+    padding: 14px 18px;
+    background: #f9f6f2;
+    border-left: 3px solid #C2842B;
+  }
+  #{{ pageId }} .u-return-note p { font-size: 11px !important; color: #555 !important; line-height: 1.7; }
+  #{{ pageId }} .u-return-note strong { color: #15221A !important; font-weight: 600; }
+
+  /* ── MESSAGE DE MARQUE ── */
+  #{{ pageId }} .u-brand-message {
+    background: #15221A;
+    padding: 26px 48px;
+    text-align: center;
+    margin-top: 32px;
+  }
+  #{{ pageId }} .u-brand-message p { color: #ECC180 !important; font-size: 11px !important; line-height: 1.8; opacity: 0.85; }
+  #{{ pageId }} .u-brand-merci {
+    font-size: 14px !important; font-weight: 600 !important;
+    color: #C2842B !important; letter-spacing: 1px; margin-bottom: 8px !important; opacity: 1 !important;
+  }
+
+  /* ── PIED PAGE ── */
+  #{{ pageId }} .u-footer {
+    background: #0d1610;
+    padding: 16px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #{{ pageId }} .u-footer p { font-size: 10px !important; color: #ECC180 !important; opacity: 0.5; }
+  #{{ pageId }} .u-footer .u-website { color: #C2842B !important; opacity: 0.8; letter-spacing: 1px; }
+
+  /* ── MARQUE DÉPOSÉE ── */
+  #{{ pageId }} .trademark { text-align: center; font-style: italic; margin-top: 16px; font-size: 10px; }
+
+  /* ── FILIGRANE PAYÉ ── */
+  .paid-box {
+    display: flex; max-width: 200px;
+    transform: translate(-50%, -50%) rotate(-14.885deg);
+    padding: 10px; justify-content: center; align-items: center;
+    gap: 10px; flex-shrink: 0; border-radius: 2px;
+    border: 2px solid rgba(255, 41, 41, 0.60);
+    color: rgba(255, 41, 41, 0.60);
+    text-align: center; font-family: 'Poppins', sans-serif;
+    font-size: 30px; font-style: normal; font-weight: 700;
+    line-height: 30px; position: absolute; left: 50%; top: 50%;
+  }
+
+  /* ── UTILITAIRES APP ── */
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr { break-inside: avoid !important; }
+  #{{ pageId }} .break-inside-avoid { break-inside: avoid !important; }
+  #{{ pageId }} .table tr, #{{ pageId }} .table td { border: none !important; }
+  #{{ pageId }} .text-left-value-container { display: flex; justify-content: flex-start; }
+  #{{ pageId }} .text-center-value-container { display: flex; justify-content: center; }
+  #{{ pageId }} .text-right-value-container { display: flex; justify-content: flex-end; }
+  #{{ pageId }} .strikethrough { text-decoration: line-through; }
+  #{{ pageId }} .image-product { width: 36px; height: 36px; object-fit: cover; border-radius: 3px; }
+  #{{ pageId }} .table-order-items th.image-title-column,
+  #{{ pageId }} .table-order-items td.product-image { width: 44px; }
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(1) { fill: #ECC180 !important; }
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(2) { fill: #C2842B !important; }
+  #{{ pageId }} .barcode-img { margin-top: 16px; max-width: 100%; width: 100%; height: auto; }
+  #{{ pageId }} .barcode-img svg { width: 20%; height: 100%; object-fit: cover; }
+  #{{ pageId }} .order-barcode-img { width: 100%; height: auto; }
+  #{{ pageId }} .order-barcode-img svg { max-width: 60%; height: 100%; object-fit: cover; }
+  #{{ pageId }} .bonus-info-order-list { padding: 10px 48px; }
+  #{{ pageId }} .total-weight-container, #{{ pageId }} .total-quantity-container {
+    display: flex; justify-content: flex-start; align-items: center; gap: 6px;
+  }
+  #{{ pageId }} .total-weight-label, #{{ pageId }} .total-quantity-label { font-weight: 700; }
+  #{{ pageId }} .total-weight-label p, #{{ pageId }} .total-quantity-label p,
+  #{{ pageId }} .total-weight-value p, #{{ pageId }} .total-quantity-value p {
+    font-size: 11px !important; color: #555 !important;
+  }
+  #{{ pageId }} .social-block { display: flex; gap: 8px; margin-top: 10px; }
+  #{{ pageId }} .social-block a svg path { fill: #C2842B !important; }
+  #{{ pageId }} .description-value {
+    display: -webkit-box; -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;
+  }
+  #{{ pageId }} .table-order-items .product-barcode-img-container { border-bottom: 1px solid !important; }
+  #{{ pageId }} .table-order-items .line-item-row:not(:has(+ .product-barcode-img-container)) { border-bottom: 1px solid #e8e0d5 !important; }
+  #{{ pageId }} .table-order-items .line-item-row:last-child,
+  #{{ pageId }} .table-order-items .product-barcode-img-container:last-child { border: none !important; }
+  #{{ pageId }} .table-order-items .product-barcode-img-container td { padding: 0 !important; }
+  #{{ pageId }} .content-footer-container { margin-top: 10px; }
+  #{{ pageId }} .content-footer-container p { display: block; color: #15221A !important; }
+
+  #{{ pageId }} p {
+    color: #15221A !important;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  #{{ pageId }} .half-line-row > * { word-wrap: break-word; }
+  #{{ pageId }} .half-line-row.text-end { width: 50%; max-width: 50%; overflow: hidden; }
+
+  #{{ pageId }} .footer-and-total-container { padding: 20px 48px 0; --bs-gutter-x: 1rem; }
+  #{{ pageId }} .footer-and-total-container > div[class*="col-"] { --bs-gutter-x: 1rem; }
+
+  @media print {
+    #{{ pageId }}.preview-container { max-width: 100% !important; }
+    body { background: #fff; }
+  }
+</style>
+
+<div id="{{ pageId }}" class="preview-container">
+
+  <!-- ════ EN-TÊTE UNISHAM ════ -->
+  <div class="u-header">
+    <div class="u-logo-section">
+      {% if templateSettings.heading_config.showLogo and templateLogo != empty %}
+        {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+          <img src="{{ templateLogo }}" alt="logo" class="u-logo-img" />
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="u-logo-img" />
+        {% endif %}
+      {% else %}
+        <div class="u-brand-name">UNISHAM</div>
+        <div class="u-brand-tagline">Portez votre identité</div>
+      {% endif %}
+
+    </div>
+    <div class="u-doc-type">
+      <h1>{{ title | default: "Facture" }}</h1>
+      <div class="u-doc-number">
+        {{ templateSettings.order_config.prefixDocumentNumber }}{{ customDocumentNumber | default: order.name }}{{ templateSettings.order_config.suffixDocumentNumber }}
+      </div>
+      <div class="u-doc-date">{{ order.orderDate | date: "%d %B %Y" }}</div>
+      {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
+        <div class="u-doc-date" style="margin-top: 2px;">{{ storeDomain }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="u-gold-bar"></div>
+
+  <!-- ════ ADRESSES ════ -->
+  <div class="u-addresses">
+    <div class="u-address-block">
+      <div class="u-address-label">{{ label.paymentInfo.title | default: "Facturé à" }}</div>
+      {% if templateSettings.payment_config.isShowPaymentAddress %}
+        <p>
+          <strong>{{ paymentInfo.customerName }}</strong><br>
+          {% if paymentInfo.company and paymentInfo.company != "" %}{{ paymentInfo.company }}<br>{% endif %}
+          {{ paymentInfo.address }}
+        </p>
+      {% endif %}
+      {% if templateSettings.payment_config.isShowPaymentMethod %}
+        <p style="margin-top:6px !important;">{{ paymentInfo.paymentMethod }}</p>
+      {% endif %}
+    </div>
+
+    <div class="u-address-block">
+      <div class="u-address-label">{{ label.shippingAddress.title | default: "Expédié à" }}</div>
+      {% if templateSettings.shipping_config.isShowShippingAddress %}
+        <p>
+          <strong>{{ shippingAddress.customerName }}</strong><br>
+          {% if shippingAddress.company and shippingAddress.company != "" %}{{ shippingAddress.company }}<br>{% endif %}
+          {{ shippingAddress.address }}
+        </p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerPhone and shippingAddress.phone %}
+        <p>{{ shippingAddress.phone }}</p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerEmail and shippingAddress.email %}
+        <p>{{ shippingAddress.email }}</p>
+      {% endif %}
+    </div>
+
+    <div class="u-address-block">
+      <div class="u-address-label">Boutique</div>
+      <p>
+        {% if storeName != empty %}<strong>{{ storeName }}</strong><br>{% endif %}
+        {% if storeCompanyName != empty %}{{ storeCompanyName }}<br>{% endif %}
+        {% if storeAddress != empty %}{{ storeAddress }}<br>{% endif %}
+        {% if storeEmail != empty %}{{ storeEmail }}<br>{% endif %}
+        {% if storePhone != empty %}{{ storePhone }}<br>{% endif %}
+        {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}{{ storeDomain }}<br>{% endif %}
+        {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}{{ storeTaxNumber }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- ════ CUSTOMER INFO ════ -->
+  {% if customer.name and templateSettings.customer_config.isShowCustomerName %}
+    {% assign customerInfo = customer.name %}
+  {% endif %}
+  {% if customer.email and templateSettings.customer_config.isShowCustomerEmail %}
+    {% if customerInfo != "" %}
+      {% assign customerInfo = customerInfo | append: " | " %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.email %}
+  {% endif %}
+  {% if customer.phone and templateSettings.customer_config.isShowCustomerPhone %}
+    {% if customerInfo != "" %}
+      {% assign customerInfo = customerInfo | append: " | " %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.phone %}
+  {% endif %}
+  {% if templateSettings.customer_config.isShowCustomerMetafields %}
+    {% if customerInfo != "" %}
+      {% assign customerInfo = customerInfo | append: " | " %}
+    {% endif %}
+    {% assign hasTargetMetafield = false %}
+    {% assign targetMetafieldValue = '' %}
+    {% for dataMetafield in customer.dataMetafields %}
+      {% if dataMetafield.namespace == 'magestore' and dataMetafield.key == 'example' %}
+        {% assign hasTargetMetafield = true %}
+        {% assign targetMetafieldValue = dataMetafield.value %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+    {% if hasTargetMetafield %}
+      {% assign customerInfo = customerInfo | append: targetMetafieldValue %}
+    {% else %}
+      {% if templateSettings.customer_config.customerMetafieldsChoiceListSelected == 'all' %}
+        {% for dataMetafield in customer.dataMetafields %}
+          {% if not forloop.first %}
+            {% assign customerInfo = customerInfo | append: " | " %}
+          {% endif %}
+          {% assign customerMetafield = '' %}
+          {% if dataMetafield.format == 'date_time' %}
+            {% for item in dataMetafield.value %}
+              {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+              {% if forloop.first %}
+                {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+              {% else %}
+                {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% assign customerMetafield = dataMetafield.value %}
+          {% endif %}
+          {% assign customerInfo = customerInfo | append: customerMetafield %}
+        {% endfor %}
+      {% else %}
+        {% assign filteredItemCount = 0 %}
+        {% for dataMetafield in customer.dataMetafields %}
+          {% if templateSettings.customer_config.customerMetafieldsChoiceListSelected == 'exclude' %}
+            {% if not templateSettings.customer_config.customerMetafieldsSelected contains dataMetafield.key %}
+              {% if filteredItemCount > 0 %}
+                {% assign customerInfo = customerInfo | append: " | " %}
+              {% endif %}
+              {% assign customerMetafield = '' %}
+              {% if dataMetafield.format == 'date_time' %}
+                {% for item in dataMetafield.value %}
+                  {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                  {% if forloop.first %}
+                    {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+                  {% else %}
+                    {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                {% assign customerMetafield = dataMetafield.value %}
+              {% endif %}
+              {% assign customerInfo = customerInfo | append: customerMetafield %}
+              {% assign filteredItemCount = filteredItemCount | plus: 1 %}
+            {% endif %}
+          {% else %}
+            {% if templateSettings.customer_config.customerMetafieldsSelected contains dataMetafield.key %}
+              {% if filteredItemCount > 0 %}
+                {% assign customerInfo = customerInfo | append: " | " %}
+              {% endif %}
+              {% assign customerMetafield = '' %}
+              {% if dataMetafield.format == 'date_time' %}
+                {% for item in dataMetafield.value %}
+                  {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                  {% if forloop.first %}
+                    {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+                  {% else %}
+                    {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                {% assign customerMetafield = dataMetafield.value %}
+              {% endif %}
+              {% assign customerInfo = customerInfo | append: customerMetafield %}
+              {% assign filteredItemCount = filteredItemCount | plus: 1 %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+  {% if customer.addressPostcode and templateSettings.customer_config.isShowCustomerAddressPostcode %}
+    {% if customerInfo != "" %}
+      {% assign customerInfo = customerInfo | append: " | " %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.addressPostcode %}
+  {% endif %}
+  {% if customer.taxNumber and templateSettings.customer_config.isShowTaxNumber %}
+    {% if customerInfo != "" %}
+      {% assign customerInfo = customerInfo | append: " | " %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.taxNumber %}
+  {% endif %}
+  {% assign customerInfo = customerInfo | strip %}
+  {% assign firstCharacterCustomer = customerInfo | slice: 0 %}
+  {% if firstCharacterCustomer and firstCharacterCustomer == "|" %}
+    {% assign customerInfo = customerInfo | remove_first: "|" %}
+  {% endif %}
+  {% if customerInfo and customerInfo != "" %}
+    <div class="u-customer-section">
+      <div class="u-customer-container">
+        <span class="u-customer-label">{{ label.customerSectionText | default: "Client" }}</span>
+        <p class="u-customer-info">{{ customerInfo }}</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- ════ MÉTA COMMANDE ════ -->
+  <div class="u-order-meta">
+    {% if templateSettings.order_config.isShowOrderNumber %}
+      <div class="u-meta-item">
+        <span class="u-meta-label">{{ label.orderNumberText | default: "Commande" }}</span>
+        <span class="u-meta-value">{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}</span>
+      </div>
+    {% endif %}
+    {% if templateSettings.order_config.isShowOrderDate %}
+      <div class="u-meta-item">
+        <span class="u-meta-label">{{ label.orderDateText | default: "Date" }}</span>
+        <span class="u-meta-value">{{ order.orderDate | date: "%d %B %Y" }}</span>
+      </div>
+    {% endif %}
+    {% if templateSettings.order_config.isShowDueDate %}
+      <div class="u-meta-item">
+        <span class="u-meta-label">{{ label.dueDateText | default: "Échéance" }}</span>
+        <span class="u-meta-value">{{ order.dueDate | date: "%d %B %Y" }}</span>
+      </div>
+    {% endif %}
+    {% if templateSettings.order_config.isShowDocumentNumber %}
+      <div class="u-meta-item">
+        <span class="u-meta-label">{{ documentNumberText | default: "N° Facture" }}</span>
+        <span class="u-meta-value">{{ templateSettings.order_config.prefixDocumentNumber }}{{ customDocumentNumber | default: order.name }}{{ templateSettings.order_config.suffixDocumentNumber }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ════ TABLEAU DES ARTICLES ════ -->
+  <div class="u-items-section" style="padding-top: 0;">
+    <div class="order-items-table-container">
+      <table class="table table-order-items">
+        <thead>
+          <tr>
+            {% if templateSettings.product_config.isShowProductImage %}
+              <th class="image-title-column"></th>
+            {% endif %}
+            <th>
+              <div class="text-left-value-container">
+                <p class="title-column-text">{{ label.itemsLabel | default: "Article" }}</p>
+              </div>
+            </th>
+            {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+              <th><div class="text-left-value-container"><p class="title-column-text">{{ label.lineItems.fulfillmentLocationLabel | default: "Emplacement" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <th><div class="text-center-value-container"><p class="title-column-text">{{ label.lineItems.qtyLabel | default: "Qté" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductUnitPrice %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.unitPriceLabel | default: "Prix unit." }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.compareAtPriceLabel | default: "Prix comparé" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductPrice %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.priceLabel | default: "Prix" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductDiscount %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.discountLabel | default: "Réduction" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTax %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.taxLabel | default: "Taxe" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTaxAmount %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.taxAmountLabel | default: "Montant taxe" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.priceExcludeTaxLabel | default: "Prix HT" }}</p></div></th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTotal %}
+              <th><div class="text-right-value-container"><p class="title-column-text">{{ label.lineItems.totalLabel | default: "Total" }}</p></div></th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+            <tr class="line-item-row">
+              {% if templateSettings.product_config.isShowProductImage %}
+                {% if item.image %}
+                  <td class="product-image"><p><img src="{{ item.image }}" alt="{{ item.name }}" class="image-product"/></p></td>
+                {% else %}
+                  <td class="product-image"><p><div class="wrap-svg-product"><svg width="24" height="24" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.26667 4.16667H15.725L14.9417 3.33333H4.94167L4.26667 4.16667ZM17.1167 4.35833C17.3583 4.64167 17.5 5 17.5 5.41667V15.8333C17.5 16.2754 17.3244 16.6993 17.0118 17.0118C16.6993 17.3244 16.2754 17.5 15.8333 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V5.41667C2.5 5 2.64167 4.64167 2.88333 4.35833L4.03333 2.95833C4.26667 2.675 4.60833 2.5 5 2.5H15C15.3917 2.5 15.7333 2.675 15.9583 2.95833L17.1167 4.35833ZM5 15H10V12.5H5V15Z" fill="#ECC180"/><path fill-rule="evenodd" clip-rule="evenodd" d="M15.8435 2.8327C15.7815 2.77366 15.7134 2.72137 15.6402 2.67676C15.4548 2.56381 15.2365 2.5 15 2.5H5C4.98043 2.5 4.96098 2.50044 4.94167 2.5013C4.67453 2.51328 4.43267 2.60725 4.23534 2.76121C4.16142 2.81888 4.09374 2.88498 4.03333 2.95833L2.88333 4.35833C2.69146 4.58328 2.56263 4.85551 2.51768 5.16667C2.50602 5.24743 2.5 5.33081 2.5 5.41667V15.8333C2.5 16.2754 2.67559 16.6993 2.98816 17.0118C3.30072 17.3244 3.72464 17.5 4.16667 17.5H15.8333C16.2754 17.5 16.6993 17.3244 17.0118 17.0118C17.3244 16.6993 17.5 16.2754 17.5 15.8333V5.41667C17.5 5.33081 17.494 5.24743 17.4823 5.16667C17.4374 4.85551 17.3085 4.58328 17.1167 4.35833L15.9583 2.95833C15.9512 2.94934 15.9439 2.94045 15.9365 2.93167C15.9073 2.89689 15.8763 2.86386 15.8435 2.8327ZM3.54588 5.16667H16.4541C16.4835 5.23835 16.5 5.32045 16.5 5.41667V15.8333C16.5 16.0101 16.4298 16.1797 16.3047 16.3047C16.1797 16.4298 16.0101 16.5 15.8333 16.5H4.16667C3.98986 16.5 3.82029 16.4298 3.69526 16.3047C3.57024 16.1797 3.5 16.0101 3.5 15.8333V5.41667C3.5 5.32045 3.51646 5.23835 3.54588 5.16667ZM4.26667 4.16667L4.94167 3.33333H14.9417L15.725 4.16667H4.26667ZM4 16V11.5H11V16H4ZM10 15H5V12.5H10V15Z" fill="#C2842B"/></svg></div></p></td>
+                {% endif %}
+              {% endif %}
+              <td class="column-product-info">
+                <p class="text-start product-name-value">{{ item.name }}</p>
+                {% if templateSettings.product_config.isShowDescription %}<p class="text-start description-value">{{ item.description }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowSku %}<p class="text-start sku-value">{{ label.lineItems.skuLabel | default: "UGS" }}: {{ item.sku }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowProductWeight %}<p class="text-start weight-value">{{ label.lineItems.weightLabel | default: "Poids" }}: {{ item.weight }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowProductVariantName %}<p class="text-start variant-value">{{ item.variantName }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowProductVendor %}<p class="text-start vendor-value">{{ label.lineItems.vendorLabel | default: "Fournisseur" }}: {{ item.vendor }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowProductCountryRegion %}<p class="text-start country-region-value">{{ label.lineItems.countryRegionLabel | default: "Région" }}: {{ item.countryRegion }}</p>{% endif %}
+                {% if templateSettings.product_config.isShowProductCustomAttributes %}
+                  {% if item.customAttributes == 'Attribute example' %}
+                    <p class="text-start attribute-value">{{ item.customAttributes }}</p>
+                  {% else %}
+                    {% for attribute in item.customAttributes %}
+                      <p class="text-start attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                    {% endfor %}
+                  {% endif %}
+                {% endif %}
+              </td>
+              {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+                <td>{% for location in item.fulfillmentLocation %}<div class="text-left-value-container"><p class="text-start">{{ location }}</p></div>{% endfor %}</td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductQuantity %}
+                <td><div class="text-center-value-container"><p class="text-center">{{ item.qty }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductUnitPrice %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.unitPrice }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+                <td><div class="text-right-value-container"><p class="text-end{% if templateSettings.product_config.isShowProductCompareAtPriceStrikethrough %} strikethrough{% endif %}">{{ item.compareAtPrice }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductPrice %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.price }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductDiscount %}
+                <td><div class="text-right-value-container">
+                  {% if templateSettings.product_config.isShowProductDiscountTag and item.discounts.size > 0 %}
+                    {% for discountTag in item.discounts %}<p class="text-end"><span class="d-block">{{ discountTag.title }}</span><span class="d-block">{{ discountTag.valuePositive }}</span></p>{% endfor %}
+                  {% else %}
+                    <p class="text-end">{{ item.discount }}</p>
+                  {% endif %}
+                </div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTax %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.taxDescription }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTaxAmount %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.taxAmount }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.priceExcludeTax }}</p></div></td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTotal %}
+                <td><div class="text-right-value-container"><p class="text-end">{{ item.rowTotal }}</p></div></td>
+              {% endif %}
+            </tr>
+            {% if templateSettings.product_config.isShowProductBarcode and item.barcode %}
+              <tr class="product-barcode-img-container">
+                <td colspan="{{ column_count }}" class="barcode-cell">
+                  <p class="text-start barcode-img">{{ item.barcode | ms_barcode: format: 'CODE128', lineColor: colorProductCode, background: 'transparent', fontSize: 12, height: 30, margin: 0, marginBottom: 4, width: 1, textMargin: -1, displayValue: true | raw }}</p>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if templateSettings.product_config.isShowProductTotalWeight or templateSettings.product_config.isShowProductTotalQuantity %}
+        <div class="bonus-info-order-list">
+          {% if templateSettings.product_config.isShowProductTotalWeight %}
+            <div class="total-weight-container">
+              <p class="total-weight-label">{{ label.totalWeightLabel | default: "Poids total" }}:</p>
+              <p class="total-weight-value">{{ totalWeight }}</p>
+            </div>
+          {% endif %}
+          {% if templateSettings.product_config.isShowProductTotalQuantity %}
+            <div class="total-quantity-container">
+              <p class="total-quantity-label">{{ label.totalQuantityLabel | default: "Quantité totale" }}:</p>
+              <p class="total-quantity-value">{{ totalQuantityOrdered }}</p>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ════ NOTES + TOTAUX ════ -->
+  <div class="row footer-and-total-container">
+    <!-- Colonne gauche : notes, code-barres, réseaux sociaux -->
+    <div class="col-6 mx-auto text-start half-line-row">
+      {% if templateSettings.other_config.isShowOrderNotes %}
+        <div class="notes-container">
+          <h3 class="section-title note">{{ label.notesText | default: "Notes" }}</h3>
+          <p class="text-notes">{{ order.notes }}</p>
+        </div>
+      {% endif %}
+      {% if templateSettings.other_config.isShowOrderBarcode %}
+        {% if templateSettings.other_config.barcodeType == 'custom_image' %}
+          {% if templateSettings.other_config.customImageUrl != empty %}
+            {% if templateSettings.other_config.customImageUrl contains 'blob:' or templateSettings.other_config.customImageUrl contains 'https://' or templateSettings.other_config.customImageUrl contains 'http://' %}
+              <img src="{{ templateSettings.other_config.customImageUrl }}" alt="image" />
+            {% else %}
+              <img src="{{ baseUrl }}{{ templateSettings.other_config.customImageUrl }}" alt="image" />
+            {% endif %}
+          {% endif %}
+        {% else %}
+          <div class="order-barcode-img">
+            {% if templateSettings.other_config.barcodeType == 'QR' %}
+              {{ documentSymbolContent | ms_qr: color: colorOrderCode, width: 56, margin: 0 | raw }}
+            {% else %}
+              {{ documentSymbolContent | ms_barcode: format: templateSettings.other_config.barcodeType, lineColor: colorOrderCode, background: 'transparent', fontSize: 20, height: 80, margin: 0, marginBottom: 5, width: 2, textMargin: 0, displayValue: true | raw }}
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+      {% if templateSettings.other_config.isShowFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+          <p class="footer-notes">{{ templateSettings.other_config.footerNotesDetail }}</p>
+        {% else %}
+          <p class="footer-notes">{{ label.thankYouText }}</p>
+        {% endif %}
+      {% endif %}
+      {% if templateSettings.other_config.isShowAdditionalFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentAdditionalFooterNotes %}
+          <p class="additional-footer-notes">{{ templateSettings.other_config.additionalFooterNotesDetail }}</p>
+        {% else %}
+          <p class="additional-footer-notes">{{ label.additionalFooterNotesDetail }}</p>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- Colonne droite : totaux -->
+    <div class="col-6 mx-auto text-end half-line-row">
+      <div class="u-totals-section" style="padding:0;">
+        <table class="table table-total-items break-inside-avoid">
+          <tbody>
+            {% if templateSettings.grand_total_config.isShowSubtotal %}
+              <tr class="subtotal-label-row">
+                <td colspan="2"><p class="text-start total-label">{{ label.subtotalText | default: "Sous-total" }}</p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.subtotal.value }}</p></div></td>
+              </tr>
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowDiscount %}
+              <tr class="discount-label-row">
+                <td colspan="2"><p class="text-start total-label">{{ label.discountText | default: "Réduction" }}</p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.discount.value }}</p></div></td>
+              </tr>
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowShipping %}
+              <tr class="shipping-label-row">
+                <td colspan="2">
+                  <p class="text-start total-label">{{ label.shippingText | default: "Livraison" }}
+                    {% if templateSettings.grand_total_config.isShowShippingRateName %}<span style="font-weight:300"> {{ total.shipping.shippingRateName }}</span>{% endif %}
+                  </p>
+                </td>
+                <td><div class="text-right-value-container">
+                  {% if total.shipping.isFreeShipping %}
+                    <p class="text-end total-value">Gratuit</p>
+                  {% else %}
+                    <p class="text-end total-value">{{ total.shipping.value }}</p>
+                  {% endif %}
+                </div></td>
+              </tr>
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowTotalExcludeTax %}
+              <tr class="totalExcludeTax-label-row">
+                <td colspan="2"><p class="text-start total-label">{{ label.totalExcludeTaxText | default: "Total HT" }}</p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.totalExcludeTax.value }}</p></div></td>
+              </tr>
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowTaxVatGst and hasTaxAmount %}
+              <tr class="tax-row">
+                <td colspan="2"><p class="text-start total-label">{{ label.taxText | default: "Taxes" }}</p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.tax.value }}</p></div></td>
+              </tr>
+
+            {% endif %}
+            <tr class="grandTotal-label-row">
+              <td><p class="text-start total-label">{{ label.grandTotalText | default: "TOTAL" }}</p></td>
+              <td><p></p></td>
+              <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.grandTotal.value }}</p></div></td>
+            </tr>
+            {% if templateSettings.grand_total_config.isShowOrderPaidByCustomer %}
+              <tr class="paid-label-row">
+                <td colspan="2"><p class="text-start total-label">{{ label.paidByCustomerText | default: "Payé" }}</p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.paid.value }}</p></div></td>
+              </tr>
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowBalance %}
+              <tr class="balance-label-row">
+                <td><p class="text-start total-label">{% if total.balance.valueNumber >= 0 %}{{ label.balanceText | default: "Solde" }}{% else %}{{ label.refundOwedText | default: "Remboursement dû" }}{% endif %}</p></td>
+                <td><p></p></td>
+                <td><div class="text-right-value-container"><p class="text-end total-value">{{ total.balance.value }}</p></div></td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ POLITIQUE DE RETOUR ════ -->
+  <div class="u-return-note">
+    <p>
+      <strong>Politique de retour :</strong> Nous acceptons les retours dans un délai de 14 jours suivant la réception. Les articles doivent être dans leur état d'origine, non utilisés. Contactez-nous à <strong>contact@unisham.ca</strong> avant de retourner votre article.
+    </p>
+  </div>
+
+  <!-- ════ SIGNATURE ════ -->
+  {% if templateSettings.other_config.isShowSignature and templateSettings.other_config.signatureUrl != empty %}
+    <div style="display:flex; justify-content:flex-end; padding:0 48px; margin-top:16px;">
+      {% if templateSettings.other_config.signatureUrl contains 'blob:' or templateSettings.other_config.signatureUrl contains 'https://' or templateSettings.other_config.signatureUrl contains 'http://' %}
+        <img src="{{ templateSettings.other_config.signatureUrl }}" style="max-height:80px; width:auto;" alt="signature" />
+      {% else %}
+        <img src="{{ baseUrl }}{{ templateSettings.other_config.signatureUrl }}" style="max-height:80px; width:auto;" alt="signature" />
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if templateSettings.other_config.isShowCustomFooterText %}
+    <div class="content-footer-container" style="padding: 0 48px;">{{ templateSettings.other_config.contentFooterText | raw }}</div>
+  {% endif %}
+
+  <!-- ════ MESSAGE DE MARQUE ════ -->
+  <div class="u-brand-message">
+    <p class="u-brand-merci">Minastan — Merci pour votre confiance</p>
+    <p>
+      Chaque pièce UNISHAM est façonnée à la main avec du cuir tanné végétal,<br>
+      honourant le savoir-faire des Premières Nations Pekuakamiulnuatsh.<br>
+      <em>Portez votre identité.</em>
+    </p>
+  </div>
+
+  <!-- ════ PIED DE PAGE ════ -->
+  <div class="u-footer">
+    <p>UNISHAM · Maroquinerie artisanale · Montréal, Québec</p>
+    <p class="u-website">unisham.ca</p>
+    <p>contact@unisham.ca</p>
+  </div>
+
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <p class="text-center trademark">{{ label.createByMagestore }}</p>
+  {% endif %}
+
+</div>
+
+{% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
+  {% case displayFinancialStatus %}
+    {% when "PAID" %}{% assign current_status_label = label.paidLabel %}
+    {% when "PARTIALLY_PAID" %}{% assign current_status_label = label.partiallyPaidLabel %}
+    {% when "PARTIALLY_REFUNDED" %}{% assign current_status_label = label.partiallyRefundedLabel %}
+    {% when "REFUNDED" %}{% assign current_status_label = label.refundedLabel %}
+    {% when "AUTHORIZED" %}{% assign current_status_label = label.authorizedLabel %}
+    {% when "PENDING" %}{% assign current_status_label = label.pendingLabel %}
+    {% when "VOIDED" %}{% assign current_status_label = label.voidedLabel %}
+  {% endcase %}
+  {% if current_status_label %}
+    <div class="paid-box">{{ current_status_label }}</div>
+  {% endif %}
+{% endif %}

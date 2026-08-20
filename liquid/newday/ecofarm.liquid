@@ -1,0 +1,516 @@
+{% assign total = orderTotal %}
+{% assign lineItems = order.lineItems %}
+
+{%- comment -%}
+  EcoFamy: Metacampos + respaldo por notas
+  Primero intenta leer Custom Query / metacampos desde custom.
+  Si MS Order Printer no trae el metacampo, usa los códigos escritos en la nota:
+  #R: Razón social
+  #RUT: RUT empresa
+  #G: Giro empresa
+  #D: Dirección facturación
+  #C: Correo empresa
+{%- endcomment -%}
+
+{% assign note_text = order.note | default: order.notes | default: draft_order.note | default: note | default: "" %}
+
+{% assign nota_razon_social = "" %}
+{% assign nota_rut_empresa = "" %}
+{% assign nota_giro = "" %}
+{% assign nota_direccion_facturacion = "" %}
+{% assign nota_correo_empresa = "" %}
+
+{% if note_text contains "#R:" %}
+  {% assign nota_razon_social = note_text | split: "#R:" | last | split: "#" | first | strip %}
+{% elsif note_text contains "#r:" %}
+  {% assign nota_razon_social = note_text | split: "#r:" | last | split: "#" | first | strip %}
+{% endif %}
+
+{% if note_text contains "#RUT:" %}
+  {% assign nota_rut_empresa = note_text | split: "#RUT:" | last | split: "#" | first | strip %}
+{% elsif note_text contains "#rut:" %}
+  {% assign nota_rut_empresa = note_text | split: "#rut:" | last | split: "#" | first | strip %}
+{% endif %}
+
+{% if note_text contains "#G:" %}
+  {% assign nota_giro = note_text | split: "#G:" | last | split: "#" | first | strip %}
+{% elsif note_text contains "#g:" %}
+  {% assign nota_giro = note_text | split: "#g:" | last | split: "#" | first | strip %}
+{% endif %}
+
+{% if note_text contains "#D:" %}
+  {% assign nota_direccion_facturacion = note_text | split: "#D:" | last | split: "#" | first | strip %}
+{% elsif note_text contains "#d:" %}
+  {% assign nota_direccion_facturacion = note_text | split: "#d:" | last | split: "#" | first | strip %}
+{% endif %}
+
+{% if note_text contains "#C:" %}
+  {% assign nota_correo_empresa = note_text | split: "#C:" | last | split: "#" | first | strip %}
+{% elsif note_text contains "#c:" %}
+  {% assign nota_correo_empresa = note_text | split: "#c:" | last | split: "#" | first | strip %}
+{% endif %}
+
+{% assign razon_social = custom.customer.razon_social.value | default: custom.customer.razon_social | default: custom.razon_social.value | default: custom.razon_social | default: nota_razon_social %}
+{% assign rut_empresa = custom.customer.rut_empresa.value | default: custom.customer.rut_empresa | default: custom.customer.rut_de_empresa.value | default: custom.customer.rut_de_empresa | default: custom.rut_empresa.value | default: custom.rut_empresa | default: custom.rut_de_empresa.value | default: custom.rut_de_empresa | default: nota_rut_empresa %}
+{% assign giro = custom.customer.giro_empresa.value | default: custom.customer.giro_empresa | default: custom.customer.giro.value | default: custom.customer.giro | default: custom.giro_empresa.value | default: custom.giro_empresa | default: custom.giro.value | default: custom.giro | default: nota_giro %}
+{% assign direccion_facturacion = custom.customer.direccion_facturacion.value | default: custom.customer.direccion_facturacion | default: custom.customer.direccion_de_facturacion.value | default: custom.customer.direccion_de_facturacion | default: custom.direccion_facturacion.value | default: custom.direccion_facturacion | default: custom.direccion_de_facturacion.value | default: custom.direccion_de_facturacion | default: nota_direccion_facturacion %}
+{% assign correo_empresa = custom.customer.correo_empresa.value | default: custom.customer.correo_empresa | default: custom.customer.correo_electronico_empresa.value | default: custom.customer.correo_electronico_empresa | default: custom.correo_empresa.value | default: custom.correo_empresa | default: custom.correo_electronico_empresa.value | default: custom.correo_electronico_empresa | default: nota_correo_empresa %}
+
+{% assign orden_compra         = custom.orden_de_compra.value | default: custom.orden_de_compra %}
+{% if orden_compra.value %}{% assign orden_compra = orden_compra.value %}{% endif %}
+
+{% assign plazo_entrega        = custom.plazo_de_entrega.value | default: custom.plazo_de_entrega %}
+{% if plazo_entrega.value %}{% assign plazo_entrega = plazo_entrega.value %}{% endif %}
+
+{% assign valido_hasta_raw     = custom.valido_hasta.value | default: custom.valido_hasta %}
+{% if valido_hasta_raw.value %}{% assign valido_hasta_raw = valido_hasta_raw.value %}{% endif %}
+
+{% assign fecha_emision_raw    = custom.fecha_de_emision.value | default: custom.fecha_de_emision %}
+{% if fecha_emision_raw.value %}{% assign fecha_emision_raw = fecha_emision_raw.value %}{% endif %}
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% if fecha_emision_raw != blank %}
+  {% assign fecha_emision = fecha_emision_raw | date: "%d/%m/%Y", reversedTimezoneOffsetMinutes %}
+{% else %}
+  {% assign fecha_emision = "now" | date: "%d/%m/%Y" %}
+{% endif %}
+
+{% if valido_hasta_raw != blank %}
+  {% assign valido_hasta = valido_hasta_raw | date: "%d/%m/%Y", reversedTimezoneOffsetMinutes %}
+{% else %}
+  {% assign valido_hasta = "" %}
+{% endif %}
+
+{%- comment -%}
+  EcoFamy: datos de notas y envío
+  1) Primero intenta leer de custom.observaciones_especificas.value
+  2) Si no existe, busca #obs: en las notas del pedido
+{%- endcomment -%}
+{% assign observaciones_especificas = custom.observaciones_especificas.value | default: custom.observaciones_especificas %}
+{% if observaciones_especificas.value %}
+  {% assign observaciones_especificas = observaciones_especificas.value %}
+{% endif %}
+
+{% if observaciones_especificas == blank %}
+  {% if note_text contains "#obs:" %}
+    {% assign observaciones_especificas = note_text | split: "#obs:" | last | split: "#" | first | strip | newline_to_br %}
+  {% elsif note_text contains "#OBS:" %}
+    {% assign observaciones_especificas = note_text | split: "#OBS:" | last | split: "#" | first | strip | newline_to_br %}
+  {% elsif note_text contains "#Obs:" %}
+    {% assign observaciones_especificas = note_text | split: "#Obs:" | last | split: "#" | first | strip | newline_to_br %}
+  {% endif %}
+{% endif %}
+
+{% assign shipping_title = "" %}
+{% assign shipping_price = "" %}
+{% assign shipping_is_custom = false %}
+
+{% if order.shippingLine != blank %}
+  {% assign shipping_title = order.shippingLine.title | default: order.shippingLine.name | default: order.shippingLine.customTitle %}
+  {% assign shipping_price = order.shippingLine.price | default: order.shippingLine.amount | default: order.shippingLine.value %}
+  {% if order.shippingLine.custom == true or order.shippingLine.isCustom == true %}
+    {% assign shipping_is_custom = true %}
+  {% endif %}
+{% elsif order.shipping_lines != blank %}
+  {% for shipping_line in order.shipping_lines %}
+    {% assign shipping_title = shipping_line.title | default: shipping_line.name | default: shipping_line.customTitle %}
+    {% assign shipping_price = shipping_line.price | default: shipping_line.amount | default: shipping_line.value %}
+    {% if shipping_line.custom == true or shipping_line.isCustom == true %}
+      {% assign shipping_is_custom = true %}
+    {% endif %}
+  {% endfor %}
+{% elsif order.shippingLines != blank %}
+  {% for shipping_line in order.shippingLines %}
+    {% assign shipping_title = shipping_line.title | default: shipping_line.name | default: shipping_line.customTitle %}
+    {% assign shipping_price = shipping_line.price | default: shipping_line.amount | default: shipping_line.value %}
+    {% if shipping_line.custom == true or shipping_line.isCustom == true %}
+      {% assign shipping_is_custom = true %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% if shipping_price == blank %}
+  {% assign shipping_price = total.shipping.value %}
+{% endif %}
+
+{% assign shipping_title_down = shipping_title | downcase %}
+{% assign retiro_en_tienda = false %}
+{% if shipping_title_down contains "retiro" or shipping_title_down contains "retira" or shipping_title_down contains "pickup" or shipping_title_down contains "bodega" or shipping_title_down contains "tienda" %}
+  {% assign retiro_en_tienda = true %}
+{% endif %}
+
+{% assign envio_personalizado = false %}
+{% if shipping_is_custom == true and retiro_en_tienda == false %}
+  {% assign envio_personalizado = true %}
+{% elsif shipping_title_down contains "personalizado" and retiro_en_tienda == false %}
+  {% assign envio_personalizado = true %}
+{% endif %}
+
+{% assign rut_limpio = rut_empresa | upcase | remove: "." | remove: "-" | remove: " " %}
+{% assign rut_size = rut_limpio | size %}
+{% assign rut_formateado = rut_empresa %}
+
+{% if rut_size > 1 %}
+  {% assign rut_dv = rut_limpio | slice: -1, 1 %}
+  {% assign rut_body_size = rut_size | minus: 1 %}
+  {% assign rut_body = rut_limpio | slice: 0, rut_body_size %}
+  {% assign rut_body_length = rut_body | size %}
+
+  {% if rut_body_length == 8 %}
+    {% capture rut_formateado %}{{ rut_body | slice: 0, 2 }}.{{ rut_body | slice: 2, 3 }}.{{ rut_body | slice: 5, 3 }}-{{ rut_dv }}{% endcapture %}
+  {% elsif rut_body_length == 7 %}
+    {% capture rut_formateado %}{{ rut_body | slice: 0, 1 }}.{{ rut_body | slice: 1, 3 }}.{{ rut_body | slice: 4, 3 }}-{{ rut_dv }}{% endcapture %}
+  {% endif %}
+{% endif %}
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cotización EcoFamy {{ order.name }}</title>
+
+  <style>
+    @media print {
+      body { background:#ffffff !important; }
+      .main-table { width:100% !important; border:none !important; }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+
+<body style="margin:0; padding:0; background:#f4f6f8; font-family:Arial, sans-serif; color:#10213f;">
+
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8; padding:10px 0;">
+<tr>
+<td align="center">
+
+<table class="main-table" width="700" cellpadding="0" cellspacing="0" style="background:#ffffff; border-radius:14px; overflow:hidden; border:1px solid #d8e0ea;">
+
+<tr>
+<td style="padding:16px 24px 8px;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td width="22%" valign="top">
+        <img src="https://cdn.shopify.com/s/files/1/0746/3338/0036/files/ecofamy_logo.png?v=1779831806" style="max-width:110px;">
+      </td>
+
+      <td width="46%" valign="top" style="font-size:12px; line-height:1.3;">
+        <strong style="font-size:18px; color:#002b5c;">ECOFAMY SPA</strong><br>
+        RUT: 77.525.589-7<br>
+        Ventas online<br>
+        Las Golondrinas 3761, Macul<br>
+        contacto@ecofamy.cl<br>
+        +562 3247 7279<br>
+        www.ecofamy.cl
+      </td>
+
+      <td width="32%" align="right" valign="top">
+        <div style="background:#002b5c; color:#ffffff; border-radius:10px; padding:12px; border-bottom:5px solid #e6a800; text-align:center;">
+          <div style="font-size:21px; font-weight:bold;">COTIZACIÓN</div>
+          <div style="font-size:17px; color:#ffc400; font-weight:bold; margin-top:4px;">{{ order.name }}</div>
+          <div style="font-size:11.5px; color:#ffffff; margin-top:7px;">
+            <strong>Fecha emisión:</strong> {{ fecha_emision }}
+          </div>
+        </div>
+      </td>
+    </tr>
+  </table>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 8px;">
+  <h3 style="color:#002b5c; margin:0 0 5px; font-size:15px;">DATOS DEL CLIENTE</h3>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="font-size:10.8px; border:1px solid #d8e0ea; border-radius:8px; overflow:hidden; line-height:1.35;">
+    <tr>
+      <td width="33.33%" valign="top" style="padding:8px; background:#ffffff;">
+        <strong>Cliente / Empresa:</strong><br>
+        {% if customer.name != blank %}
+          {{ customer.name }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>Contacto:</strong><br>
+        {% if customer.name != blank %}
+          {{ customer.name }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>Teléfono:</strong><br>
+        {% if customer.phone != blank %}
+          {{ customer.phone }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>Correo:</strong><br>
+        {% if correo_empresa != blank %}
+          {{ correo_empresa }}
+        {% elsif customer.email != blank %}
+          {{ customer.email }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+      </td>
+
+      <td width="33.33%" valign="top" style="padding:8px; background:#fbfcfe; border-left:1px solid #d8e0ea;">
+        <strong>Razón social:</strong><br>
+        {% if razon_social != blank %}
+          {{ razon_social | upcase }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>RUT empresa:</strong><br>
+        {% if rut_empresa != blank %}
+          {{ rut_formateado }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>Giro empresa:</strong><br>
+        {% if giro != blank %}
+          {{ giro }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+        <br><br>
+
+        <strong>Dirección facturación:</strong><br>
+        {% if direccion_facturacion != blank %}
+          {{ direccion_facturacion }}
+        {% else %}
+          Pendiente de informar
+        {% endif %}
+      </td>
+
+      <td width="33.33%" valign="top" style="padding:8px; background:#ffffff; border-left:1px solid #d8e0ea;">
+        <strong>Número de OC:</strong><br>
+        {% if orden_compra != blank %}
+          {{ orden_compra }}
+        {% else %}
+          Sin número de OC
+        {% endif %}
+        <br><br>
+
+        <strong>Condiciones:</strong><br>
+        {% if plazo_entrega != blank %}
+          <strong>Tiempo de entrega:</strong> {{ plazo_entrega }} días hábiles<br>
+        {% endif %}
+
+        {% if valido_hasta != blank %}
+          <strong>Válido hasta:</strong> {{ valido_hasta }}<br>
+        {% endif %}
+
+        {% if plazo_entrega == blank and valido_hasta == blank %}
+          Sin información adicional.
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 8px;">
+  <div style="background:#fff7df; color:#8a5b00; font-size:11px; line-height:1.3; padding:8px 10px; border-left:5px solid #e6a800; border-radius:8px;">
+    <strong>IMPORTANTE:</strong> Las cotizaciones mayoristas, descuentos por volumen y condiciones comerciales especiales aplican exclusivamente para pagos mediante transferencia electrónica del total de la cotización.
+  </div>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 12px;">
+  <h3 style="color:#002b5c; margin:0 0 7px; font-size:15px;">DETALLE DE COTIZACIÓN</h3>
+
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse; font-size:11.5px;">
+    <tr style="background:#002b5c; color:white;">
+      <th style="padding:7px; border:1px solid #002b5c;">Imagen</th>
+      <th style="padding:7px; border:1px solid #002b5c;">Producto</th>
+      <th style="padding:7px; border:1px solid #002b5c;">Cant.</th>
+      <th style="padding:7px; border:1px solid #002b5c;">Precio unit.<br><small>IVA incluido</small></th>
+      <th style="padding:7px; border:1px solid #002b5c;">Total</th>
+    </tr>
+
+    {% for item in lineItems %}
+    <tr>
+      <td align="center" style="padding:6px; border:1px solid #d8e0ea;">
+        {% if item.image %}
+          <img src="{{ item.image }}" width="42" height="42" style="border-radius:6px; object-fit:cover;">
+        {% else %}
+          —
+        {% endif %}
+      </td>
+
+      <td style="padding:6px; border:1px solid #d8e0ea;">
+        <strong>{{ item.name }}</strong>
+
+        {% if item.variantName != blank %}
+          <br><span style="font-size:10.5px; color:#526174;">{{ item.variantName }}</span>
+        {% endif %}
+
+        {% if item.sku != blank %}
+          <br><span style="font-size:10.5px; color:#526174;">SKU: {{ item.sku }}</span>
+        {% endif %}
+      </td>
+
+      <td align="center" style="padding:6px; border:1px solid #d8e0ea;">{{ item.qty }}</td>
+      <td align="right" style="padding:6px; border:1px solid #d8e0ea;">{{ item.unitPrice }}</td>
+      <td align="right" style="padding:6px; border:1px solid #d8e0ea; font-weight:bold;">{{ item.rowTotal }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 12px;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td width="55%" valign="top" style="font-size:11.5px; line-height:1.35;">
+        {% if observaciones_especificas != blank %}
+        <div style="border:1px solid #d8e0ea; border-radius:8px; padding:10px; margin-bottom:8px; background:#fbfcfe;">
+          <strong style="color:#002b5c;">OBSERVACIONES ESPECÍFICAS</strong><br><br>
+          {{ observaciones_especificas }}
+        </div>
+        {% endif %}
+
+        <div style="border:1px solid #d8e0ea; border-radius:8px; padding:10px;">
+          <strong style="color:#002b5c;">OBSERVACIONES GENERALES</strong><br><br>
+          • El plazo de entrega comienza una vez confirmado el pago y boceto.<br>
+          • El stock informado corresponde a la disponibilidad al momento de emitir la cotización.<br>
+          • No se realizan reservas de stock sin pago confirmado.
+        </div>
+      </td>
+
+      <td width="45%" valign="top" style="padding-left:12px;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="font-size:12px; border:1px solid #d8e0ea; border-radius:8px; overflow:hidden;">
+          <tr>
+            <td style="padding:7px;">Subtotal</td>
+            <td align="right" style="padding:7px;">{{ total.subtotal.value }}</td>
+          </tr>
+
+          {% if total.discount.value != blank %}
+          <tr>
+            <td style="padding:7px;">Descuento</td>
+            <td align="right" style="padding:7px;">{{ total.discount.value }}</td>
+          </tr>
+          {% endif %}
+
+          <tr>
+            <td style="padding:7px;">Envío</td>
+            <td align="right" style="padding:7px;">
+              {% if retiro_en_tienda == true %}
+                Retiro en tienda
+              {% elsif total.shipping.isFreeShipping %}
+                Gratis
+              {% elsif shipping_price != blank %}
+                {{ shipping_price }}
+              {% else %}
+                {{ total.shipping.value }}
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:7px;">IVA incluido</td>
+            <td align="right" style="padding:7px;">{{ total.tax.value }}</td>
+          </tr>
+
+          <tr style="background:#002b5c; color:white;">
+            <td style="padding:10px; font-size:16px; font-weight:bold;">TOTAL</td>
+            <td align="right" style="padding:10px; font-size:16px; font-weight:bold; color:#ffc400;">
+              {{ total.grandTotal.value }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 10px;">
+  {% if retiro_en_tienda == true %}
+  <div style="border:1px solid #d8e0ea; border-radius:8px; padding:8px 10px; font-size:11px; line-height:1.28; margin-bottom:8px; background:#fff7df; border-left:5px solid #e6a800;">
+    <strong style="color:#002b5c;">CLIENTE RETIRA EN TIENDA</strong><br>
+    Retiro en EcoFamy: Las Golondrinas 3761, Macul.
+  </div>
+  {% elsif envio_personalizado == true %}
+  <div style="border:1px solid #d8e0ea; border-radius:8px; padding:8px 10px; font-size:11px; line-height:1.28; margin-bottom:8px; background:#fbfcfe; border-left:5px solid #002b5c;">
+    <strong style="color:#002b5c;">MÉTODO DE ENVÍO PERSONALIZADO:</strong><br>
+    {% if shipping_title != blank %}{{ shipping_title }}{% else %}Envío personalizado{% endif %}
+    {% if shipping_price != blank %} · Monto: {{ shipping_price }}{% endif %}
+  </div>
+  {% endif %}
+
+  <div style="border:1px solid #d8e0ea; border-radius:8px; padding:8px 10px; font-size:11px; line-height:1.28;">
+    <strong style="color:#087a45;">DATOS DE TRANSFERENCIA</strong><br>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="font-size:11px; line-height:1.28; margin-top:5px;">
+      <tr>
+        <td width="50%" valign="top">
+          Titular: EcoFamy SpA<br>
+          RUT: 77.525.589-7<br>
+          Banco: Santander
+        </td>
+        <td width="50%" valign="top">
+          Tipo de cuenta: Cuenta Corriente<br>
+          N° Cuenta: 87411567<br>
+          Correo: pagos@ecofamy.cl
+        </td>
+      </tr>
+    </table>
+  </div>
+</td>
+</tr>
+
+<tr>
+<td style="padding:0 24px 10px;">
+  <p style="font-size:11px; background:#fff7df; padding:9px 10px; border-left:5px solid #e6a800; border-radius:8px; line-height:1.3; margin:0;">
+    <strong>IMPORTANTE:</strong>
+    La realización del pago de esta cotización se considerará como aceptación expresa de las condiciones y términos comerciales.
+  </p>
+</td>
+</tr>
+
+<tr>
+<td align="center" style="padding:12px 24px; border-top:3px solid #e6a800; font-size:11px; color:#526174;">
+  <strong>EcoFamy SpA</strong> · www.ecofamy.cl · contacto@ecofamy.cl<br>
+  <em>No vendemos regalos, generamos impacto.</em><br><br>
+  Si tienes alguna pregunta, responde este correo o escríbenos a contacto@ecofamy.cl.
+</td>
+</tr>
+
+</table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>
+
+<style>
+/* CSS goes here, start with sample .sample-div */
+ .sample-div {
+   font-size: 20px;
+   font-family: Arial, sans-serif;
+   padding: 8px;
+ }
+</style>

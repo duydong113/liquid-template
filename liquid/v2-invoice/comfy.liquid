@@ -1,0 +1,1268 @@
+<!-- static template settings -->
+{% capture settingsJson %}
+{
+  "heading_config": {
+    "logoUrl": "",
+    "logoSize": 100,
+    "logoPosition": "default",
+    "isShowStoreName": false,
+    "isShowAddress": true,
+    "isShowCompanyName": false,
+    "isShowPhone": false,
+    "isShowEmail": false,
+    "isShowZipCode": false,
+    "isShowTaxNumber": false,
+    "isShowRegistrationNumber": false,
+    "registrationNumber": "",
+    "isShowStoreDomain": false,
+    "isShowAdditionalInfo": false,
+    "additionalInfo": "",
+    "storeName": "Comfy Collections",
+    "address": "13, Jaya Garden, Ambhal Nagar Extn, Ganapathy, Coimbatore 641006",
+  "zipCode": "641006",  
+  "companyName": "",
+    "phone": "+91 9842048590",
+    "email": "comfycollectionss@gmail.com",
+    "taxNumber": "",
+    "storeDomain": "comfycollectionss.com",
+    "showLogo": false
+  },
+  "order_config": {
+    "isShowOrderNumber": true,
+    "prefixOrder": "",
+    "suffixOrder": "",
+    "isShowDocumentNumber": false,
+    "prefixDocumentNumber": "",
+    "suffixDocumentNumber": "",
+    "isShowPurchaseOrderNumber": false,
+    "isShowOrderDate": true,
+    "isShowDueDate": false,
+    "isShowOrderAmount": false,
+    "isShowOrderAdditionalDetails": false,
+    "additionalChoiceListSelected": "exclude",
+    "additionalDetailsSelected": [],
+    "isShowOrderTags": false,
+    "isShowOrderMetaFields": false,
+    "isShowMetafield1": false,
+    "isShowMetafield2": false,
+    "timeFormat": "MM/DD/YYYY HH:mm:ss"
+  },
+  "customer_config": {
+    "isShowCustomerName": false,
+    "isShowCustomerEmail": false,
+    "isShowCustomerPhone": false,
+    "isShowCustomerAddressPostcode": false,
+    "isShowCustomerMetafields": false,
+    "isShowMetafield1": false,
+    "isShowMetafield2": false
+  },
+  "product_config": {
+    "isShowProductImage": false,
+    "isShowSku": false,
+    "isShowProductVariantName": false,
+    "isShowProductCustomAttributes": false,
+    "attributesChoiceListSelected": "exclude",
+    "customAttributesSelected": [],
+    "isShowProductBarcode": false,
+    "isShowProductFulfillmentLocation": false,
+    "isShowProductQuantity": false,
+    "isShowProductTotalQuantity": false,
+    "isShowProductWeight": false,
+    "isShowProductTotalWeight": false,
+    "isShowProductVendor": false,
+    "isShowProductCountryRegion": false,
+    "isShowProductMetafields": false,
+    "isShowMetafield1": false,
+    "isShowMetafield2": false,
+    "isShowCommercialInvoiceHsCode": false
+  },
+  "shipping_config": {
+    "isShowShippingAddress": true,
+    "isShowCustomerEmail": true,
+    "isShowCustomerPhone": true
+  },
+  "other_config": {
+    "isShowOrderBarcode": false,
+    "barcodeType": "CODE128",
+    "symbolData": "order_number",
+    "barcodeDataText": "",
+    "customImageUrl": "",
+    "customImageSize": 100,
+    "isShowOrderNotes": false,
+    "isShowFooterNotes": false,
+    "enableCustomContentFooterNotesDetail": false,
+    "footerNotesDetail": "Thank you for your purchase",
+    "isShowAdditionalFooterNotes": false,
+    "enableCustomContentAdditionalFooterNotes": true,
+    "additionalFooterNotesDetail": "If you have any questions, please do have in contact.",
+    "isShowCustomFooterText": false,
+    "isShowSignature": false,
+    "signatureUrl": "",
+    "isShowFacebook": false,
+    "facebookLink": "",
+    "isShowGooglePlus": false,
+    "googlePlusLink": "",
+    "isShowInstagram": false,
+    "instagramLink": "",
+    "isShowTwitter": false,
+    "twitterLink": "",
+    "isShowTiktok": false,
+    "tiktokLink": "",
+    "contentFooterText": "\n      <p>\n        <span style=\"font-family: Inter; font-size: 11px;\">Terms & Conditions</span>\n      </p>\n    "
+  },
+  "style_config": {
+    "headingSize": 11,
+    "headingFont": "Inter",
+    "titleSize": 12,
+    "titleFont": "Jockey One",
+    "textSize": 11,
+    "textFont": "Inter",
+    "color1": "#340505",
+    "color2": "#7a0d0d",
+    "color3": "#b52a2a",
+    "color4": "#d78989",
+    "color5": "#efd0d0",
+    "color6": "#000000"
+  },
+  "template_static_config": {
+    "logoWidth": 100,
+    "alignment": {
+      "default": "center",
+      "order": {
+        "orderOverview": "start",
+        "shipping": "center",
+        "payment": "end"
+      },
+      "invoice": {
+        "orderOverview": "start",
+        "shipping": "center",
+        "payment": "end"
+      },
+      "packingSlip": {
+        "orderOverview": "start",
+        "shipping": "end"
+      },
+      "refund": {
+        "orderOverview": "start",
+        "shipping": "center",
+        "payment": "end"
+      }
+    },
+    "customImageWidth": 100,
+    "colorSettings": {
+      "barcodeOrderColor": "color1",
+      "barcodeProductColor": "color6",
+      "titleType": "color1",
+      "sectionTitle": "color2",
+      "orderNameTitle": "color2",
+      "footerNotes": "color3",
+      "additionalFooterNotesDetail": "color1",
+      "totalLabelRow": "color5",
+      "totalLabel": "color2",
+      "totalValue": "color1",
+      "highlightLabel": "color3",
+      "highlightValue": "color3",
+      "highlightLabelRow": "color3",
+      "tableOrderItemsTh": "color3",
+      "titleColumnText": "color3",
+      "productNameValue": "color3",
+      "bonusInfoOrderList": "color3",
+      "customerContainer": "color5",
+      "sectionHeaderContainer": "color5",
+      "tableTotalItems": "color4",
+      "customerInfo": "",
+      "notesTitle": "color1",
+      "notesText": "color1",
+      "lineItemRow": "color5",
+      "totalWeightQtyLabel": "color3",
+      "totalWeightQtyValue": "color1",
+      "manuallyRefund": "color1"
+    }
+  }
+}
+{% endcapture %}
+{% assign templateSettings = settingsJson | ms_json_parse %}
+<!-- static template settings -->
+
+{% assign column_count = 1 %}
+
+{% if templateSettings.product_config.isShowProductImage %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductQuantity %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductUnitPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductDiscount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTaxAmount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTotal %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Preload Bootstrap CSS from CDN -->
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" as="style" onload="this.rel='stylesheet'" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<!-- Fallback stylesheet: CDN with fallback to local -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&display=swap" rel="stylesheet">
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%m/%d/%Y %H:%M:%S" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+
+{% assign total = orderTotal %}
+{% assign lineItems = packingSlip.lineItems %}
+{% assign title = label.packingSlipTitle %}
+{% assign documentNumberText = label.packingSlipNumberText %}
+{% assign totalWeight = packingSlip.totalWeight %}
+{% assign totalQuantityOrdered = packingSlip.totalQuantityOrdered %}
+{% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: "center" %}
+{% assign templateAlignment = templateSettings.template_static_config.alignment.packingSlip %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+{% assign customImageWidth = templateSettings.template_static_config.customImageWidth | times: templateSettings.other_config.customImageSize | divided_by: 100 %}
+
+
+{% assign reseller_flag = false %}
+{% assign reseller_name = '' %}
+{% assign reseller_address = '' %}
+
+
+{% if order.customer and order.customer.note %}
+  {% assign note_text = order.customer.note %}
+  {% assign note_text_lc = note_text | downcase %}
+  {% if note_text_lc contains 'reseller=yes' %}
+    {% assign normalized = note_text | replace: '\n', '|' | replace: ',', '|' %}
+    {% assign note_parts = normalized | split: '|' %}
+    {% for part in note_parts %}
+      {% assign pair = part | split: '=' %}
+      {% assign key = pair[0] | strip | downcase %}
+      {% assign value = pair[1] | default: '' | strip %}
+      {% if key == 'name' %}
+        {% assign reseller_name = value %}
+      {% elsif key == 'address' %}
+        {% assign reseller_address = value %}
+      {% endif %}
+    {% endfor %}
+    {% assign reseller_flag = true %}
+  {% endif %}
+{% endif %}
+
+
+{% if reseller_flag != true and customer and customer.note %}
+  {% assign note_text = customer.note %}
+  {% assign note_text_lc = note_text | downcase %}
+  {% if note_text_lc contains 'reseller=yes' %}
+    {% assign normalized = note_text | replace: '\n', '|' | replace: ',', '|' %}
+    {% assign note_parts = normalized | split: '|' %}
+    {% for part in note_parts %}
+      {% assign pair = part | split: '=' %}
+      {% assign key = pair[0] | strip | downcase %}
+      {% assign value = pair[1] | default: '' | strip %}
+      {% if key == 'name' %}
+        {% assign reseller_name = value %}
+      {% elsif key == 'address' %}
+        {% assign reseller_address = value %}
+      {% endif %}
+    {% endfor %}
+    {% assign reseller_flag = true %}
+  {% endif %}
+{% endif %}
+
+
+{% if reseller_flag != true and order and order.note %}
+  {% assign note_text = order.note %}
+  {% assign note_text_lc = note_text | downcase %}
+  {% if note_text_lc contains 'reseller=yes' %}
+    {% assign normalized = note_text | replace: '\n', '|' | replace: ',', '|' %}
+    {% assign note_parts = normalized | split: '|' %}
+    {% for part in note_parts %}
+      {% assign pair = part | split: '=' %}
+      {% assign key = pair[0] | strip | downcase %}
+      {% assign value = pair[1] | default: '' | strip %}
+      {% if key == 'name' %}
+        {% assign reseller_name = value %}
+      {% elsif key == 'address' %}
+        {% assign reseller_address = value %}
+      {% endif %}
+    {% endfor %}
+    {% assign reseller_flag = true %}
+  {% endif %}
+{% endif %}
+
+
+{% if reseller_flag != true and order and order.noteAttributes %}
+  {% assign reseller_yes = false %}
+  {% for na in order.noteAttributes %}
+    {% assign key_lower = na.name | downcase %}
+    {% assign val_lower = na.value | downcase %}
+    {% if key_lower == 'reseller' and val_lower == 'yes' %}
+      {% assign reseller_yes = true %}
+    {% elsif key_lower == 'reseller_address' or key_lower == 'reselleraddress' or key_lower == 'reseller address' %}
+      {% assign reseller_address = na.value | strip %}
+    {% elsif key_lower == 'reseller_name' or key_lower == 'resellername' or key_lower == 'reseller name' %}
+      {% assign reseller_name = na.value | strip %}
+    {% endif %}
+  {% endfor %}
+  {% if reseller_yes %}
+    {% assign reseller_flag = true %}
+  {% endif %}
+{% endif %}
+
+{% if reseller_flag != true and order and order.tags %}
+  {% assign lower_tags = order.tags | downcase %}
+  {% if lower_tags contains 'reseller=yes' %}
+    {% assign reseller_flag = true %}
+  {% endif %}
+{% endif %}
+
+
+{% assign display_store_name = templateSettings.heading_config.storeName %}
+{% assign display_address = templateSettings.heading_config.address %}
+{% if reseller_flag %}
+  {% if reseller_name != '' %}
+    {% assign display_store_name = reseller_name %}
+  {% endif %}
+  {% if reseller_address != '' %}
+    {% assign display_address = reseller_address %}
+  {% endif %}
+{% endif %}
+
+<style>
+  @media print {
+    #{{ pageId }} .trademark {
+      display: none;
+    }
+  }
+
+  #{{ pageId }} .total-weight-container,
+  #{{ pageId }} .total-quantity-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #{{ pageId }} .total-weight-label,
+  #{{ pageId }} .total-quantity-label {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .content-footer-container {
+    margin-top: 10px;
+  }
+
+  #{{ pageId }} .content-footer-container p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: {{ templateSettings.style_config.color1 }} !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .line-item-row:not(:has(+ .product-barcode-img-container)) {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td {
+    padding: 0 !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td p {
+    margin: 0 0 16px 0;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .barcode-img {
+    margin-top: 16px;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .barcode-img svg {
+    width: 20%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #{{ pageId }} .order-barcode-img {
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .order-barcode-img svg {
+    max-width: 60%;
+    height: 100%;
+    object-fit: cover;
+    color: #00000000 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(1) {
+    fill: #FFDAA7 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(2) {
+    fill: #BA8973 !important;
+  }
+  
+</style>
+
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign colorOrderCode = templateSettings.style_config | ms_get_field: valueOrderColor %}
+
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+{% assign colorProductCode = templateSettings.style_config |  ms_get_field: valueProductColor %}
+
+<style>
+  #{{ pageId }} .order-barcode-img svg > g {
+    fill: {{ colorOrderCode }} !important;
+  }
+
+  #{{ pageId }} .order-barcode-img svg > path:last-of-type {
+    stroke: {{ colorOrderCode }} !important;
+  }
+
+  #{{ pageId }} .barcode-img svg > g {
+    fill: {{ colorProductCode }} !important;
+  }
+</style>
+
+<style>
+  #{{ pageId }} {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: 12px;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .break-inside-avoid {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .logo-img {
+    width: {{ logoWidth }}px;
+  }
+
+  #{{ pageId }} .custom-image-img {
+    width: {{ customImageWidth }}px;
+  }
+
+  #{{ pageId }} .signature-img {
+    max-width: 100%;
+    width: auto;
+    height: 101px;
+  }
+
+  #{{ pageId }}.preview-container {
+     position: relative;
+     padding: 24px;
+     max-width: 100% !important;
+  }
+
+  .paid-box {
+    display: flex;
+    width: auto;
+    height: 30px;
+    transform: rotate(-14.885deg);
+    padding: 10px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    border: 2px solid rgba(255, 41, 41, 0.60);
+    color: rgba(255, 41, 41, 0.60);
+    text-align: center;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 30px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 11px;
+    position: absolute;
+    right: 50%;
+    top: 50%;
+  }
+
+  #{{ pageId }} .title-type {
+    text-align: center;
+    font-family: {{ templateSettings.style_config.titleFont }};
+    font-size: {{ templateSettings.style_config.titleSize }}px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    text-transform: uppercase;
+    margin: 0;
+    padding: 0;
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .section-title {
+    font-family: {{ templateSettings.style_config.headingFont }};
+    font-size: {{ templateSettings.style_config.headingSize }}px;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .color1 {
+    color: {{ templateSettings.style_config.color1 }} !important;
+    border-color: {{ templateSettings.style_config.color1 }} !important;
+  }
+
+  #{{ pageId }} .color2 {
+    color: {{ templateSettings.style_config.color2 }} !important;
+    border-color: {{ templateSettings.style_config.color2 }} !important;
+  }
+
+  #{{ pageId }} .color3 {
+    color: {{ templateSettings.style_config.color3 }} !important;
+    border-color: {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .color4 {
+    color: {{ templateSettings.style_config.color4 }} !important;
+    border-color: {{ templateSettings.style_config.color4 }} !important;
+  }
+
+  #{{ pageId }} .color5 {
+    color: {{ templateSettings.style_config.color5 }} !important;
+    border-color: {{ templateSettings.style_config.color5 }} !important;
+  }
+
+  #{{ pageId }} .color6 {
+    color: {{ templateSettings.style_config.color6 }} !important;
+    border-color: {{ templateSettings.style_config.color6 }} !important;
+  }
+
+  #{{ pageId }} .item-detail {
+    padding-left: 20px !important;
+  }
+
+  #{{ pageId }} .table tr, #{{ pageId }} .table td {
+    border: none !important;
+  }
+
+  #{{ pageId }} .box-no {
+    float: right;
+    width: auto;
+  }
+
+  #{{ pageId }} .order-list-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .order-name-title {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 11px;
+  }
+
+  #{{ pageId }} .social-block a {
+    text-decoration: none;
+  }
+
+  #{{ pageId }} .social-block a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #{{ pageId }} .social-block a svg path {
+    fill: {{ templateSettings.style_config.color4 }} !important;
+  }
+
+  #{{ pageId }} .store-info-section {
+    margin-bottom: 0;
+    margin-top: 16px;
+  }
+
+  #{{ pageId }} .store-info p {
+    max-width: 100%;
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} p {
+    color: {{ templateSettings.style_config.color1 }} !important;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .column-container p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .notes-container {
+    margin-bottom: 57px;
+  }
+
+  #{{ pageId }} .notes-container .section-title.note {
+    margin-bottom: 0;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+  }
+
+  #{{ pageId }} .notes-container .text-notes {
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .footer-notes {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin: 7px 0;
+  }
+
+  #{{ pageId }} .additional-footer-notes {
+    font-weight: 400;
+    margin-bottom: 7px;
+  }
+
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 120px;
+    font-size: 10px;
+  }
+
+  #{{ pageId }} .title-column-text {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  #{{ pageId }} .total-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label .label-additional {
+    font-weight: 300;
+  }
+
+  #{{ pageId }} .table-total-items {
+    table-layout: fixed;
+  }
+
+  #{{ pageId }} .table-total-items .shipping-label-row span {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label.item-detail {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .total-value {
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .grandTotal-label,
+  #{{ pageId }} .netPayment-label,
+  #{{ pageId }} .balance-label,
+  #{{ pageId }} .totalRefund-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .grandTotal-value,
+  #{{ pageId }} .netPayment-value,
+  #{{ pageId }} .balance-value,
+  #{{ pageId }} .totalRefund-value {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .table-order-items {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 0px;
+  }
+
+  #{{ pageId }} .table-order-items thead tr th p,
+  #{{ pageId }} .table-order-items tbody tr td p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  #{{ pageId }} .order-list-container .table th div p,
+  #{{ pageId }} .order-list-container .table td div p {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .text-left-value-container {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  #{{ pageId }} .text-center-value-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  #{{ pageId }} .text-right-value-container {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #{{ pageId }} .customer-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 2px solid !important;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .signature-image {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    height: 109px;
+  }
+
+  #{{ pageId }} .bonus-info-order-list {
+    padding-bottom: 16px;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid {{ templateSettings.style_config.color3 }} !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .section-header-container {
+    border-bottom: 2px solid !important;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+
+  #{{ pageId }} .header-wrap {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .table .subtotal-label-row,
+  #{{ pageId }} .table .totalExcludeTax-label-row {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table .grandTotal-label-row,
+  #{{ pageId }} .table .netPayment-label-row,
+  #{{ pageId }} .table .balance-label-row,
+  #{{ pageId }} .table .totalRefund-label-row {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table .refundSubtotal-label-row {
+    border-top: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .table-header {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table.table-order-items .line-item-row:last-child,
+  #{{ pageId }} .table.table-order-items .product-barcode-img-container:last-child {
+    border: none !important;
+  }
+
+
+  #{{ pageId }} .footer-and-total-container {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .footer-and-total-container > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+  #{{ pageId }} .half-line-row > * {
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .half-line-row.text-end {
+    width: 50%;
+    max-width: 50%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .table-order-items th.image-title-column,
+  #{{ pageId }} .table-order-items td.product-image {
+    width: 32px;
+    height: 32px;
+  }
+
+  #{{ pageId }} .table-order-items td.product-image .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .table.table-total-items>:not(caption)>*>* {
+    padding: 4px;
+  }
+
+  #{{ pageId }} .table.table-order-items thead tr th {
+    padding: 0px 2px 16px 2px;
+    height: min-content;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+  #{{ pageId }} .table.table-order-items tbody tr td {
+    padding: 16px 2px 16px 2px;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+
+  #{{ pageId }} .manually-refund {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: bold;
+    padding: 8px 0;
+    line-height: 1;
+    margin-bottom: 16px;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    border-top: 1px solid {{ templateSettings.style_config.color3 }} !important;
+    border-bottom: 1px solid {{ templateSettings.style_config.color3 }} !important;
+  }
+
+</style>
+
+
+<div id="{{ pageId }}" class="container preview-container">
+  <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
+    <header>
+      <div class="container header-wrap">
+        <div class="row align-items-start mx-0">
+          <div class="col-4 text-start order-number-box">
+            {% if templateSettings.order_config.isShowOrderNumber %}
+              <div class="border p-2 box-no">
+                <span class="{{ templateSettings.template_static_config.colorSettings.orderNameTitle }} order-name-title">Order Id: {{ order.name }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- From and To Address Section -->
+  <div class="row mt-3">
+    <div class="col-6 text-start from-address">
+      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">From Address</h3>
+      <p class="store-name">{{ display_store_name | strip }}</p>
+      <p class="address">{{ display_address | strip }}</p>
+    </div>
+
+    <div class="col-6 text-end shipping-address">
+      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">To Address</h3>
+      {% if templateSettings.shipping_config.isShowShippingAddress %}
+        <p class="customer-name">{{ shippingAddress.customerName }}</p>
+        <p class="company-name">{{ shippingAddress.company }}</p>
+        <p class="address">{{ shippingAddress.address }}</p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerPhone %}
+        <p class="phone">{{ shippingAddress.phone }}</p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerEmail %}
+        <p class="email">{{ shippingAddress.email }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Product Table -->
+  <div class="order-list-container mt-4">
+    <div class="order-items-table-container">
+      <table class="table table-items table-order-items">
+        <thead>
+          <tr class="table-header {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+            {% if templateSettings.product_config.isShowProductImage %}
+              <th class="image-title-column">
+                <div class="text-left-value-container">
+                  <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}"></p>
+                </div>
+              </th>
+            {% endif %}
+            <th class="item-title-column">
+              <div class="text-left-value-container">
+                <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                  {{ label.itemText | default: 'Items' }}
+                </p>
+              </div>
+            </th>
+            {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+              <th>
+                <div class="text-left-value-container">
+                  <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.fulfillmentLocationText | default: 'Fulfillment Location' }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <th>
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.qtyText | default: 'Qty' }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductUnitPrice %}
+              <th>
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.unitPriceText | default: 'Price' }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductPrice %}
+              <th>
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.priceText | default: 'Total' }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+            {% if item.title == 'Customization Charge' %}
+              {% continue %}
+            {% endif %}
+            <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+              {% if templateSettings.product_config.isShowProductImage %}
+                <td class="product-image">
+                  {% if item.image %}
+                    <img src="{{ item.image }}" alt="{{ item.name }}" class="image-product">
+                  {% endif %}
+                </td>
+              {% endif %}
+              <td class="column-product-info">
+                <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
+                  {{ item.name }}
+                </p>
+                {% if templateSettings.product_config.isShowProductVariantName and item.variant %}
+                  <p class="text-start variant-value">{{ item.variant }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowSku and item.sku %}
+                  <p class="text-start sku-value">{{ label.skuText | default: 'SKU' }}: {{ item.sku }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductWeight and item.weight %}
+                  <p class="text-start weight-value">{{ label.weightText | default: 'Weight' }}: {{ item.weight }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductVendor and item.vendor %}
+                  <p class="text-start vendor-value">{{ label.vendorText | default: 'Vendor' }}: {{ item.vendor }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductCountryRegion and item.countryOfOrigin %}
+                  <p class="text-start country-region-value">{{ label.countryRegionText | default: 'Country/Region' }}: {{ item.countryOfOrigin }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowCommercialInvoiceHsCode and item.hsCode %}
+                  <p class="text-start hs-code">{{ label.hsCodeText | default: 'HS Code' }}: {{ item.hsCode }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductCustomAttributes and item.customAttributes %}
+                  {% for attr in item.customAttributes %}
+                    {% if templateSettings.product_config.attributesChoiceListSelected == 'all' %}
+                      <p class="text-start attribute-value">{{ attr.key }}: {{ attr.value }}</p>
+                    {% elsif templateSettings.product_config.attributesChoiceListSelected == 'exclude' %}
+                      {% if not templateSettings.product_config.customAttributesSelected contains attr.key %}
+                        <p class="text-start attribute-value">{{ attr.key }}: {{ attr.value }}</p>
+                      {% endif %}
+                    {% else %}
+                      {% if templateSettings.product_config.customAttributesSelected contains attr.key %}
+                        <p class="text-start attribute-value">{{ attr.key }}: {{ attr.value }}</p>
+                      {% endif %}
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductMetafields and item.dataMetafields %}
+                  {% if templateSettings.product_config.isShowMetafield1 and item.dataMetafields[0] %}
+                    <p class="text-start metafields-value">{{ item.dataMetafields[0].value }}</p>
+                  {% endif %}
+                  {% if templateSettings.product_config.isShowMetafield2 and item.dataMetafields[1] %}
+                    <p class="text-start metafields-value">{{ item.dataMetafields[1].value }}</p>
+                  {% endif %}
+                {% endif %}
+              </td>
+              {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+                <td>
+                  <p class="text-start">{{ item.fulfillmentLocation }}</p>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductQuantity %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end qty-value">{{ item.qty }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductUnitPrice %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end unit-price-value">{{ item.unitPrice }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductPrice %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end price-value">{{ item.price }}</p>
+                  </div>
+                </td>
+              {% endif %}
+            </tr>
+            {% if templateSettings.product_config.isShowProductBarcode and item.barcode %}
+              <tr class="product-barcode-img-container {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+                <td colspan="{{ column_count }}" class="barcode-cell">
+                  <p class="text-start barcode-img">
+                    {{
+                      item.barcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: colorProductCode,
+                        background: 'transparent',
+                        fontSize: 12,
+                        height: 30,
+                        margin: 0,
+                        marginBottom: 4,
+                        width: 1,
+                        textMargin: -1,
+                        displayValue: true
+                      | raw
+                    }}
+                  </p>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Footer & Totals Container -->
+  <div class="row footer-and-total-container mt-3">
+    <div class="col-6 mx-auto text-start half-line-row">
+      {% if templateSettings.other_config.isShowOrderNotes and order.note %}
+        <div class="notes-container break-inside-avoid">
+          <p class="{{ templateSettings.template_static_config.colorSettings.notesTitle }} section-title note">
+            {{ label.notesSectionText | default: 'Notes' }}
+          </p>
+          <p class="{{ templateSettings.template_static_config.colorSettings.notesText }} text-notes">
+            {{ order.note }}
+          </p>
+        </div>
+      {% endif %}
+    </div>
+    <div class="col-6 mx-auto text-end half-line-row">
+      {% if templateSettings.product_config.isShowProductTotalQuantity %}
+        <div class="d-flex gap-1 justify-content-end align-items-center">
+          <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+            {{ label.totalQuantityText | default: 'Total Quantity' }}:
+          </span>
+          <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+            {{ totalQuantityOrdered }}
+          </span>
+        </div>
+      {% endif %}
+      {% if templateSettings.product_config.isShowProductTotalWeight and totalWeight and totalWeight != 0 and totalWeight != blank %}
+        <div class="d-flex gap-1 justify-content-end align-items-center">
+          <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+            {{ label.totalWeightText | default: 'Total Weight' }}:
+          </span>
+          <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+            {{ totalWeight }}
+          </span>
+        </div>
+      {% endif %}
+      {% if templateSettings.other_config.isShowFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.footerNotes }} footer-notes mt-2">
+            {{ templateSettings.other_config.footerNotesDetail }}
+          </p>
+        {% else %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.footerNotes }} footer-notes mt-2">
+            {{ label.footerNotesText | default: 'Thank you for your purchase!' }}
+          </p>
+        {% endif %}
+      {% endif %}
+      {% if templateSettings.other_config.isShowAdditionalFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentAdditionalFooterNotes %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.additionalFooterNotesDetail }} additional-footer-notes">
+            {{ templateSettings.other_config.additionalFooterNotesDetail }}
+          </p>
+        {% else %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.additionalFooterNotesDetail }} additional-footer-notes">
+            {{ label.additionalFooterNotesText }}
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Social Links -->
+  {% if templateSettings.other_config.isShowFacebook or templateSettings.other_config.isShowTwitter or templateSettings.other_config.isShowInstagram or templateSettings.other_config.isShowTiktok %}
+    <div class="row mt-3">
+      <div class="col-6 mx-auto text-start half-line-row">
+        <div class="social-block d-flex gap-2">
+          {% assign facebookUrls = templateSettings.other_config.facebookLink | default: '#' %}
+          {% assign instagramUrls = templateSettings.other_config.instagramLink | default: '#' %}
+          {% assign twitterUrls = templateSettings.other_config.twitterLink | default: '#' %}
+          {% assign tiktokUrls = templateSettings.other_config.tiktokLink | default: '#' %}
+
+          {% if templateSettings.other_config.isShowFacebook %}
+            <a href="{{ facebookUrls }}" target="_blank">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM11.2661 6H12.3993V7.59939H11.5994C11.2661 7.59939 10.9994 7.86606 10.9994 8.19939V9.39939H12.3993L12.1327 10.7994H10.9994V14.3327H9.39939V10.7994H8.19939V9.39939H9.39939V7.79939C9.39939 6.80533 10.2053 6 11.1994 6H11.2661Z" fill="#E1ACAC"/>
+              </svg>
+            </a>
+          {% endif %}
+          {% if templateSettings.other_config.isShowTwitter %}
+            <a href="{{ twitterUrls }}" target="_blank">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM14.5971 6.84775C14.2444 7.0041 13.7978 7.15085 13.3975 7.19964C13.8046 6.95811 14.4504 6.45506 14.5971 6C14.2168 6.22353 13.529 6.46226 13.0804 6.54864C12.7221 6.16875 12.211 6 11.6448 6C10.5571 6 9.79856 6.92172 9.79856 7.9994V8.79916C8.19904 8.79916 6.63951 7.58073 5.669 6.39988C5.49825 6.68819 5.40228 7.02569 5.40228 7.38239C5.40228 8.10977 6.07048 8.84795 6.59952 9.19904C6.27682 9.18904 5.6658 8.94272 5.39988 8.79916V8.82195C5.39988 9.76847 6.06408 10.4111 6.96421 10.5902C6.93009 10.5996 6.89442 10.6141 6.85242 10.6311C6.69209 10.6961 6.43946 10.7986 5.82855 10.7986C6.07888 11.5723 7.3373 11.9814 8.19904 11.9982C7.52484 12.5208 6.3228 12.798 5.39988 12.798C5.35776 12.798 5.32075 12.7986 5.28624 12.7991C5.19002 12.8007 5.11332 12.802 5 12.7888C5.87094 13.3406 7.08737 13.5977 8.19904 13.5977C11.8208 13.5977 13.7974 10.8314 13.7974 8.25132C13.7974 8.16655 13.7946 7.88263 13.7902 7.79946C14.1272 7.56198 14.2896 7.3148 14.4997 6.99507C14.5308 6.94777 14.5632 6.89843 14.5971 6.84775Z" fill="#E1ACAC"/>
+              </svg>
+            </a>
+          {% endif %}
+          {% if templateSettings.other_config.isShowInstagram %}
+            <a href="{{ instagramUrls }}" target="_blank">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M7.77916 10.0002C7.77916 8.77554 8.77553 7.77917 10.0002 7.77917C11.2249 7.77917 12.2213 8.77554 12.2213 10.0002C12.2213 11.2249 11.2249 12.2213 10.0002 12.2213C8.77553 12.2213 7.77916 11.2249 7.77916 10.0002Z" fill="#E1ACAC"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M5.11394 7.33496C5.11394 6.11028 6.1103 5.11391 7.33499 5.11391H12.6655C13.8902 5.11391 14.8866 6.11028 14.8866 7.33496V12.6655C14.8866 13.8902 13.8902 14.8865 12.6655 14.8865H7.33499C6.1103 14.8865 5.11394 13.8902 5.11394 12.6655V7.33496ZM6.89075 10.0002C6.89075 11.7149 8.28601 13.1097 10.0002 13.1097C11.7144 13.1097 13.1097 11.7149 13.1097 10.0002C13.1097 8.28557 11.7144 6.89075 10.0002 6.89075C8.28601 6.89075 6.89075 8.28557 6.89075 10.0002ZM13.3318 7.33496C13.6998 7.33496 13.9981 7.03664 13.9981 6.66865C13.9981 6.30065 13.6998 6.00233 13.3318 6.00233C12.9638 6.00233 12.6655 6.30065 12.6655 6.66865C12.6655 7.03664 12.9638 7.33496 13.3318 7.33496Z" fill="#E1ACAC"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M5.56568 18L14.4499 17.9916C16.4044 17.9898 18.0022 16.3893 18 14.4343L17.9916 5.55013C17.9893 3.5956 16.3889 1.99822 14.4343 2L5.55013 2.00844C3.5956 2.01066 3.61115 18.0018 5.56568 18ZM7.33499 15.775H12.6655C14.3797 15.775 15.775 14.3801 15.775 12.6655V7.33496C15.775 5.62031 14.3797 4.22549 12.6655 4.22549H7.33499C5.62078 4.22549 4.22552 5.62031 4.22552 7.33496V12.6655C4.22552 14.3801 5.62078 15.775 7.33499 15.775Z" fill="#E1ACAC"/>
+              </svg>
+            </a>
+          {% endif %}
+          {% if templateSettings.other_config.isShowTiktok %}
+            <a href="{{ tiktokUrls }}" target="_blank">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.19283C2 5.04847 2 6.16858 2 8.40879V11.6088C2 13.849 2 14.9691 2.43597 15.8248C2.81947 16.5774 3.43139 17.1893 4.18404 17.5728C5.03969 18.0088 6.15979 18.0088 8.4 18.0088H11.6C13.8402 18.0088 14.9603 18.0088 15.816 17.5728C16.5686 17.1893 17.1805 16.5774 17.564 15.8248C18 14.9691 18 13.849 18 11.6088V8.40879C18 6.16858 18 5.04847 17.564 4.19283C17.1805 3.44018 16.5686 2.82826 15.816 2.44476C14.9603 2.00879 13.8402 2.00879 11.6 2.00879H8.4C6.15979 2.00879 5.03969 2.00879 4.18404 2.44476C3.43139 2.82826 2.81947 3.44018 2.43597 4.19283ZM11.5262 6.00879C11.6746 7.26611 12.3758 8.01477 13.5897 8.09155V9.5025C12.8846 9.56964 12.2655 9.33929 11.5457 8.90741V11.5469C11.5457 14.9062 7.88362 15.9524 6.41487 13.5481C5.46956 12.0028 6.05062 9.28174 9.08382 9.17615V10.6686C8.95198 10.6906 8.81624 10.7188 8.68148 10.7533C8.57991 10.7792 8.47933 10.8085 8.38265 10.8414C7.70589 11.067 7.32698 11.4989 7.43245 12.2523C7.63948 13.6968 10.2879 14.124 10.0672 11.3021V6.01355L11.5262 6.00879Z" fill="#E1ACAC"/>
+              </svg>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Signature -->
+  {% if templateSettings.other_config.isShowSignature and templateSettings.other_config.signatureUrl != empty %}
+    <div class="signature-image">
+      <img src="{{ templateSettings.other_config.signatureUrl }}" class="signature-img" alt="signature">
+    </div>
+  {% endif %}
+
+  <!-- Custom Footer Text -->
+  {% if templateSettings.other_config.isShowCustomFooterText %}
+    <div class="content-footer-container">
+      {{ templateSettings.other_config.contentFooterText | raw }}
+    </div>
+  {% endif %}
+
+  <!-- Trademark -->
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <p class="text-center trademark">{{ label.createByMagestore }}</p>
+  {% endif %}
+</div>
+

@@ -1,0 +1,132 @@
+<!-- Please write your code here -->
+{% assign lineItems = invoice.lineItems %}
+
+<div id="{{ pageId }}" class="preview-container">
+  <div class="preview-paper">
+    <div class="sample-div">
+
+      <div class="header">
+        <div>
+          <h1>Накладна на переміщення</h1>
+          <p><strong>№:</strong> {{ order.name }}</p>
+          <p><strong>Дата:</strong> {{ order.orderDate | date: "%d.%m.%Y" }}</p>
+        </div>
+        <div>
+          <p><strong>{{ shop.name }}</strong></p>
+          <p>{{ shop.fullAddress }}</p>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 40px; margin-bottom: 20px;">
+        <div class="info-block">
+          <strong>Відправник (звідки):</strong><br>
+          {{ shop.name }}<br>
+          {{ shop.fullAddress }}
+        </div>
+        <div class="info-block">
+          <strong>Отримувач (куди):</strong><br>
+          {{ shippingAddress.customerName }}<br>
+          {{ shippingAddress.address }}
+        </div>
+      </div>
+
+      {% if order.notes != blank %}
+      <div class="info-block">
+        <strong>Примітка:</strong> {{ order.notes }}
+      </div>
+      {% endif %}
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Продавець</th>
+            <th>Розмір</th>
+            <th>Варіант</th>
+            <th>Кількість</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+          <tr>
+            <td>{{ forloop.index }}</td>
+            <td>{{ item.vendor }}</td>
+            <td>{{ item.variantName }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.qty }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="signatures">
+        <div class="signature-line">Відправив: _______________</div>
+        <div class="signature-line">Отримав: _______________</div>
+      </div>
+
+      <div class="footer">
+        Сформовано: {{ "now" | date: "%d.%m.%Y %H:%M" }} | {{ shop.name }}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<style>
+/* CSS goes here, start with sample .sample-div */
+.sample-div {
+  font-size: 13px;
+  font-family: Arial, sans-serif;
+  padding: 8px;
+  color: #333;
+}
+.sample-div h1 {
+  font-size: 20px;
+  margin-bottom: 5px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.info-block {
+  margin-bottom: 15px;
+}
+.info-block strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.sample-div table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+.sample-div th {
+  background: #f0f0f0;
+  text-align: left;
+  padding: 8px;
+  border: 1px solid #ccc;
+}
+.sample-div td {
+  padding: 8px;
+  border: 1px solid #ccc;
+}
+.signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 50px;
+}
+.signature-line {
+  border-top: 1px solid #333;
+  width: 200px;
+  text-align: center;
+  padding-top: 5px;
+  font-size: 11px;
+}
+.footer {
+  margin-top: 30px;
+  font-size: 11px;
+  color: #888;
+  text-align: center;
+}
+</style>

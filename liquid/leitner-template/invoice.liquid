@@ -1,0 +1,489 @@
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%d/%m/%Y" %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% assign pageId = documentId %}
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% if lineItems == blank or lineItems.size == 0 %}
+  {% assign lineItems = order.lineItems %}
+{% endif %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign baseLogoWidth = templateSettings.template_static_config.logoWidth | default: 250 %}
+  {% assign logoWidthDynamic = baseLogoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidthDynamic = templateSettings.template_static_config.logoWidth | default: 250 %}
+{% endif %}
+
+{% assign footerBannerLogo = templateSettings.footer_banner_config.footerBannerLogoUrl | default: templateLogo %}
+{% assign footerBannerBadge = templateSettings.footer_banner_config.footerBannerBadgeUrl %}
+
+{% assign titleFont = templateSettings.style_config.titleStyle.titleFont | default: 'Inter' %}
+{% assign titleSize = templateSettings.style_config.titleStyle.titleSize | default: 26 %}
+{% assign headingFont = templateSettings.style_config.headingStyle.headingFont | default: 'Inter' %}
+{% assign headingSize = templateSettings.style_config.headingStyle.headingSize | default: 12 %}
+{% assign bodyFont = templateSettings.style_config.bodyStyle.textFont | default: 'Inter' %}
+{% assign bodySize = templateSettings.style_config.bodyStyle.textSize | default: 12 %}
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Arial&family=Roboto:wght@400;700&family=Poppins:wght@400;600;700&family=Georgia&display=swap');
+
+  #{{ pageId }}.lt-container {
+    font-family: '{{ bodyFont }}', Arial, sans-serif;
+    color: #000000;
+    font-size: {{ bodySize }}px;
+    background: #ffffff;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 30px 40px;
+    box-sizing: border-box;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+  }
+
+  #{{ pageId }} p { margin: 0; line-height: 1.4; }
+
+  #{{ pageId }} .lt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 5px;
+  }
+
+  #{{ pageId }} .lt-logo { width: {{ logoWidthDynamic }}px; }
+  #{{ pageId }} .lt-logo img { max-width: 100%; height: auto; }
+
+  #{{ pageId }} .lt-header-right {
+    text-align: left;
+    font-size: 16px;
+    color: #000;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .lt-header-phone {
+    font-weight: 700;
+    font-size: 20px;
+    color: #000;
+    margin-top: 2px;
+  }
+
+  #{{ pageId }} .lt-tagline {
+    font-weight: 700;
+    font-size: 20px;
+    color: #000;
+    font-style: italic;
+    margin-top: 3px;
+  }
+
+  #{{ pageId }} .lt-invoice-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  #{{ pageId }} .lt-invoice-title {
+    font-family: '{{ titleFont }}', Arial, sans-serif;
+    font-size: {{ titleSize }}px;
+    font-weight: 500;
+    color: gray !important;
+    font-style: italic;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  #{{ pageId }} .lt-meta-table { border-collapse: collapse; }
+
+  #{{ pageId }} .lt-meta-table td {
+    padding: 0 0 1px 0;
+    font-size: {{ bodySize }}px;
+    color: #000;
+  }
+
+  #{{ pageId }} .lt-meta-table td:first-child {
+    text-align: right;
+    padding-right: 15px;
+    font-style: italic;
+  }
+
+  #{{ pageId }} .lt-meta-table td:last-child { text-align: right; }
+
+  #{{ pageId }} .lt-customer { margin: 5px 0 10px 0; }
+
+  #{{ pageId }} .lt-to-label {
+    font-weight: 700;
+    font-family: '{{ headingFont }}', Arial, sans-serif;
+    font-size: {{ headingSize | plus: 3 }}px;
+    color: #000;
+  }
+
+  #{{ pageId }} .lt-customer-lines {
+    padding-left: 35px;
+  }
+
+  #{{ pageId }} .lt-customer-line {
+    display: block;
+    font-size: {{ bodySize | plus: 3 }}px;
+    font-weight: 400;
+    color: #000;
+    line-height: 1.3;
+    border-bottom: 1px dotted #000;
+    padding: 2px 0;
+    margin: 0;
+    width: 80%;
+  }
+
+  #{{ pageId }} .lt-thankyou {
+    text-align: center;
+    text-decoration: underline;
+    font-weight: 700;
+    font-family: '{{ headingFont }}', Arial, sans-serif;
+    font-size: 24px;
+    color: black;
+    margin: 12px 0 8px 0;
+    padding: 5px 0;
+  }
+
+  #{{ pageId }} .lt-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .lt-table th {
+    background: #cccccc;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-family: '{{ headingFont }}', Arial, sans-serif;
+    font-size: {{ headingSize | minus: 2 }}px;
+    color: #000;
+    padding: 4px 8px;
+    text-align: left;
+    border: 1px solid #000;
+  }
+
+  #{{ pageId }} .lt-table th.text-right { text-align: right; }
+
+  #{{ pageId }} .lt-table td {
+    padding: 3px 8px;
+    font-size: {{ bodySize }}px;
+    color: #000;
+    vertical-align: top;
+    border: 1px solid #000;
+  }
+
+  #{{ pageId }} .lt-table td.text-right { text-align: right; white-space: nowrap; }
+  #{{ pageId }} .lt-table td.text-center { text-align: center; }
+
+  #{{ pageId }} .lt-table .lt-note-row td {
+    font-style: italic;
+    color: #cc0000;
+    font-size: {{ bodySize }}px;
+    padding-top: 6px;
+  }
+
+
+
+  #{{ pageId }} .lt-totals-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 10px 0;
+  }
+
+  #{{ pageId }} .lt-totals-table { border-collapse: collapse; }
+
+  #{{ pageId }} .lt-totals-table td {
+    padding: 2px 5px;
+    font-size: {{ bodySize }}px;
+    color: #000;
+  }
+
+  #{{ pageId }} .lt-totals-table td.lt-cur {
+    text-align: right;
+    padding-left: 15px;
+    width: 15px;
+  }
+
+  #{{ pageId }} .lt-totals-table td.lt-amt {
+    text-align: right;
+    min-width: 70px;
+  }
+
+  #{{ pageId }} .lt-totals-table .lt-total-final td {
+    font-weight: 700;
+    border-top: 1px solid #000;
+    padding-top: 4px;
+  }
+
+  #{{ pageId }} .lt-bank {
+    text-align: center;
+    margin: 18px 0 15px 0;
+    font-size: 18px;
+    line-height: 1.4;
+    color: #000;
+  }
+
+  #{{ pageId }} .lt-bank p { text-align: center; }
+
+  #{{ pageId }} .lt-notice {
+    border: 2px solid #cc0000;
+    padding: 10px 15px;
+    margin: 10px 0 12px 0;
+  }
+
+  #{{ pageId }} .lt-notice-title {
+    text-align: center;
+    font-weight: 700;
+    font-size: 18px;
+    color: #cc0000;
+    margin-bottom: 3px;
+    text-decoration: underline;
+  }
+
+  #{{ pageId }} .lt-notice p {
+    font-size: 14px;
+    color: #000;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .lt-notice .lt-nb { font-weight: 700; }
+
+  #{{ pageId }} .lt-footer {
+    display: flex;
+    align-items: center;
+    background: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .lt-footer-logo {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 5px 8px;
+  }
+
+  #{{ pageId }} .lt-footer-logo img { height: 35px; width: auto; }
+
+  #{{ pageId }} .lt-footer-text {
+    flex: 1;
+    color: black;
+    font-weight: 700;
+    font-size: 19px;
+    padding: 5px 8px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  #{{ pageId }} .lt-footer-badge {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    padding: 3px 6px;
+    align-self: stretch;
+  }
+
+  #{{ pageId }} .lt-footer-badge img { height: 38px; width: auto; }
+
+  @page { margin: 0; }
+
+  @media print {
+    #{{ pageId }}.lt-container {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    #{{ pageId }} .lt-table tr {
+      page-break-inside: avoid;
+    }
+
+    #{{ pageId }} .lt-notice,
+    #{{ pageId }} .lt-bank,
+    #{{ pageId }} .lt-footer {
+      page-break-inside: avoid;
+    }
+  }
+</style>
+
+<div id="{{ pageId }}" class="lt-container">
+
+  <div class="lt-header">
+    <div>
+      {% assign _hLogo = templateLogo %}
+      {% unless _hLogo contains 'https://' or _hLogo contains 'http://' or _hLogo contains 'blob:' %}
+        {% if _hLogo contains '//' %}
+          {% assign _hLogo = 'https:' | append: _hLogo %}
+        {% elsif _hLogo != blank %}
+          {% assign _hLogo = baseUrl | append: _hLogo %}
+        {% endif %}
+      {% endunless %}
+      <div class="lt-logo">
+        {% if _hLogo != blank %}
+          <img src="{{ _hLogo }}" alt="Logo">
+        {% endif %}
+      </div>
+      <div class="lt-tagline">Award-winning Electric Bikes</div>
+    </div>
+    <div class="lt-header-right">
+      <p>Leitner Pty Ltd</p>
+      <p>Melbourne VIC</p>
+      <p>ABN 40608178310</p>
+      <p>sales@leitner.com.au</p>
+      <p>www.leitner.com.au</p>
+      <div class="lt-header-phone">1300 856 725</div>
+    </div>
+  </div>
+
+  <div class="lt-invoice-row">
+    <div class="lt-invoice-title">TAX INVOICE</div>
+    <table class="lt-meta-table">
+      <tr>
+        <td>Invoice Date:</td>
+        <td>{{ order.createdAt | date: dateTimeFormat }}</td>
+      </tr>
+      <tr>
+        <td>Invoice Number:</td>
+        <td>{{ order.name }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="lt-customer">
+    <p><span class="lt-to-label">TO:</span></p>
+    <div class="lt-customer-lines">
+      <span class="lt-customer-line">{{ shippingAddress.customerName }}</span>
+      {% if shippingAddress.company != blank %}
+        <span class="lt-customer-line">{{ shippingAddress.company }}</span>
+      {% endif %}
+      <span class="lt-customer-line">{{ shippingAddress.address }}</span>
+      <span class="lt-customer-line">{{ shippingAddress.city }}{% if shippingAddress.province != blank %} {{ shippingAddress.province }}{% endif %} {{ shippingAddress.zipCode }}</span>
+      {% if shippingAddress.phone != blank %}
+        <span class="lt-customer-line">{{ shippingAddress.phone }}</span>
+      {% endif %}
+      {% if customer.email != blank %}
+        <span class="lt-customer-line">{{ customer.email }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="lt-thankyou">THANK YOU FOR SHOPPING WITH LEITNER</div>
+
+  <table class="lt-table">
+    <thead>
+      <tr>
+        <th style="width: 80px;">Quantity</th>
+        <th>Description</th>
+        <th class="text-right" style="width: 120px;">Discount Amount</th>
+        <th class="text-right" style="width: 120px;">Price</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+      <tr>
+        <td class="text-center">{{ item.qty }}</td>
+        <td>{{ item.name }}{% if item.variantName != blank %} | {{ item.variantName }}{% endif %}</td>
+        <td class="text-right">{{ item.discount }}</td>
+        <td class="text-right">{{ item.rowTotal }}</td>
+      </tr>
+      {% endfor %}
+      {% if total.shipping.value %}
+      <tr>
+        <td></td>
+        <td>Shipping</td>
+        <td></td>
+        <td class="text-right">{{ total.shipping.value }}</td>
+      </tr>
+      {% endif %}
+      <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+      {% if order.note != blank %}
+      <tr class="lt-note-row">
+        <td></td>
+        <td>{{ order.note }}</td>
+        <td></td>
+        <td></td>
+      </tr>
+      {% endif %}
+      <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="lt-totals-wrap">
+    <table class="lt-totals-table">
+      {% if total.discount.value %}
+      <tr>
+        <td>Discount</td>
+        <td class="lt-cur">$</td>
+        <td class="lt-amt">-{{ total.discount.value }}</td>
+      </tr>
+      {% endif %}
+      {% if total.tax.value %}
+      <tr>
+        <td>GST 10% ({{ total.tax.value }})</td>
+        <td class="lt-cur">$</td>
+        <td class="lt-amt">{{ total.tax.value }}</td>
+      </tr>
+      {% endif %}
+      <tr class="lt-total-final">
+        <td>Total inc GST</td>
+        <td class="lt-cur">$</td>
+        <td class="lt-amt">{{ total.grandTotal.value }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="lt-bottom-group">
+  <div class="lt-bank">
+    <p>To pay this invoice via Direct Deposit our details are as follows:</p>
+    <p><strong>Account name:</strong> Leitner Pty Ltd <strong>Bank:</strong> ANZ</p>
+    <p><strong>BSB:</strong> 013138 <strong>Account Number:</strong> 399964978</p>
+    <p>Please use your name and invoice number as the reference number</p>
+  </div>
+
+  <div class="lt-notice">
+    <div class="lt-notice-title">IMPORTANT NOTICE - PLEASE READ</div>
+    <p class="lt-nb">Please download your product manual at www.leitner.com.au/manual</p>
+    <p class="lt-nb">Carefully read instructions &amp; Terms at www.leitner.com.au before use.</p>
+    <p>It is the buyer's responsibility to make sure the product is safe to use. If necessary ask for help at any good local bicycle or mobility store. Please keep this invoice. Quote valid for 7 days. Quote valid for purchases directly from Leitner Pty Ltd, not for purchases from or via any third party websites, <em>e.g. ebay.</em></p>
+  </div>
+
+  {% assign _fLogo = footerBannerLogo %}
+  {% unless _fLogo contains 'https://' or _fLogo contains 'http://' or _fLogo contains 'blob:' %}
+    {% if _fLogo contains '//' %}
+      {% assign _fLogo = 'https:' | append: _fLogo %}
+    {% elsif _fLogo != blank %}
+      {% assign _fLogo = baseUrl | append: _fLogo %}
+    {% endif %}
+  {% endunless %}
+
+  {% assign _fBadge = footerBannerBadge %}
+  {% unless _fBadge contains 'https://' or _fBadge contains 'http://' or _fBadge contains 'blob:' %}
+    {% if _fBadge contains '//' %}
+      {% assign _fBadge = 'https:' | append: _fBadge %}
+    {% elsif _fBadge != blank %}
+      {% assign _fBadge = baseUrl | append: _fBadge %}
+    {% endif %}
+  {% endunless %}
+
+  <div class="lt-footer">
+    <div class="lt-footer-logo">
+      {% if _fLogo != blank %}
+        <img src="{{ _fLogo }}" alt="Logo">
+      {% endif %}
+    </div>
+    <div class="lt-footer-text">Australia's Number 1 Rated<br>eBike Brand</div>
+    <div class="lt-footer-badge">
+      {% if _fBadge != blank %}
+        <img src="{{ _fBadge }}" alt="Review Badge">
+      {% endif %}
+    </div>
+  </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,572 @@
+{% comment %}
+  ╔══════════════════════════════════════════════════╗
+  ║  PACKING SLIP TEMPLATE                           ║
+  ║  Style: Clean / Classic Business                 ║
+  ║  Layout: Logo + Info | Title + Number/Date       ║
+  ║          Ship To | Bill To                       ║
+  ║          Quantity | Description Table             ║
+  ║          Total Items | Total Weight               ║
+  ╚══════════════════════════════════════════════════╝
+{% endcomment %}
+
+{% comment %} ═══ PHẦN 1: KHỞI TẠO BIẾN ═══ {% endcomment %}
+{% assign column_count = 1 %}
+{% if templateSettings.product_config.isShowProductQuantity %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+
+{% comment %} ═══ PHẦN 2: IMPORT FONTS & CSS ═══ {% endcomment %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+{% comment %} ═══ GÁN BIẾN DỮ LIỆU ═══ {% endcomment %}
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: "%m/%d/%Y" %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | times: templateSettings.heading_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+
+{% comment %} ═══ PHẦN 3: CSS — PACKING SLIP DESIGN ═══ {% endcomment %}
+<style>
+  /* ── Packing Slip Design Tokens ── */
+  #{{ pageId }} {
+    --ps-text: #1a1a1a;
+    --ps-text-secondary: #555555;
+    --ps-border: #000000;
+    --ps-border-light: #cccccc;
+    --ps-white: #FFFFFF;
+    --ps-bg: #FFFFFF;
+    --ps-title-color: #8B6914;
+  }
+
+  /* ── Base Typography ── */
+  #{{ pageId }} {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, -apple-system, sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} p {
+    font-family: 'Inter', {{ templateSettings.style_config.textFont }}, sans-serif;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    color: var(--ps-text);
+    line-height: 1.6;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  @media print {
+    #{{ pageId }} .ps-trademark { display: none; }
+  }
+
+  /* ── Logo ── */
+  #{{ pageId }} .logo-img { width: {{ logoWidth }}px; }
+
+  /* ── Container ── */
+  #{{ pageId }}.ps-container {
+    position: relative;
+    padding: 0;
+    max-width: 100% !important;
+    background: var(--ps-white);
+    border: 2px solid var(--ps-border);
+  }
+
+  /* ═══════════════════════════════════════
+     HEADER — Logo + Company Info | Title
+     ═══════════════════════════════════════ */
+  #{{ pageId }} .ps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px 24px 16px 24px;
+    border-bottom: 2px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-header-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    flex: 1;
+  }
+
+  #{{ pageId }} .ps-header-logo .logo-img {
+    max-height: 80px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .ps-company-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  #{{ pageId }} .ps-company-name {
+    font-family: 'Inter', {{ templateSettings.style_config.titleFont }}, sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ps-text);
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  #{{ pageId }} .ps-company-info p {
+    font-size: 11px;
+    color: var(--ps-text);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  #{{ pageId }} .ps-header-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  #{{ pageId }} .ps-title {
+    font-family: 'Inter', {{ templateSettings.style_config.titleFont }}, sans-serif;
+    font-size: {{ templateSettings.style_config.titleSize }}px;
+    font-weight: 800;
+    color: var(--ps-title-color);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin: 0 0 12px 0;
+    line-height: 1;
+  }
+
+  #{{ pageId }} .ps-doc-info {
+    font-size: 11px;
+    color: var(--ps-text-secondary);
+    margin: 2px 0;
+    line-height: 1.6;
+  }
+
+  #{{ pageId }} .ps-doc-info-label {
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* ═══════════════════════════════════════
+     SHIP TO / BILL TO — Two columns
+     ═══════════════════════════════════════ */
+  #{{ pageId }} .ps-address-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 2px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-address-block {
+    padding: 14px 24px;
+  }
+
+  #{{ pageId }} .ps-address-block:first-child {
+    border-right: 2px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-address-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--ps-text);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  #{{ pageId }} .ps-address-block p {
+    font-size: 12px;
+    color: var(--ps-text);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-address-block p.ps-name {
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .ps-address-block p.ps-additional {
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  /* ═══════════════════════════════════════
+     PRODUCT TABLE — Simple Qty + Description
+     ═══════════════════════════════════════ */
+  #{{ pageId }} .ps-body {
+    padding: 20px 24px;
+  }
+
+  #{{ pageId }} .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 0;
+    border: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-table thead th {
+    background: var(--ps-white);
+    color: var(--ps-text);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 12px;
+    border: 1px solid var(--ps-border);
+    text-align: center;
+  }
+
+  #{{ pageId }} .ps-table thead th p {
+    color: var(--ps-text) !important;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-table tbody tr {
+    border-bottom: 1px solid var(--ps-border-light);
+  }
+
+  #{{ pageId }} .ps-table tbody tr:last-child {
+    border-bottom: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-table tbody td {
+    padding: 10px 12px;
+    font-size: 13px;
+    vertical-align: middle;
+    text-align: center;
+    border-left: 1px solid var(--ps-border);
+    border-right: 1px solid var(--ps-border);
+  }
+
+  #{{ pageId }} .ps-table tbody td p {
+    font-size: 13px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-table .ps-product-name {
+    font-weight: 400;
+    color: var(--ps-text);
+  }
+
+  #{{ pageId }} .ps-table .ps-product-detail {
+    font-size: 11px;
+    color: var(--ps-text-secondary);
+  }
+
+  /* ── Qty Column Width ── */
+  #{{ pageId }} .ps-table .ps-qty-col {
+    width: 35%;
+  }
+
+  #{{ pageId }} .ps-table .ps-desc-col {
+    width: 65%;
+  }
+
+  /* ── Summary Row (Total Items / Total Weight) ── */
+  #{{ pageId }} .ps-table tfoot td {
+    padding: 10px 12px;
+    font-size: 13px;
+    text-align: center;
+    border: 1px solid var(--ps-border);
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-label {
+    font-style: italic;
+  }
+
+  #{{ pageId }} .ps-table tfoot .ps-summary-value {
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  /* ═══════════════════════════════════════
+     FOOTER — Trademark
+     ═══════════════════════════════════════ */
+  #{{ pageId }} .ps-footer {
+    text-align: center;
+    padding: 16px 24px;
+    border-top: 0;
+  }
+
+  #{{ pageId }} .ps-trademark {
+    font-style: italic;
+    font-size: 10px;
+    color: var(--ps-text-secondary);
+  }
+
+  /* ── Custom Footer Text ── */
+  #{{ pageId }} .ps-custom-footer {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ps-border-light);
+  }
+  #{{ pageId }} .ps-custom-footer p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: var(--ps-text-secondary) !important;
+  }
+
+  /* ── Order Notes ── */
+  #{{ pageId }} .ps-notes {
+    padding: 0 24px 16px 24px;
+  }
+
+  #{{ pageId }} .ps-notes-title {
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ps-text);
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .ps-notes-text {
+    font-size: 11px;
+    color: var(--ps-text-secondary);
+  }
+</style>
+
+
+{% comment %} ═══════════════════════════════════════════════════
+  PHẦN 4: HTML — PACKING SLIP LAYOUT
+═══════════════════════════════════════════════════ {% endcomment %}
+
+<div id="{{ pageId }}" class="ps-container">
+
+  {% comment %} ══ HEADER — Logo + Company Info | Title + Doc Info ══ {% endcomment %}
+  <div class="ps-header">
+    <div class="ps-header-left">
+      {% if templateSettings.heading_config.showLogo %}
+        {% if templateLogo != blank and templateLogo != empty and templateLogo != nil %}
+          <div class="ps-header-logo">
+            {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+              <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+            {% else %}
+              <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+
+      <div class="ps-company-info">
+        {% assign storeName = templateSettings.heading_config.storeName | default: generalSettings.storeName | strip %}
+        {% assign storeCompanyName = templateSettings.heading_config.companyName | default: generalSettings.companyName | strip %}
+        {% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
+        {% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+        {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+        {% assign storeZipCode = templateSettings.heading_config.zipCode | default: generalSettings.zipCode | strip %}
+        {% assign storeTaxNumber = templateSettings.heading_config.taxNumber | default: generalSettings.taxNumber | strip %}
+
+        {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
+          <p class="ps-company-name">{{ storeName }}</p>
+        {% endif %}
+        {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
+          <p class="ps-company-name">{{ storeCompanyName }}</p>
+        {% endif %}
+        {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
+          <p>{{ storeAddress }}{% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %} {{ storeZipCode }}{% endif %}</p>
+        {% endif %}
+        {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
+          <p>Phone: {{ storePhone }}</p>
+        {% endif %}
+        {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
+          <p>Email: {{ storeEmail }}</p>
+        {% endif %}
+        {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
+          <p>Tax: {{ storeTaxNumber }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="ps-header-right">
+      <h1 class="ps-title">{{ title }}</h1>
+      {% if templateSettings.order_config.isShowDocumentNumber %}
+        <p class="ps-doc-info">
+          <span class="ps-doc-info-label">{{ documentNumberText }}</span>
+          {{ templateSettings.order_config.prefixDocumentNumber }}{{- customDocumentNumber | default: order.name -}}{{ templateSettings.order_config.suffixDocumentNumber }}
+        </p>
+      {% endif %}
+      {% if templateSettings.order_config.isShowOrderDate %}
+        <p class="ps-doc-info">
+          <span class="ps-doc-info-label">{{ label.orderDateText }}</span>
+          {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+        </p>
+      {% endif %}
+      {% if templateSettings.order_config.isShowOrderNumber %}
+        <p class="ps-doc-info">
+          <span class="ps-doc-info-label">{{ label.orderNumberText }}:</span>
+          {{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% comment %} ══ SHIP TO / BILL TO ══ {% endcomment %}
+  {% assign isShowShipping = templateSettings.shipping_config.isShowShippingAddress
+    or templateSettings.shipping_config.isShowCustomerPhone
+    or templateSettings.shipping_config.isShowCustomerEmail %}
+  {% assign isShowPayment = templateSettings.payment_config.isShowPaymentAddress %}
+  {% assign isShowCustomer = templateSettings.customer_config.isShowCustomerName
+    or templateSettings.customer_config.isShowCustomerEmail
+    or templateSettings.customer_config.isShowCustomerPhone
+    or templateSettings.customer_config.isShowCustomerAddressPostcode %}
+
+  {% if isShowShipping or isShowPayment or isShowCustomer %}
+  <div class="ps-address-grid">
+    {% comment %} LEFT: Ship To {% endcomment %}
+    <div class="ps-address-block">
+      <span class="ps-address-label">{{ label.shippingAddress.title }}:</span>
+      {% if templateSettings.shipping_config.isShowShippingAddress %}
+        <p class="ps-name">{{ shippingAddress.customerName }}{% if order.additionalDetails %} <span class="ps-additional">{{ order.additionalDetails }}</span>{% endif %}</p>
+        <p>{{ shippingAddress.company }}</p>
+        <p>{{ shippingAddress.address }}</p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerPhone %}
+        <p>{{ shippingAddress.phone }}</p>
+      {% endif %}
+      {% if templateSettings.shipping_config.isShowCustomerEmail %}
+        <p>{{ shippingAddress.email }}</p>
+      {% endif %}
+    </div>
+
+    {% comment %} RIGHT: Bill To {% endcomment %}
+    <div class="ps-address-block">
+      <span class="ps-address-label">{{ label.paymentInfo.title }}:</span>
+      {% if templateSettings.payment_config.isShowPaymentAddress %}
+        <p class="ps-name">{{ paymentInfo.customerName }}</p>
+        <p>{{ paymentInfo.company }}</p>
+        <p>{{ paymentInfo.address }}</p>
+      {% endif %}
+      {% if templateSettings.customer_config.isShowCustomerEmail %}
+        <p>{{ customer.email }}</p>
+      {% endif %}
+      {% if templateSettings.customer_config.isShowCustomerPhone %}
+        <p>{{ customer.phone }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% comment %} ══ PRODUCT TABLE — Quantity + Description ══ {% endcomment %}
+  <div class="ps-body">
+    <table class="ps-table">
+      <thead>
+        <tr>
+          {% if templateSettings.product_config.isShowProductQuantity %}
+            <th class="ps-qty-col"><p>{{ label.lineItems.qtyLabel }}</p></th>
+          {% endif %}
+          <th class="ps-desc-col"><p>{{ label.itemsLabel }}</p></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in lineItems %}
+          <tr>
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <td><p>{{ item.qty }}</p></td>
+            {% endif %}
+            <td>
+              <p class="ps-product-name">{{ item.name }}</p>
+              {% if templateSettings.product_config.isShowDescription %}
+                <p class="ps-product-detail">{{ item.description }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowSku %}
+                <p class="ps-product-detail">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductVariantName %}
+                <p class="ps-product-detail">{{ item.variantName }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductWeight %}
+                <p class="ps-product-detail">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductVendor %}
+                <p class="ps-product-detail">{{ label.lineItems.vendorLabel }}: {{ item.vendor }}</p>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% if templateSettings.product_config.isShowProductTotalQuantity or templateSettings.product_config.isShowProductTotalWeight %}
+        <tfoot>
+          <tr>
+            {% if templateSettings.product_config.isShowProductTotalQuantity %}
+              <td class="ps-summary-label">
+                <p>Total Item:<br><strong>{{ totalQuantityOrdered }}</strong></p>
+              </td>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTotalWeight %}
+              <td class="ps-summary-value">
+                <p>TOTAL WEIGHT {{ totalWeight }}</p>
+              </td>
+            {% else %}
+              {% if templateSettings.product_config.isShowProductTotalQuantity %}
+                <td></td>
+              {% endif %}
+            {% endif %}
+          </tr>
+        </tfoot>
+      {% endif %}
+    </table>
+  </div>
+
+  {% comment %} ══ ORDER NOTES ══ {% endcomment %}
+  {% if templateSettings.other_config.isShowOrderNotes %}
+    <div class="ps-notes">
+      <p class="ps-notes-title">{{ label.notesText }}</p>
+      <p class="ps-notes-text">{{ order.notes }}</p>
+    </div>
+  {% endif %}
+
+  {% comment %} ══ FOOTER NOTES ══ {% endcomment %}
+  {% if templateSettings.other_config.isShowFooterNotes %}
+    <div class="ps-notes">
+      {% if templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+        <p class="ps-notes-text">{{ templateSettings.other_config.footerNotesDetail }}</p>
+      {% else %}
+        <p class="ps-notes-text">{{ label.thankYouText }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% comment %} ══ CUSTOM FOOTER TEXT ══ {% endcomment %}
+  {% if templateSettings.other_config.isShowCustomFooterText %}
+    <div class="ps-notes ps-custom-footer">
+      {{ templateSettings.other_config.contentFooterText | raw }}
+    </div>
+  {% endif %}
+
+  {% comment %} ══ TRADEMARK ══ {% endcomment %}
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <div class="ps-footer">
+      <p class="ps-trademark">{{ label.createByMagestore }}</p>
+    </div>
+  {% endif %}
+
+</div>

@@ -1,0 +1,414 @@
+{
+  "sections": [{
+    "index": "style_config",
+    "label": "templateDetail.sectionStyle",
+    "icon": "ColorIcon",
+    "fields": [{
+      "index": "titleStyle",
+      "subSection": "templateDetail.styleSection.title",
+      "type": "group_input",
+      "subFields": [{
+        "index": "titleFont",
+        "label": "templateDetail.styleSection.fontFamily",
+        "type": "select",
+        "options": [
+          { "label": "Inter", "value": "Inter" },
+          { "label": "Arial", "value": "Arial" },
+          { "label": "Calibri", "value": "Calibri" },
+          { "label": "Georgia", "value": "Georgia" },
+          { "label": "Helvetica", "value": "Helvetica" },
+          { "label": "Roboto", "value": "Roboto" },
+          { "label": "Poppins", "value": "Poppins" },
+          { "label": "Times New Roman", "value": "Times New Roman" }
+        ]
+      }, {
+        "index": "titleSize",
+        "label": "templateDetail.styleSection.fontSize",
+        "type": "select",
+        "format": "number",
+        "options": [
+          { "value": 20, "label": "20 px" }, { "value": 24, "label": "24 px" },
+          { "value": 28, "label": "28 px" }, { "value": 32, "label": "32 px" },
+          { "value": 36, "label": "36 px" }, { "value": 40, "label": "40 px" },
+          { "value": 48, "label": "48 px" }
+        ]
+      }],
+      "condensed": true
+    }, {
+      "index": "bodyStyle",
+      "subSection": "templateDetail.styleSection.body",
+      "type": "group_input",
+      "subFields": [{
+        "index": "textFont",
+        "label": "templateDetail.styleSection.fontFamily",
+        "type": "select",
+        "options": [
+          { "label": "Inter", "value": "Inter" },
+          { "label": "Arial", "value": "Arial" },
+          { "label": "Calibri", "value": "Calibri" },
+          { "label": "Georgia", "value": "Georgia" },
+          { "label": "Helvetica", "value": "Helvetica" },
+          { "label": "Roboto", "value": "Roboto" },
+          { "label": "Poppins", "value": "Poppins" },
+          { "label": "Times New Roman", "value": "Times New Roman" }
+        ]
+      }, {
+        "index": "textSize",
+        "label": "templateDetail.styleSection.fontSize",
+        "type": "select",
+        "format": "number",
+        "options": [
+          { "value": 10, "label": "10 px" }, { "value": 11, "label": "11 px" },
+          { "value": 12, "label": "12 px" }, { "value": 13, "label": "13 px" },
+          { "value": 14, "label": "14 px" }, { "value": 16, "label": "16 px" }
+        ]
+      }],
+      "condensed": true
+    }]
+  }, {
+    "index": "heading_config",
+    "label": "templateDetail.sectionStoreInformation",
+    "icon": "TextBlockIcon",
+    "resetButton": {
+      "show": true,
+      "label": "templateDetail.headingSection.resetDefaultButton"
+    },
+    "fields": [{
+      "index": "showLogo",
+      "label": "templateDetail.headingSection.showLogo",
+      "subSection": "templateDetail.headingSection.logo",
+      "type": "checkbox"
+    }, {
+      "index": "logoUrl",
+      "depend": "showLogo",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.logo",
+      "type": "image_upload"
+    }, {
+      "index": "logoSize",
+      "depend": "showLogo",
+      "dependType": "disable",
+      "label": "templateDetail.headingSection.logoSize",
+      "subSection": "templateDetail.headingSection.logo",
+      "type": "range",
+      "format": "number",
+      "min": 1,
+      "max": 200,
+      "prefix": "1",
+      "suffix": "200"
+    }, {
+      "index": "isShowStoreName",
+      "label": "templateDetail.headingSection.storeName",
+      "subSection": "templateDetail.headingSection.subSection.name",
+      "type": "checkbox"
+    }, {
+      "index": "storeName",
+      "depend": "isShowStoreName",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.name",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.storeName"
+    }, {
+      "index": "isShowCompanyName",
+      "label": "templateDetail.headingSection.companyName",
+      "subSection": "templateDetail.headingSection.subSection.name",
+      "type": "checkbox"
+    }, {
+      "index": "companyName",
+      "depend": "isShowCompanyName",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.name",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.companyName"
+    }, {
+      "index": "storeDomain",
+      "label": "templateDetail.headingSection.storeDomain",
+      "subSection": "templateDetail.headingSection.subSection.name",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.storeDomain"
+    }, {
+      "index": "isShowAddress",
+      "label": "templateDetail.headingSection.address",
+      "subSection": "templateDetail.headingSection.subSection.address",
+      "type": "checkbox"
+    }, {
+      "index": "address",
+      "depend": "isShowAddress",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.address",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.address"
+    }, {
+      "index": "isShowZipCode",
+      "label": "templateDetail.headingSection.zipCode",
+      "subSection": "templateDetail.headingSection.subSection.address",
+      "type": "checkbox"
+    }, {
+      "index": "zipCode",
+      "depend": "isShowZipCode",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.address",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.zipCode"
+    }, {
+      "index": "isShowPhone",
+      "label": "templateDetail.headingSection.phone",
+      "subSection": "templateDetail.headingSection.subSection.contact",
+      "type": "checkbox"
+    }, {
+      "index": "phone",
+      "depend": "isShowPhone",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.contact",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.phone"
+    }, {
+      "index": "isShowEmail",
+      "label": "templateDetail.headingSection.email",
+      "subSection": "templateDetail.headingSection.subSection.contact",
+      "type": "checkbox"
+    }, {
+      "index": "email",
+      "depend": "isShowEmail",
+      "dependType": "disable",
+      "subSection": "templateDetail.headingSection.subSection.contact",
+      "type": "text_field",
+      "fallbackVariable": "generalSettings.email"
+    }, {
+      "index": "isShowTaxNumber",
+      "label": "templateDetail.headingSection.taxNumber",
+      "subSection": "templateDetail.headingSection.subSection.registrationDetails",
+      "type": "store_tax_checkbox"
+    }]
+  }, {
+    "index": "order_config",
+    "label": "templateDetail.sectionOrder",
+    "icon": "OrderIcon",
+    "fields": [{
+      "index": "isShowOrderNumber",
+      "label": "templateDetail.orderSection.orderNumber",
+      "subSection": "templateDetail.orderSection.subSection.orderId",
+      "type": "checkbox"
+    }, {
+      "index": "prefixSuffixOrder",
+      "depend": "isShowOrderNumber",
+      "dependType": "hidden",
+      "subSection": "templateDetail.orderSection.subSection.orderId",
+      "type": "group_input",
+      "subFields": [{
+        "prefix": "templateDetail.orderSection.prefix",
+        "index": "prefixOrder",
+        "type": "text_field"
+      }, {
+        "prefix": "templateDetail.orderSection.suffix",
+        "index": "suffixOrder",
+        "type": "text_field"
+      }],
+      "condensed": true
+    }, {
+      "index": "isShowDocumentNumber",
+      "label": "templateDetail.orderSection.invoiceNumber",
+      "subSection": "templateDetail.orderSection.subSection.orderId",
+      "type": "checkbox"
+    }, {
+      "index": "prefixSuffixDocumentNumber",
+      "depend": "isShowDocumentNumber",
+      "dependType": "hidden",
+      "subSection": "templateDetail.orderSection.subSection.orderId",
+      "type": "group_input",
+      "subFields": [{
+        "prefix": "templateDetail.orderSection.prefix",
+        "index": "prefixDocumentNumber",
+        "type": "text_field"
+      }, {
+        "prefix": "templateDetail.orderSection.suffix",
+        "index": "suffixDocumentNumber",
+        "type": "text_field"
+      }],
+      "condensed": true
+    }, {
+      "index": "timeFormat",
+      "label": "templateDetail.orderSection.selectTimeFormat",
+      "subSection": "templateDetail.orderSection.subSection.date",
+      "type": "select",
+      "options": [
+        { "label": "MM/DD/YYYY", "value": "MM/DD/YYYY" },
+        { "label": "DD/MM/YYYY", "value": "DD/MM/YYYY" },
+        { "label": "YYYY-MM-DD", "value": "YYYY-MM-DD" },
+        { "label": "DD-MM-YYYY", "value": "DD-MM-YYYY" },
+        { "label": "Month Day, Year", "value": "MMMM D, YYYY" }
+      ]
+    }, {
+      "index": "isShowOrderDate",
+      "label": "templateDetail.orderSection.orderDate",
+      "subSection": "templateDetail.orderSection.subSection.date",
+      "type": "checkbox"
+    }]
+  }, {
+    "index": "customer_config",
+    "label": "templateDetail.sectionCustomer",
+    "icon": "PersonIcon",
+    "fields": [{
+      "index": "isShowCustomerName",
+      "label": "templateDetail.customerSection.customerName",
+      "type": "checkbox"
+    }, {
+      "index": "isShowCustomerEmail",
+      "label": "templateDetail.customerSection.customerEmail",
+      "type": "checkbox"
+    }, {
+      "index": "isShowCustomerPhone",
+      "label": "templateDetail.customerSection.customerPhone",
+      "type": "checkbox"
+    }, {
+      "index": "isShowCustomerAddressPostcode",
+      "label": "templateDetail.customerSection.customerAddressPostcode",
+      "type": "checkbox"
+    }]
+  }, {
+    "index": "product_config",
+    "label": "templateDetail.sectionProduct",
+    "icon": "ProductIcon",
+    "fields": [{
+      "index": "isShowDescription",
+      "label": "templateDetail.productSection.productDescription",
+      "subSection": "templateDetail.productSection.subSection.identityInfo",
+      "type": "checkbox"
+    }, {
+      "index": "isShowSku",
+      "label": "templateDetail.productSection.productSku",
+      "subSection": "templateDetail.productSection.subSection.identityInfo",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductVariantName",
+      "label": "templateDetail.productSection.productVariantName",
+      "subSection": "templateDetail.productSection.subSection.identityInfo",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductQuantity",
+      "label": "templateDetail.productSection.productQuantity",
+      "subSection": "templateDetail.productSection.subSection.inventory",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductWeight",
+      "label": "templateDetail.productSection.productWeight",
+      "subSection": "templateDetail.productSection.subSection.inventory",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductVendor",
+      "label": "templateDetail.productSection.productVendor",
+      "subSection": "templateDetail.productSection.subSection.inventory",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductTotalQuantity",
+      "label": "templateDetail.productSection.productTotalQuantity",
+      "subSection": "templateDetail.productSection.subSection.amount",
+      "type": "checkbox"
+    }, {
+      "index": "isShowProductTotalWeight",
+      "label": "templateDetail.productSection.productTotalWeight",
+      "subSection": "templateDetail.productSection.subSection.amount",
+      "type": "checkbox"
+    }]
+  }, {
+    "index": "shipping_config",
+    "label": "templateDetail.sectionShipping",
+    "icon": "DeliveryIcon",
+    "fields": [{
+      "index": "isShowShippingAddress",
+      "label": "templateDetail.shippingSection.shippingAddress",
+      "subSection": "templateDetail.shippingSection.subSection.shippingInfo",
+      "type": "checkbox"
+    }, {
+      "index": "isShowCustomerEmail",
+      "label": "templateDetail.shippingSection.customerEmail",
+      "subSection": "templateDetail.shippingSection.subSection.shippingInfo",
+      "type": "checkbox"
+    }, {
+      "index": "isShowCustomerPhone",
+      "label": "templateDetail.shippingSection.customerPhone",
+      "subSection": "templateDetail.shippingSection.subSection.shippingInfo",
+      "type": "checkbox"
+    }]
+  }, {
+    "index": "payment_config",
+    "label": "templateDetail.sectionPayment",
+    "icon": "PaymentIcon",
+    "fields": [{
+      "index": "isShowPaymentAddress",
+      "label": "templateDetail.paymentSection.paymentAddress",
+      "type": "checkbox"
+    }]
+  }, {
+    "index": "other_config",
+    "label": "templateDetail.sectionOthers",
+    "icon": "IconsIcon",
+    "fields": [{
+      "index": "isShowFooterNotes",
+      "label": "templateDetail.otherSection.footerNotes",
+      "subSection": "templateDetail.otherSection.subSection.footer",
+      "type": "checkbox"
+    }, {
+      "index": "isShowConfigFooterNotes",
+      "depend": "isShowFooterNotes",
+      "dependType": "hidden",
+      "subSection": "templateDetail.otherSection.subSection.footer",
+      "type": "group_input",
+      "subFields": [{
+        "index": "enableCustomContentFooterNotesDetail",
+        "label": "templateDetail.otherSection.enableCustomContent",
+        "type": "checkbox"
+      }, {
+        "index": "footerNotesDetail",
+        "depend": "enableCustomContentFooterNotesDetail",
+        "dependType": "disable",
+        "type": "text_field"
+      }],
+      "indent": true,
+      "condensed": false
+    }, {
+      "index": "isShowPartialNote",
+      "label": "Partial Shipment Note",
+      "subSection": "templateDetail.otherSection.subSection.footer",
+      "type": "checkbox"
+    }, {
+      "index": "isShowConfigPartialNote",
+      "depend": "isShowPartialNote",
+      "dependType": "hidden",
+      "subSection": "templateDetail.otherSection.subSection.footer",
+      "type": "group_input",
+      "subFields": [{
+        "index": "enableCustomPartialNote",
+        "label": "templateDetail.otherSection.enableCustomContent",
+        "type": "checkbox"
+      }, {
+        "index": "partialNoteText",
+        "depend": "enableCustomPartialNote",
+        "dependType": "disable",
+        "type": "text_field"
+      }],
+      "indent": true,
+      "condensed": false
+    }, {
+      "index": "isShowCustomFooterText",
+      "label": "templateDetail.otherSection.customFooterText",
+      "subSection": "templateDetail.otherSection.subSection.customDetails",
+      "type": "checkbox"
+    }, {
+      "index": "contentFooterText",
+      "depend": "isShowCustomFooterText",
+      "dependType": "hidden",
+      "subSection": "templateDetail.otherSection.subSection.customDetails",
+      "type": "rte"
+    }, {
+      "index": "isShowOrderNotes",
+      "label": "templateDetail.otherSection.orderNotes",
+      "subSection": "templateDetail.otherSection.subSection.additional",
+      "type": "checkbox"
+    }]
+  }],
+  "template_static_config": {
+    "logoWidth": 200,
+    "customImageWidth": 120
+  }
+}
