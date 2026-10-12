@@ -1,0 +1,956 @@
+{% assign column_count = 1 %}
+
+{% if templateSettings.product_config.isShowProductImage %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductQuantity %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductUnitPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductDiscount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTaxAmount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTotal %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductCompareAtPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Preload Bootstrap CSS from CDN -->
+<link
+  rel="preload"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  as="style"
+  onload="this.rel='stylesheet'"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+>
+<!-- Fallback stylesheet: CDN with fallback to local -->
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+  onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;"
+>
+<link
+  href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+>
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%B %d, %Y' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% if templateSettings.other_config.symbolData == 'order_number' %}
+  {% assign documentSymbolContent = order.name %}
+{% else %}
+  {% assign documentSymbolContent = templateSettings.other_config.barcodeDataText | default: order.name %}
+{% endif %}
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+
+{% if templateSettings.style_config.colorStyle contains 'colorful' %}
+  {% assign colorOrderCode = templateSettings.style_config.color.colorful | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.colorful | ms_get_field: valueProductColor %}
+{% else %}
+  {% assign colorOrderCode = templateSettings.style_config.color.simple | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.simple | ms_get_field: valueProductColor %}
+{% endif %}
+
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth
+    | times: templateSettings.heading_config.logoSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth | default: 60 %}
+{% endif %}
+{% assign customImageWidth = templateSettings.template_static_config.customImageWidth
+  | times: templateSettings.other_config.customImageSize
+  | divided_by: 100
+%}
+
+{% assign storeName = templateSettings.heading_config.storeName
+  | default: generalSettings.storeName
+  | strip
+%}
+{% assign storeAddress = templateSettings.heading_config.address
+  | default: generalSettings.address
+  | strip
+%}
+{% assign storeCompanyName = templateSettings.heading_config.companyName
+  | default: generalSettings.companyName
+  | strip
+%}
+{% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+{% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+{% assign storeZipCode = templateSettings.heading_config.zipCode
+  | default: generalSettings.zipCode
+  | strip
+%}
+{% assign storeTaxNumber = templateSettings.heading_config.taxNumber
+  | default: generalSettings.taxNumber
+  | strip
+%}
+{% assign storeDomain = templateSettings.heading_config.storeDomain
+  | default: generalSettings.storeDomain
+  | strip
+%}
+{% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
+  | default: generalSettings.registrationNumber
+  | strip
+%}
+{% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
+  | default: generalSettings.additionalInfo
+  | strip
+%}
+
+{% if documentType == 'invoice' %}
+  {% assign customDocumentNumber = customInvoiceNumber %}
+{% elsif documentType == 'refund' %}
+  {% assign customDocumentNumber = refund.customRefundNumber %}
+{% endif %}
+
+{% assign hasDiscount = false %}
+{% if total.discount.valueNumber and total.discount.valueNumber > 0 %}
+  {% assign hasDiscount = true %}
+{% else %}
+  {% assign cleanDisc = total.discount.value | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '-' | remove: '0' | remove: '.' | remove: ',' | remove: ' ' | strip %}
+  {% if cleanDisc != '' and total.discount.value != blank %}
+    {% assign hasDiscount = true %}
+  {% endif %}
+{% endif %}
+
+<style>
+  @media print {
+    #{{ pageId }} .trademark {
+      display: none;
+    }
+    #{{ pageId }}.preview-container {
+      min-height: 100vh;
+      padding: 24px 30px !important;
+    }
+  }
+
+  {% if templateSettings.style_config.colorStyle contains "colorful" %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.colorful.color1 }};
+      --color2: {{ templateSettings.style_config.color.colorful.color2 }};
+      --color3: {{ templateSettings.style_config.color.colorful.color3 }};
+      --color4: {{ templateSettings.style_config.color.colorful.color4 }};
+      --color5: {{ templateSettings.style_config.color.colorful.color5 }};
+      --color6: {{ templateSettings.style_config.color.colorful.color6 }};
+      --color7: {{ templateSettings.style_config.color.colorful.color7 }};
+    }
+  {% else %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.simple.color1 }};
+      --color2: {{ templateSettings.style_config.color.simple.color2 }};
+      --color3: {{ templateSettings.style_config.color.simple.color3 }};
+      --color4: {{ templateSettings.style_config.color.simple.color4 }};
+      --color5: {{ templateSettings.style_config.color.simple.color5 }};
+      --color6: {{ templateSettings.style_config.color.simple.color6 }};
+      --color7: {{ templateSettings.style_config.color.simple.color7 }};
+    }
+  {% endif %}
+
+  #{{ pageId }} {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont | default: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }};
+    font-size: {{ templateSettings.style_config.textSize | default: 12 }}px;
+    color: #000;
+    line-height: 1.4;
+    background: #fff;
+    padding: 30px 40px;
+  }
+
+  #{{ pageId }} p,
+  #{{ pageId }} span,
+  #{{ pageId }} div,
+  #{{ pageId }} td,
+  #{{ pageId }} th {
+    color: #000;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  /* Header Section */
+  #{{ pageId }} .ps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  #{{ pageId }} .ps-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  #{{ pageId }} .ps-logo-img {
+    max-width: {{ logoWidth | default: 60 }}px;
+    max-height: 60px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .ps-store-name {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #000;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-header-right {
+    text-align: right;
+  }
+
+  #{{ pageId }} .ps-order-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: #000;
+    margin: 0 0 3px 0;
+  }
+
+  #{{ pageId }} .ps-order-date {
+    font-size: 13px;
+    color: #222;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-header-extra {
+    font-size: 11px;
+    color: #444;
+    margin-top: 2px;
+  }
+
+  /* Addresses Section */
+  #{{ pageId }} .ps-addresses-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  #{{ pageId }} .ps-address-col {
+    width: 48%;
+  }
+
+  #{{ pageId }} .ps-address-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    color: #000;
+  }
+
+  #{{ pageId }} .ps-address-text p {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0 0 2px 0;
+    color: #111;
+  }
+
+  /* Solid Dividers */
+  #{{ pageId }} .ps-divider {
+    width: 100%;
+    border-top: 2px solid #000;
+    margin: 16px 0;
+  }
+
+  /* Items Table */
+  #{{ pageId }} .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0px;
+    table-layout: auto;
+  }
+
+  #{{ pageId }} .ps-table thead tr th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 8px 12px 10px 12px;
+    border: none;
+    color: #000;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .ps-table thead tr th:first-child,
+  #{{ pageId }} .ps-table tbody tr.ps-item-row td:first-child {
+    padding-left: 0;
+  }
+
+  #{{ pageId }} .ps-table thead tr th:last-child,
+  #{{ pageId }} .ps-table tbody tr.ps-item-row td:last-child {
+    padding-right: 0;
+  }
+
+  #{{ pageId }} .ps-table tbody tr.ps-item-row td {
+    padding: 12px 12px;
+    vertical-align: top;
+    border: none;
+  }
+
+  #{{ pageId }} .ps-col-items {
+    width: auto;
+  }
+
+  #{{ pageId }} .ps-col-qty {
+    width: 12%;
+    min-width: 50px;
+    text-align: center;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  #{{ pageId }} .ps-col-price,
+  #{{ pageId }} .ps-col-unit-price,
+  #{{ pageId }} .ps-col-compare-at,
+  #{{ pageId }} .ps-col-price-excl,
+  #{{ pageId }} .ps-col-tax,
+  #{{ pageId }} .ps-col-total {
+    width: 18%;
+    min-width: 95px;
+    text-align: right;
+    padding-left: 24px !important;
+  }
+
+  #{{ pageId }} .ps-item-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  #{{ pageId }} .ps-product-thumb {
+    width: 46px;
+    height: 46px;
+    object-fit: cover;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+
+  #{{ pageId }} .ps-product-thumb-placeholder {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f5f5;
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+
+  #{{ pageId }} .ps-product-details {
+    flex: 1;
+  }
+
+  #{{ pageId }} .ps-product-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #000;
+    margin: 0 0 3px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .ps-product-artist-sku {
+    font-size: 11px;
+    color: #333;
+    margin: 0 0 2px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .ps-product-meta-item {
+    font-size: 11px;
+    color: #555;
+    margin: 0 0 1px 0;
+    line-height: 1.3;
+  }
+
+  #{{ pageId }} .ps-qty-val {
+    font-size: 13px;
+    color: #000;
+    text-align: center;
+    margin: 0;
+  }
+
+  #{{ pageId }} .ps-price-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: #000;
+    text-align: right;
+    margin: 0;
+  }
+
+  /* Status and Totals Area */
+  #{{ pageId }} .ps-totals-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    margin-top: 10px;
+    margin-bottom: 12px;
+  }
+
+  #{{ pageId }} .ps-totals-table {
+    width: 320px;
+    border-collapse: collapse;
+  }
+
+  #{{ pageId }} .ps-totals-table td {
+    padding: 3px 0;
+    font-size: 12px;
+    color: #000;
+    border: none;
+  }
+
+  #{{ pageId }} .ps-totals-table .total-label {
+    text-align: left;
+    font-weight: 500;
+  }
+
+  #{{ pageId }} .ps-totals-table .total-val {
+    text-align: right;
+    font-weight: 600;
+  }
+
+  #{{ pageId }} .ps-totals-table .grand-total-row td {
+    font-size: 13px;
+    font-weight: 700;
+    padding-top: 6px;
+  }
+
+  #{{ pageId }} .ps-paid-status {
+    text-align: right;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #000;
+    text-transform: uppercase;
+    margin: 8px 0 0 0;
+  }
+
+  /* Centered Footer */
+  #{{ pageId }} .ps-footer-centered {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 4px;
+  }
+
+  #{{ pageId }} .ps-footer-thankyou {
+    font-size: 13px;
+    font-weight: 500;
+    color: #000;
+    margin: 0 0 14px 0;
+  }
+
+  #{{ pageId }} .ps-footer-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  #{{ pageId }} .ps-footer-logo-img {
+    max-width: 110px;
+    max-height: 48px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .ps-footer-info p {
+    font-size: 11px;
+    color: #222;
+    margin: 0 0 2px 0;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 40px;
+    font-size: 10px;
+    color: #888;
+  }
+
+  .strikethrough {
+    text-decoration: line-through;
+  }
+</style>
+
+<div id="{{ pageId }}" class="container preview-container">
+  <!-- Top Header Section: Logo + Store Name on Left, Order # + Date on Right -->
+  <div class="ps-header">
+    <div class="ps-header-left">
+      {% if templateSettings.heading_config.showLogo %}
+        {% if templateLogo != empty %}
+          {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+            <img src="{{ templateLogo }}" alt="logo" class="ps-logo-img" />
+          {% else %}
+            <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="ps-logo-img" />
+          {% endif %}
+        {% endif %}
+      {% endif %}
+
+      {% if templateSettings.heading_config.isShowStoreName and storeName != empty %}
+        <h1 class="ps-store-name">{{ storeName }}</h1>
+      {% elsif templateSettings.heading_config.isShowCompanyName and storeCompanyName != empty %}
+        <h1 class="ps-store-name">{{ storeCompanyName }}</h1>
+      {% endif %}
+    </div>
+
+    <div class="ps-header-right">
+      {% if templateSettings.order_config.isShowOrderNumber or templateSettings.order_config.isShowDocumentNumber %}
+        <p class="ps-order-num">
+          {% if templateSettings.order_config.isShowDocumentNumber and customDocumentNumber %}
+            {{ documentNumberText }}: {{ templateSettings.order_config.prefixDocumentNumber }}{{ customDocumentNumber }}{{ templateSettings.order_config.suffixDocumentNumber }}
+          {% else %}
+            {{ label.orderNumberText | default: 'Order' }} #{{ order.name | remove: '#' }}
+          {% endif %}
+        </p>
+      {% endif %}
+
+      {% if templateSettings.order_config.isShowOrderDate or templateSettings.order_config.isShowCreatedAt %}
+        {% assign orderDateVal = order.orderDate | default: order.createdAt %}
+        <p class="ps-order-date">
+          {{ orderDateVal | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+        </p>
+      {% endif %}
+
+      {% if templateSettings.order_config.isShowDueDate and order.dueDate %}
+        <p class="ps-header-extra">
+          {{ label.dueDateText }}: {{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+        </p>
+      {% endif %}
+
+      {% if templateSettings.order_config.isShowPurchaseOrderNumber and po.name %}
+        <p class="ps-header-extra">{{ label.poNumberText }}: {{ po.name }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Customer Info Banner (if present & enabled) -->
+  {% if customer.name and templateSettings.customer_config.isShowCustomerName %}
+    {% assign customerInfo = customer.name %}
+  {% endif %}
+  {% if customer.email and templateSettings.customer_config.isShowCustomerEmail %}
+    {% if customerInfo != '' %}{% assign customerInfo = customerInfo | append: ' | ' %}{% endif %}
+    {% assign customerInfo = customerInfo | append: customer.email %}
+  {% endif %}
+  {% if customer.phone and templateSettings.customer_config.isShowCustomerPhone %}
+    {% if customerInfo != '' %}{% assign customerInfo = customerInfo | append: ' | ' %}{% endif %}
+    {% assign customerInfo = customerInfo | append: customer.phone %}
+  {% endif %}
+
+  <!-- Addresses Section: SHIP TO and BILL TO -->
+  <div class="ps-addresses-row">
+    <!-- SHIP TO Column -->
+    <div class="ps-address-col">
+      <h3 class="ps-address-title">{{ label.shippingAddress.title | default: 'SHIP TO' | upcase }}</h3>
+      <div class="ps-address-text">
+        {% if shippingAddress.customerName %}
+          <p>{{ shippingAddress.customerName }}</p>
+        {% endif %}
+        {% if shippingAddress.company %}
+          <p>{{ shippingAddress.company }}</p>
+        {% endif %}
+        {% if shippingAddress.address %}
+          <p>{{ shippingAddress.address }}</p>
+        {% endif %}
+        {% if shippingAddress.city or shippingAddress.provinceCode or shippingAddress.zip %}
+          <p>
+            {{ shippingAddress.city }}
+            {% if shippingAddress.provinceCode %}{{ shippingAddress.provinceCode }} {% endif %}
+            {{ shippingAddress.zip }}
+          </p>
+        {% endif %}
+        {% if shippingAddress.country %}
+          <p>{{ shippingAddress.country }}</p>
+        {% endif %}
+        {% if templateSettings.shipping_config.isShowCustomerPhone and shippingAddress.phone %}
+          <p>{{ shippingAddress.phone }}</p>
+        {% endif %}
+        {% if templateSettings.shipping_config.isShowCustomerEmail and shippingAddress.email %}
+          <p>{{ shippingAddress.email }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- BILL TO Column -->
+    <div class="ps-address-col">
+      <h3 class="ps-address-title">{{ label.paymentInfo.title | default: 'BILL TO' | upcase }}</h3>
+      <div class="ps-address-text">
+        {% assign billName = paymentInfo.customerName | default: billingAddress.customerName | default: customer.name %}
+        {% if billName != empty and billName != blank %}
+          <p>{{ billName }}</p>
+        {% endif %}
+        {% assign billCompany = paymentInfo.company | default: billingAddress.company %}
+        {% if billCompany != empty and billCompany != blank %}
+          <p>{{ billCompany }}</p>
+        {% endif %}
+        {% assign billAddr = paymentInfo.address | default: billingAddress.address %}
+        {% if billAddr != empty and billAddr != blank %}
+          <p>{{ billAddr }}</p>
+        {% endif %}
+        {% assign billCity = paymentInfo.city | default: billingAddress.city %}
+        {% assign billProv = paymentInfo.provinceCode | default: billingAddress.provinceCode %}
+        {% assign billZip = paymentInfo.zip | default: billingAddress.zip %}
+        {% if billCity != empty or billProv != empty or billZip != empty %}
+          <p>
+            {{ billCity }}
+            {% if billProv != empty %}{{ billProv }} {% endif %}
+            {{ billZip }}
+          </p>
+        {% endif %}
+        {% assign billCountry = paymentInfo.country | default: billingAddress.country %}
+        {% if billCountry != empty and billCountry != blank %}
+          <p>{{ billCountry }}</p>
+        {% endif %}
+        {% assign billPhone = paymentInfo.phone | default: billingAddress.phone | default: customer.phone %}
+        {% if billPhone != empty and billPhone != blank %}
+          <p>{{ billPhone }}</p>
+        {% endif %}
+        {% if templateSettings.payment_config.isShowPaymentMethod and paymentInfo.paymentMethod %}
+          <p>{{ paymentInfo.paymentMethod }}</p>
+        {% endif %}
+        {% if templateSettings.payment_config.isShowCard and paymentInfo.cardType %}
+          <p>{{ paymentInfo.cardType }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider Line Above Items Table -->
+  <div class="ps-divider"></div>
+
+  <!-- Items Table -->
+  <table class="ps-table">
+    <thead>
+      <tr>
+        <th class="ps-col-items text-start">
+          {{ label.itemsLabel | default: 'ITEMS' | upcase }}
+        </th>
+        {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+          <th class="ps-col-location text-start">{{ label.lineItems.fulfillmentLocationLabel | default: 'Location' | upcase }}</th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductQuantity %}
+          <th class="ps-col-qty text-center">
+            {{ label.lineItems.qtyLabel | default: 'QTY' | upcase }}
+          </th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductUnitPrice %}
+          <th class="ps-col-unit-price text-end">{{ label.lineItems.unitPriceLabel | default: 'UNIT PRICE' | upcase }}</th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+          <th class="ps-col-compare-at text-end">{{ label.lineItems.compareAtPriceLabel | default: 'COMPARE AT' | upcase }}</th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductPrice %}
+          <th class="ps-col-price text-end">
+            {{ label.lineItems.priceLabel | default: 'PRICE' | upcase }}
+          </th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductTax %}
+          <th class="ps-col-tax text-end">{{ label.lineItems.taxLabel | default: 'TAX' | upcase }}</th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+          <th class="ps-col-price-excl text-end">{{ label.lineItems.priceExcludeTaxLabel | default: 'EXCL. TAX' | upcase }}</th>
+        {% endif %}
+        {% if templateSettings.product_config.isShowProductTotal %}
+          <th class="ps-col-total text-end">{{ label.lineItems.totalLabel | default: 'TOTAL' | upcase }}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+        <tr class="ps-item-row">
+          <td class="ps-col-items text-start">
+            <div class="ps-item-cell">
+              {% if templateSettings.product_config.isShowProductImage %}
+                {% if item.image %}
+                  <img src="{{ item.image }}" alt="{{ item.name }}" class="ps-product-thumb" />
+                {% else %}
+                  <div class="ps-product-thumb-placeholder">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4 4H16V16H4V4Z" stroke="#ccc" stroke-width="1.5"/>
+                    </svg>
+                  </div>
+                {% endif %}
+              {% endif %}
+
+              <div class="ps-product-details">
+                <p class="ps-product-name">{{ item.name }}</p>
+
+                <!-- Artist / Vendor and SKU on one line without 'Vendor:' label -->
+                {% assign showVendor = templateSettings.product_config.isShowProductVendor %}
+                {% assign showSku = templateSettings.product_config.isShowSku %}
+                {% if showVendor and item.vendor != blank and showSku and item.sku != blank %}
+                  <p class="ps-product-artist-sku">{{ item.vendor }} &nbsp;&bull;&nbsp; {{ item.sku }}</p>
+                {% elsif showVendor and item.vendor != blank %}
+                  <p class="ps-product-artist-sku">{{ item.vendor }}</p>
+                {% elsif showSku and item.sku != blank %}
+                  <p class="ps-product-artist-sku">{{ item.sku }}</p>
+                {% endif %}
+
+                {% if templateSettings.product_config.isShowProductVariantName and item.variantName != blank and item.variantName != 'Default Title' %}
+                  <p class="ps-product-meta-item">{{ item.variantName }}</p>
+                {% endif %}
+
+                {% if templateSettings.product_config.isShowDescription and item.description != blank %}
+                  <p class="ps-product-meta-item">{{ item.description }}</p>
+                {% endif %}
+
+                {% if templateSettings.product_config.isShowProductWeight and item.weight != blank %}
+                  <p class="ps-product-meta-item">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
+                {% endif %}
+
+                {% if templateSettings.product_config.isShowProductCountryRegion and item.countryRegion != blank %}
+                  <p class="ps-product-meta-item">{{ label.lineItems.countryRegionLabel }}: {{ item.countryRegion }}</p>
+                {% endif %}
+
+                {% if templateSettings.product_config.isShowCommercialInvoiceHsCode and item.hsCode != blank %}
+                  <p class="ps-product-meta-item">{{ label.lineItems.hsCodeLabel }}: {{ item.hsCode }}</p>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+
+          {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+            <td class="ps-col-location text-start">
+              {% for location in item.fulfillmentLocation %}
+                <p class="ps-product-meta-item">{{ location }}</p>
+              {% endfor %}
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductQuantity %}
+            <td class="ps-col-qty text-center">
+              <p class="ps-qty-val">{{ item.qty }}</p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductUnitPrice %}
+            <td class="ps-col-unit-price text-end">
+              <p class="ps-price-val">{{ item.unitPrice }}</p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+            <td class="ps-col-compare-at text-end">
+              <p class="ps-price-val{% if templateSettings.product_config.isShowProductCompareAtPriceStrikethrough %} strikethrough{% endif %}">
+                {{ item.compareAtPrice }}
+              </p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductPrice %}
+            <td class="ps-col-price text-end">
+              <p class="ps-price-val">{{ item.price }}</p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductTax %}
+            <td class="ps-col-tax text-end">
+              <p class="ps-product-meta-item">{{ item.taxDescription }}</p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+            <td class="ps-col-price-excl text-end">
+              <p class="ps-price-val">{{ item.priceExcludeTax }}</p>
+            </td>
+          {% endif %}
+
+          {% if templateSettings.product_config.isShowProductTotal %}
+            <td class="ps-col-total text-end">
+              <p class="ps-price-val">{{ item.rowTotal }}</p>
+            </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- PAID indicator / Status if PAID -->
+  {% assign current_status = displayFinancialStatus | default: order.financialStatus %}
+  {% if current_status == 'PAID' or current_status == 'paid' or financialStatus == 'paid' %}
+    <p class="ps-paid-status">PAID</p>
+  {% endif %}
+
+  <!-- Totals Section -->
+  {% assign showSubtotal = templateSettings.grand_total_config.isShowSubtotal %}
+  {% assign showShipping = templateSettings.grand_total_config.isShowShipping %}
+  {% assign showTax = templateSettings.grand_total_config.isShowTaxVatGst %}
+  {% assign showDiscountConfig = templateSettings.grand_total_config.isShowDiscount %}
+
+  <div class="ps-totals-wrapper">
+    <table class="ps-totals-table">
+      <tbody>
+        {% if showSubtotal and total.subtotal.value %}
+          <tr>
+            <td class="total-label">{{ label.subtotalText | default: 'Subtotal' }}:</td>
+            <td class="total-val">{{ total.subtotal.value }}</td>
+          </tr>
+        {% endif %}
+
+        <!-- Discount Row: ONLY shown if there is a real discount (> 0) -->
+        {% if showDiscountConfig and hasDiscount %}
+          <tr>
+            <td class="total-label">{{ label.discountText | default: 'Discount' }}:</td>
+            <td class="total-val">{{ total.discount.value }}</td>
+          </tr>
+          {% if templateSettings.grand_total_config.isShowDiscountTag and total.discount.details %}
+            {% for itemDetail in total.discount.details %}
+              <tr>
+                <td class="total-label" style="padding-left: 10px; font-size: 11px; color: #555;">{{ itemDetail.label }}:</td>
+                <td class="total-val" style="font-size: 11px; color: #555;">{{ itemDetail.value }}</td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        {% endif %}
+
+        {% if showShipping and total.shipping.value %}
+          <tr>
+            <td class="total-label">{{ label.shippingText | default: 'Shipping' }}:</td>
+            <td class="total-val">
+              {% if total.shipping.isFreeShipping %}
+                Free
+              {% else %}
+                {{ total.shipping.value }}
+              {% endif %}
+            </td>
+          </tr>
+        {% endif %}
+
+        {% if showTax and hasTaxAmount and total.tax.value %}
+          <tr>
+            <td class="total-label">{{ label.taxText | default: 'Tax' }}:</td>
+            <td class="total-val">{{ total.tax.value }}</td>
+          </tr>
+        {% endif %}
+
+        {% if total.grandTotal.value %}
+          <tr class="grand-total-row">
+            <td class="total-label">{{ label.grandTotalText | default: 'Total' }}:</td>
+            <td class="total-val">{{ total.grandTotal.value }}</td>
+          </tr>
+        {% endif %}
+
+        {% if templateSettings.grand_total_config.isShowOrderPaidByCustomer and total.paid.value %}
+          <tr>
+            <td class="total-label">{{ label.paidByCustomerText | default: 'Paid' }}:</td>
+            <td class="total-val">{{ total.paid.value }}</td>
+          </tr>
+        {% endif %}
+
+        {% if templateSettings.grand_total_config.isShowBalance and total.balance.value %}
+          <tr>
+            <td class="total-label">{{ label.balanceText | default: 'Balance' }}:</td>
+            <td class="total-val">{{ total.balance.value }}</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Divider Line Below Table & Totals -->
+  <div class="ps-divider"></div>
+
+  <!-- Centered Footer Section -->
+  <div class="ps-footer-centered">
+    <p class="ps-footer-thankyou">
+      {% if templateSettings.other_config.isShowFooterNotes and templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+        {{ templateSettings.other_config.footerNotesDetail }}
+      {% else %}
+        {{ label.thankYouText | default: 'Thank you for shopping with us!' }}
+      {% endif %}
+    </p>
+
+    <!-- Footer Logo / Image -->
+    {% if templateSettings.other_config.barcodeType == 'custom_image' and templateSettings.other_config.customImageUrl != empty %}
+      <div class="ps-footer-logo">
+        {% if templateSettings.other_config.customImageUrl contains 'blob:' or templateSettings.other_config.customImageUrl contains 'https://' or templateSettings.other_config.customImageUrl contains 'http://' %}
+          <img src="{{ templateSettings.other_config.customImageUrl }}" alt="logo" class="ps-footer-logo-img" />
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateSettings.other_config.customImageUrl }}" alt="logo" class="ps-footer-logo-img" />
+        {% endif %}
+      </div>
+    {% elsif templateLogo != empty and templateSettings.heading_config.showLogo %}
+      <div class="ps-footer-logo">
+        {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+          <img src="{{ templateLogo }}" alt="logo" class="ps-footer-logo-img" />
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="ps-footer-logo-img" />
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="ps-footer-info">
+      {% if storeAddress != empty %}
+        <p>{{ storeAddress }}</p>
+      {% endif %}
+      {% if storeEmail != empty %}
+        <p>{{ storeEmail }}</p>
+      {% endif %}
+      {% if storeDomain != empty %}
+        <p>{{ storeDomain }}</p>
+      {% endif %}
+      {% if storePhone != empty %}
+        <p>{{ storePhone }}</p>
+      {% endif %}
+    </div>
+
+    {% if templateSettings.other_config.isShowOrderNotes and order.notes != blank %}
+      <div style="margin-top: 14px; font-size: 11px; color: #444;">
+        <strong>{{ label.notesText | default: 'Notes' }}:</strong> {{ order.notes }}
+      </div>
+    {% endif %}
+
+    {% if templateSettings.other_config.isShowCustomFooterText and templateSettings.other_config.contentFooterText != empty %}
+      <div class="content-footer-container" style="margin-top: 12px; font-size: 11px;">
+        {{ templateSettings.other_config.contentFooterText | raw }}
+      </div>
+    {% endif %}
+
+    {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+      <p class="trademark">{{ label.createByMagestore | default: 'Created by MageStore' }}</p>
+    {% endif %}
+  </div>
+</div>

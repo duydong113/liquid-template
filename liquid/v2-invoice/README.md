@@ -307,3 +307,188 @@ query MyQuery($id: ID!) {
 
 ### Ngày sửa
 📅 2026-08-17
+
+---
+
+## 📄 edx.liquid — Hiển thị Invoice Date từ Fulfillment Confirmed Date (không dùng Metafield)
+
+### Mô tả thay đổi
+Tự động lấy ngày hoàn thành/vận chuyển đơn hàng (`fulfillment confirmed date` / `fulfillment.createdAt` / `order.fulfilledAt`) và hiển thị dưới dạng **`Invoice Date`** ngay bên dưới dòng `Order Date`.
+
+### Vị trí chỉnh sửa
+Tại phần **Order Overview** (`<div class="col-{{ 12 | divided_by: numberColumn }} ... column-container">`), ngay dưới thẻ hiển thị `Order Date`.
+
+### Code đã thêm
+
+```liquid
+{% assign raw_fulfillment_date = nil %}
+{% if custom.fulfillments.nodes and custom.fulfillments.nodes.size > 0 %}
+  {% for f in custom.fulfillments.nodes %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% elsif custom.fulfillments and custom.fulfillments.size > 0 %}
+  {% for f in custom.fulfillments %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if raw_fulfillment_date == blank and fulfillments.nodes and fulfillments.nodes.size > 0 %}
+  {% for f in fulfillments.nodes %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% elsif raw_fulfillment_date == blank and fulfillments and fulfillments.size > 0 %}
+  {% for f in fulfillments %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if raw_fulfillment_date == blank and order.fulfillments.nodes and order.fulfillments.nodes.size > 0 %}
+  {% for f in order.fulfillments.nodes %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% elsif raw_fulfillment_date == blank and order.fulfillments and order.fulfillments.size > 0 %}
+  {% for f in order.fulfillments %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if raw_fulfillment_date == blank and order.successfulFulfillments %}
+  {% assign sf_list = order.successfulFulfillments.nodes | default: order.successfulFulfillments %}
+  {% for f in sf_list %}
+    {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+    {% if f_date != blank %}
+      {% assign raw_fulfillment_date = f_date %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if raw_fulfillment_date == blank %}
+  {% assign raw_fulfillment_date = order.fulfillmentDate | default: order.fulfillment_date | default: order.fulfilledAt | default: order.fulfilled_at %}
+{% endif %}
+
+{% if templateSettings.order_config.isShowOrderDate %}
+  <p class="order-date-format">
+    {{ label.orderDateText }}: {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+  </p>
+{% endif %}
+{% if raw_fulfillment_date != blank or templateSettings.order_config.isShowFulfillBy %}
+  <p class="invoice-date-format">
+    Invoice Date: {{ raw_fulfillment_date | default: order.fulfillBy | default: order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+  </p>
+{% endif %}
+```
+
+### Ngày sửa
+📅 2026-09-04
+
+---
+
+## 📄 industryuniforms.liquid — Custom Tax Invoice (Industry Uniforms)
+
+### Mô tả thiết kế
+Tạo mẫu hóa đơn tùy chỉnh theo đúng thiết kế của khách hàng Industry Uniforms:
+- **Header**: Logo thương hiệu "Industry Uniforms" góc trái kèm tiêu đề "Tax Invoice" màu xanh thép `#356585` góc phải.
+- **Thanh thông tin doanh nghiệp (Business Meta Bar)**: Giới hạn bởi 2 đường kẻ ngang viền 2px (`#356585`), chia 3 cột:
+  - Cột 1: ABN (`83 630 883 288`), slogan (`THE UNIFORM, PRINT & EMBROIDERY SPECIALISTS`), email liên hệ.
+  - Cột 2: PO Box (`PO BOX 159,Earlwood NSW 2206`), số điện thoại (`Tel: 1300 955 779`).
+  - Cột 3: Ngày (`Date: 21/9/26`), số hóa đơn (`Invoice #: 3280`), mã khách hàng (`Customer ID: Tactical Concrete`).
+- **Địa chỉ (To & Ship to)**: Cột bên trái hiển thị tên/công ty khách hàng kèm số điện thoại liên hệ (`Contact - 0466 242 533`), cột bên phải hiển thị địa chỉ giao hàng (`Ship to: 75 Chittering St Muchea WA 6501`).
+- **Bảng chi tiết mặt hàng (Line Items Table)**:
+  - Gồm 6 cột: `Item #`, `Description`, `Sizes`, `Qty`, `Unit Price`, `Line Total`.
+  - Header nền màu xanh đậm `#356585`, chữ trắng in đậm, khoảng cách giữa các cột được tách rời bởi đường viền trắng (`border-spacing: 2px 2px`).
+  - Dòng xen kẽ (Zebra striping): Dòng chẵn có nền màu xanh nhạt `#dce6ee`, dòng lẻ nền trắng.
+  - Hỗ trợ hiển thị kích thước tự động từ properties/variant option (`Sizes`), màu sắc và SKU.
+- **Tổng tiền (Totals Section)**:
+  - Căn lề phải bên dưới bảng: `Subtotal`, `GST`, và `Amount (Incl GST)`.
+  - Ô giá trị tổng `Amount (Incl GST)` được đóng khung khối màu xanh nhạt `#dce6ee` với chữ in đậm nổi bật.
+- **Thông tin thanh toán ngân hàng (Bank Details)**: Căn giữa ở nửa dưới trang:
+  - `INDUSTRY UNIFORMS Pty Ltd`
+  - `BSB: 062-159   A/C 1031 7371`
+- **Footer**:
+  - Bên trái: `SYDNEY | MELBOURNE | BRISBANE | PERTH | ADELAIDE`
+  - Bên phải: `www.industryuniforms.com.au`
+
+### File tạo mới
+- [industryuniforms.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/industryuniforms.liquid)
+- [industryuniforms.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/newday/industryuniforms.liquid)
+
+### Ngày tạo
+📅 2026-09-24
+
+---
+
+## 📄 alhua.liquid — Hiển thị VAT Number dưới Company Name trong Payment Information
+
+### Mô tả thay đổi
+Sử dụng tính năng **Custom Query** kết hợp fallback Metafields / TaxSettings để hiển thị **VAT Number** ngay bên dưới tên công ty (`company-label`) trong phần **Informacje o płatności** (Payment Information), theo yêu cầu của khách hàng (order WA2701).
+
+### 1. Cấu hình tại tab `Custom query`
+Dán câu truy vấn GraphQL sau vào tab **Custom query** trong app:
+
+```graphql
+query MyQuery($id: ID!) {
+  order(id: $id) {
+    id
+    customer {
+      taxSettings {
+        taxId
+      }
+      metafields(first: 50) {
+        nodes {
+          namespace
+          key
+          value
+        }
+      }
+    }
+  }
+}
+```
+
+### 2. Sử dụng trong Liquid ([alhua.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/alhua.liquid))
+Đặt trong khối `isShowPayment` và `isShowPaymentAddress`, ngay dưới `<p class="company-label">{{ paymentInfo.company }}</p>`:
+
+```liquid
+<p class="company-label">{{ paymentInfo.company }}</p>
+{% if customerVatNumber != blank %}
+  {% assign vat_clean = customerVatNumber | strip %}
+  {% assign vat_lower = vat_clean | downcase %}
+  <p class="vat-number-label">
+    {%- if vat_lower contains 'vat number' or vat_lower contains 'vat_number' -%}
+      {{ vat_clean }}
+    {%- elsif vat_lower contains 'vat:' or vat_lower contains 'nip:' -%}
+      VAT Number: {{ vat_clean | remove_first: 'VAT:' | remove_first: 'vat:' | remove_first: 'NIP:' | remove_first: 'nip:' | strip }}
+    {%- else -%}
+      VAT Number: {{ vat_clean }}
+    {%- endif -%}
+  </p>
+{% endif %}
+<p class="address-label">{{ paymentInfo.address }}</p>
+```
+
+### Ngày sửa
+📅 2026-10-12
+
+
+

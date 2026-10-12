@@ -2017,7 +2017,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.subtotal.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.subtotal.value }}{{ currencySuffix }}
+                    {{ total.subtotal.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2033,7 +2034,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.discount.value }}{{ currencySuffix }}
+                    {{ total.discount.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2050,7 +2052,8 @@
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                   <div class="text-right-value-container">
                     <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ itemDetail.value }}{{ currencySuffix }}
+                      {{ itemDetail.value -}}
+                      {{- currencySuffix }}
                     </p>
                   </div>
                 </td>
@@ -2071,11 +2074,17 @@
                 <div class="text-right-value-container">
                   {% if total.shipping.details.size > 0 %}
                     <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      <span class="strikethrough">{{ total.shipping.originalValue }}{{ currencySuffix }}</span>
+                      <span class="strikethrough">
+                        {{- total.shipping.originalValue -}}
+                        {{- currencySuffix -}}
+                      </span>
                       {% if total.shipping.isFreeShipping %}
                         <span>Free</span>
                       {% else %}
-                        <span>{{ total.shipping.value }}{{ currencySuffix }}</span>
+                        <span>
+                          {{- total.shipping.value -}}
+                          {{- currencySuffix -}}
+                        </span>
                       {% endif %}
                     </p>
                   {% elsif total.shipping.isFreeShipping %}
@@ -2084,7 +2093,8 @@
                     </p>
                   {% else %}
                     <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ total.shipping.value }}{{ currencySuffix }}
+                      {{ total.shipping.value -}}
+                      {{- currencySuffix }}
                     </p>
                   {% endif %}
                 </div>
@@ -2099,7 +2109,10 @@
                   >
                     <p class="text-start total-label item-detail {{ item.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
                       {{ itemDetail.label }}
-                      <span class="label-additional">({{ itemDetail.value }}{{ currencySuffix }})</span>
+                      <span class="label-additional"
+                        >({{ itemDetail.value -}}
+                        {{- currencySuffix }})</span
+                      >
                     </p>
                   </td>
                 </tr>
@@ -2116,7 +2129,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.totalExcludeTax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.totalExcludeTax.value }}{{ currencySuffix }}
+                    {{ total.totalExcludeTax.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2133,7 +2147,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.duties.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.duties.value }}{{ currencySuffix }}
+                    {{ total.duties.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2151,7 +2166,8 @@
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                   <div class="text-right-value-container">
                     <p class="text-end total-value {{ total.tax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ total.tax.value }}{{ currencySuffix }}
+                      {{ total.tax.value -}}
+                      {{- currencySuffix }}
                     </p>
                   </div>
                 </td>
@@ -2172,7 +2188,8 @@
                     <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                       <div class="text-right-value-container">
                         <p class="text-end total-value {{ item.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                          {{ itemDetail.value }}{{ currencySuffix }}
+                          {{ itemDetail.value -}}
+                          {{- currencySuffix }}
                         </p>
                       </div>
                     </td>
@@ -2203,7 +2220,8 @@
             <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
               <div class="text-right-value-container">
                 <p class="text-end total-value {{ total.grandTotal.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
-                  {{ total.grandTotal.value }}{{ currencySuffix }}
+                  {{ total.grandTotal.value -}}
+                  {{- currencySuffix }}
                 </p>
               </div>
             </td>
@@ -2223,7 +2241,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.paid.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.paid.value }}{{ currencySuffix }}
+                    {{ total.paid.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2244,7 +2263,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.refund.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.refund.value }}{{ currencySuffix }}
+                    {{ total.refund.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2265,7 +2285,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.netPayment.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
-                    {{ total.netPayment.value }}{{ currencySuffix }}
+                    {{ total.netPayment.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>
@@ -2290,7 +2311,8 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.balance.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
-                    {{ total.balance.value }}{{ currencySuffix }}
+                    {{ total.balance.value -}}
+                    {{- currencySuffix }}
                   </p>
                 </div>
               </td>

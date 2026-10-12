@@ -107,7 +107,12 @@
   {{ paymentInfo.paymentMethod }} {{ order.gateway }} {{ order.paymentGatewayNames }} {{ order.payment_gateway_names }} {{ gateway }}
 {% endcapture %}
 {% assign is_pre_approved_order = false %}
-{% if gateway_check contains 'Pay With Purchase Order' or gateway_check contains 'Pre Approved Accounts' or gateway_check contains 'Purchase Order' or gateway_check contains 'Pre-Approved' or gateway_check contains 'Pre Approved' %}
+{% if gateway_check contains 'Pay With Purchase Order'
+  or gateway_check contains 'Pre Approved Accounts'
+  or gateway_check contains 'Purchase Order'
+  or gateway_check contains 'Pre-Approved'
+  or gateway_check contains 'Pre Approved'
+%}
   {% assign is_pre_approved_order = true %}
 {% endif %}
 
@@ -1276,7 +1281,11 @@
           {% if is_pre_approved_order %}
             <p class="payment-label">Purchase Order / Pre-Approved Accounts</p>
           {% else %}
-            {% assign clean_payment_method = paymentInfo.paymentMethod | remove_first: '//' | replace: '//', ' / ' | strip %}
+            {% assign clean_payment_method = paymentInfo.paymentMethod
+              | remove_first: '//'
+              | replace: '//', ' / '
+              | strip
+            %}
             <p class="payment-label">{{ clean_payment_method }}</p>
           {% endif %}
         {% endif %}
@@ -2254,6 +2263,24 @@
     </div>
   </div>
 
+  <div class="row custom-payment-details-footer" style="margin-top: 24px; font-size: 13px; line-height: 1.5; color: #222;">
+    <div class="col-6">
+      <p style="margin: 0; font-size: 14px;">Mega Office Supplies</p>
+      <p style="margin: 0;">5/12 Greenway Drive,</p>
+      <p style="margin: 0;">Tweed Heads South</p>
+      <p style="margin: 0;">NSW 2486, Australia</p>
+      <p style="margin: 0;">ABN: 18 634 002 609</p>
+    </div>
+    <div class="col-6">
+      <p style="margin: 0; font-size: 14px; font-weight: 700;">Payment Details:</p>
+      <p style="margin: 0;">Bank: NAB</p>
+      <p style="margin: 0;">Account Name: MEGA THING PTY LTD</p>
+      <p style="margin: 0;">BSB No: 084-402</p>
+      <p style="margin: 0;">Account No: 210 395 573</p>
+      <p style="margin: 0;">Reference: Invoice #</p>
+    </div>
+  </div>
+
   {% if templateSettings.other_config.isShowSignature %}
     {% if templateSettings.other_config.signatureUrl != empty %}
       <div class="signature-image">
@@ -2285,7 +2312,7 @@
 </div>
 {% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
   {% if is_pre_approved_order %}
-    {% assign current_status_label = 'Not Paid but pre-approved' %}
+    {% assign current_status_label = 'Not Paid but Pre-Approved' %}
   {% else %}
     {% case displayFinancialStatus %}
       {% when 'PAID' %}

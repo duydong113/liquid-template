@@ -1,0 +1,467 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&display=block');
+</style>
+{% # theme-check-disable UndefinedObject, VariableName %}
+{% assign lineItems = packingSlip.lineItems %}
+{% assign orderNumber = order.name %}
+
+{% assign billingCustomerName = paymentInfo.customerName | default: shippingAddress.customerName %}
+{% assign billingCompany = paymentInfo.company | default: shippingAddress.company %}
+{% assign phoneBilling = paymentInfo.phone | default: shippingAddress.phone %}
+{% assign sansui_bill_address_raw = paymentInfo.address | default: shippingAddress.address %}
+{% assign countryBilling = paymentInfo.country | default: shippingAddress.country | default: 'Japan' %}
+{% assign sansui_bill_country_source = countryBilling | downcase | strip %}
+{% assign sansui_bill_raw_parts = sansui_bill_address_raw | split: ',' %}
+{% if sansui_bill_country_source == 'japan'
+  or sansui_bill_country_source == 'jp'
+  or sansui_bill_country_source == '日本'
+%}
+  {% assign address1Billing = sansui_bill_raw_parts[2] | strip %}
+  {% assign address2Billing = paymentInfo.address2 | default: sansui_bill_raw_parts[3] | strip %}
+  {% assign sansui_bill_region_parts = sansui_bill_raw_parts[1] | strip | split: ' ' %}
+  {% assign sansui_bill_prefecture = sansui_bill_region_parts[0] | strip %}
+  {% assign sansui_bill_city = sansui_bill_region_parts[1] | strip %}
+  {% assign sansui_bill_postal = sansui_bill_raw_parts[0] | replace: 'Japan', '' | replace: '〒', '' | strip %}
+  {% capture combinedBillingAddress %}{{ sansui_bill_city }},{{ sansui_bill_prefecture }},{{ sansui_bill_postal }}{% endcapture %}
+{% else %}
+  {% assign address1Billing = paymentInfo.address1 | default: sansui_bill_address_raw %}
+  {% assign address2Billing = paymentInfo.address2 %}
+  {% assign combinedBillingAddress = '' %}
+{% endif %}
+
+{% assign shippingCustomerName = shippingAddress.customerName %}
+{% assign shippingCompany = shippingAddress.company %}
+{% assign shippingPhone = shippingAddress.phone %}
+{% assign shippingCountry = shippingAddress.country | default: 'Japan' %}
+{% assign sansui_ship_country_source = shippingCountry | downcase | strip %}
+{% assign sansui_ship_raw_parts = shippingAddress.address | split: ',' %}
+{% if sansui_ship_country_source == 'japan'
+  or sansui_ship_country_source == 'jp'
+  or sansui_ship_country_source == '日本'
+%}
+  {% assign shippingAddress1 = shippingAddress.address1 | default: sansui_ship_raw_parts[2] | strip %}
+  {% assign shippingAddress2 = shippingAddress.address2 | default: sansui_ship_raw_parts[3] | strip %}
+  {% assign sansui_ship_region_parts = sansui_ship_raw_parts[1] | strip | split: ' ' %}
+  {% assign sansui_ship_prefecture = sansui_ship_region_parts[0] | strip %}
+  {% assign sansui_ship_city = sansui_ship_region_parts[1] | strip %}
+  {% assign sansui_ship_postal = sansui_ship_raw_parts[0] | replace: 'Japan', '' | replace: '〒', '' | strip %}
+  {% capture combinedShippingAddress %}{{ sansui_ship_city }},{{ sansui_ship_prefecture }},{{ sansui_ship_postal }}{% endcapture %}
+{% else %}
+  {% assign shippingAddress1 = shippingAddress.address1 | default: shippingAddress.address %}
+  {% assign shippingAddress2 = shippingAddress.address2 %}
+  {% assign combinedShippingAddress = '' %}
+{% endif %}
+
+{% assign sansui_prefecture_keys = 'hokkaido|aomori|iwate|miyagi|akita|yamagata|fukushima|ibaraki|tochigi|gunma|saitama|chiba|tokyo|kanagawa|niigata|toyama|ishikawa|fukui|yamanashi|nagano|gifu|shizuoka|aichi|mie|shiga|kyoto|osaka|hyogo|nara|wakayama|tottori|shimane|okayama|hiroshima|yamaguchi|tokushima|kagawa|ehime|kochi|fukuoka|saga|nagasaki|kumamoto|oita|miyazaki|kagoshima|okinawa'
+  | split: '|'
+%}
+{% assign sansui_prefecture_names = '北海道|青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|東京都|神奈川県|新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|京都府|大阪府|兵庫県|奈良県|和歌山県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|鹿児島県|沖縄県'
+  | split: '|'
+%}
+
+{% assign sansui_billing_country_key = countryBilling | downcase | strip %}
+{% assign sansui_shipping_country_key = shippingCountry | downcase | strip %}
+{% assign sansui_billing_is_japan = false %}
+{% assign sansui_shipping_is_japan = false %}
+{% if sansui_billing_country_key == 'japan'
+  or sansui_billing_country_key == 'jp'
+  or sansui_billing_country_key == '日本'
+%}
+  {% assign sansui_billing_is_japan = true %}
+{% endif %}
+{% if sansui_shipping_country_key == 'japan'
+  or sansui_shipping_country_key == 'jp'
+  or sansui_shipping_country_key == '日本'
+%}
+  {% assign sansui_shipping_is_japan = true %}
+{% endif %}
+
+{% assign sansui_custom_addressee = custom.metafield.value
+  | default: custom.document_addressee.value
+  | default: custom.document_addressee
+  | strip
+%}
+{% if sansui_custom_addressee != blank %}
+  {% assign sansui_is_custom_addressee = true %}
+  {% assign sansui_billing_name = sansui_custom_addressee | escape %}
+{% else %}
+  {% assign sansui_is_custom_addressee = false %}
+  {% assign sansui_billing_name_source = billingCustomerName | default: shippingCustomerName %}
+  {% assign sansui_billing_name_raw = sansui_billing_name_source
+    | replace: '&amp;nbsp;', ' '
+    | replace: '&nbsp;', ' '
+    | replace: ' ', ' '
+    | replace: '　', ' '
+    | strip
+  %}
+  {% assign sansui_billing_name_parts = sansui_billing_name_raw | split: ' ' %}
+  {% assign sansui_billing_name_count = sansui_billing_name_parts | size %}
+  {% capture sansui_billing_name -%}
+    {%- if sansui_billing_is_japan and sansui_billing_name_count == 2 -%}
+      {{- sansui_billing_name_parts[1] | strip | escape }} {{ sansui_billing_name_parts[0] | strip | escape -}}
+    {%- else -%}
+      {{- sansui_billing_name_raw | escape -}}
+    {%- endif -%}
+  {%- endcapture %}
+{% endif %}
+
+{% assign sansui_shipping_name_source = shippingCustomerName %}
+{% assign sansui_shipping_name_raw = sansui_shipping_name_source
+  | replace: '&amp;nbsp;', ' '
+  | replace: '&nbsp;', ' '
+  | replace: ' ', ' '
+  | replace: '　', ' '
+  | strip
+%}
+{% assign sansui_shipping_name_parts = sansui_shipping_name_raw | split: ' ' %}
+{% assign sansui_shipping_name_count = sansui_shipping_name_parts | size %}
+{% capture sansui_shipping_name -%}
+  {%- if sansui_shipping_is_japan and sansui_shipping_name_count == 2 -%}
+    {{- sansui_shipping_name_parts[1] | strip | escape }} {{ sansui_shipping_name_parts[0] | strip | escape -}}
+  {%- else -%}
+    {{- sansui_shipping_name_raw | escape -}}
+  {%- endif -%}
+{%- endcapture %}
+
+{% assign sansui_billing_location_parts = combinedBillingAddress | split: ',' %}
+{% assign sansui_billing_city = sansui_billing_location_parts[0] | strip %}
+{% assign sansui_billing_prefecture_raw = sansui_billing_location_parts[1] | strip %}
+{% assign sansui_billing_postal = sansui_billing_location_parts[2] | strip %}
+{% assign sansui_billing_prefecture_key = sansui_billing_prefecture_raw
+  | downcase
+  | replace: 'ō', 'o'
+  | replace: 'ô', 'o'
+  | strip
+%}
+{% assign sansui_billing_prefecture_found = false %}
+{% capture sansui_billing_prefecture -%}
+  {%- for prefecture_key in sansui_prefecture_keys -%}
+    {%- if prefecture_key == sansui_billing_prefecture_key -%}
+      {{- sansui_prefecture_names[forloop.index0] -}}
+      {%- assign sansui_billing_prefecture_found = true -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- unless sansui_billing_prefecture_found -%}{{- sansui_billing_prefecture_raw | escape -}}{%- endunless -%}
+{%- endcapture %}
+
+{% assign sansui_shipping_location_parts = combinedShippingAddress | split: ',' %}
+{% assign sansui_shipping_city = sansui_shipping_location_parts[0] | strip %}
+{% assign sansui_shipping_prefecture_raw = sansui_shipping_location_parts[1] | strip %}
+{% assign sansui_shipping_postal = sansui_shipping_location_parts[2] | strip %}
+{% assign sansui_shipping_prefecture_key = sansui_shipping_prefecture_raw
+  | downcase
+  | replace: 'ō', 'o'
+  | replace: 'ô', 'o'
+  | strip
+%}
+{% assign sansui_shipping_prefecture_found = false %}
+{% capture sansui_shipping_prefecture -%}
+  {%- for prefecture_key in sansui_prefecture_keys -%}
+    {%- if prefecture_key == sansui_shipping_prefecture_key -%}
+      {{- sansui_prefecture_names[forloop.index0] -}}
+      {%- assign sansui_shipping_prefecture_found = true -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- unless sansui_shipping_prefecture_found -%}{{- sansui_shipping_prefecture_raw | escape -}}{%- endunless -%}
+{%- endcapture %}
+
+{% capture sansui_billing_key -%}{{ billingCustomerName | strip }}|{{ billingCompany | strip }}|{{ address1Billing | strip }}|{{ address2Billing | strip }}|{{ combinedBillingAddress | strip }}|{{ countryBilling | strip }}|{{ phoneBilling | strip }}{%- endcapture %}
+{% capture sansui_shipping_key -%}{{ shippingCustomerName | strip }}|{{ shippingCompany | strip }}|{{ shippingAddress1 | strip }}|{{ shippingAddress2 | strip }}|{{ combinedShippingAddress | strip }}|{{ shippingCountry | strip }}|{{ shippingPhone | strip }}{%- endcapture %}
+{% capture sansui_shipping_content -%}{{ shippingCustomerName | strip }}{{ shippingCompany | strip }}{{ shippingAddress1 | strip }}{{ shippingAddress2 | strip }}{{ combinedShippingAddress | strip }}{{ shippingCountry | strip }}{{ shippingPhone | strip }}{%- endcapture %}
+{% assign sansui_show_shipping = false %}
+{% if sansui_shipping_content != blank and sansui_shipping_key != sansui_billing_key %}
+  {% assign sansui_show_shipping = true %}
+{% endif %}
+
+<div
+  id="{{ pageId }}"
+  class="content-container preview-container sansui-document"
+  style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0; padding: 0; overflow: hidden; color: #302a25; background: #ffffff; font-family: &quot;Shippori Mincho&quot;, &quot;Yu Mincho&quot;, &quot;Hiragino Mincho ProN&quot;, &quot;Hiragino Mincho Pro&quot;, &quot;Noto Serif JP&quot;, serif; font-size: 10.4px !important; line-height: 1.55;"
+>
+  <div
+    class="main-content sansui-sheet"
+    style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 12mm 14mm 10mm; overflow: hidden; background: #ffffff; font-size: 10.4px !important;"
+  >
+    <header
+      class="sansui-header"
+      style="box-sizing: border-box; position: relative; padding: 20px 0 18px; border-top: 1.5px solid #514940; border-bottom: 1px solid #cfc5ba; text-align: center;"
+    >
+      <h1
+        class="sansui-title"
+        style="box-sizing: border-box; margin: 0; font-size: 30px; font-weight: 500; letter-spacing: .42em; line-height: 1.2;"
+      >
+        納品書
+      </h1>
+      <p
+        class="sansui-subtitle"
+        style="box-sizing: border-box; margin: 7px 0 0; color: #8b6f57; font-size: 9px !important; letter-spacing: .34em;"
+      >
+        DELIVERY NOTE
+      </p>
+    </header>
+
+    <div
+      class="sansui-meta"
+      style="box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 34px; padding: 7px 0 6px; border-bottom: 1px solid #cfc5ba; font-size: 9.6px !important;"
+    >
+      <span style="box-sizing: border-box;">注文番号&nbsp; {{ orderNumber | default: fullOrderName | escape }}</span>
+      <span style="box-sizing: border-box;"
+        >注文日&nbsp; {{ order.orderDate | date: '%Y/%m/%d', reversedTimezoneOffsetMinutes -}}
+      </span>
+    </div>
+
+    <div
+      class="sansui-addresses"
+      style="box-sizing: border-box; display: flex; align-items: stretch; gap: 12px; margin-top: 14px;"
+    >
+      <section
+        class="sansui-customer"
+        style="box-sizing: border-box; flex: 1 1 0; min-height: 118px; padding: 14px 16px; border-top: 1.5px solid #756452; background: #faf8f5; break-inside: avoid; page-break-inside: avoid;"
+      >
+        <div
+          class="sansui-customer-label"
+          style="box-sizing: border-box; color: #7c6753; font-size: 9.6px !important; letter-spacing: .12em;"
+        >
+          {% if sansui_show_shipping %}ご依頼主{% else %}ご依頼主（お届け先）{% endif %}
+        </div>
+        {% if sansui_billing_name != blank %}
+          <div
+            class="sansui-customer-name"
+            style="box-sizing: border-box; margin: 1px 0 4px; font-size: 12.8px; font-weight: 700;"
+          >
+            {{ sansui_billing_name -}}
+            {%- unless sansui_is_custom_addressee
+              or sansui_billing_name contains '様'
+              or sansui_billing_name contains '御中'
+            %}
+              様
+            {%- endunless %}
+          </div>
+        {% endif %}
+        {% if billingCompany != blank %}
+          {% unless sansui_is_custom_addressee and sansui_billing_name contains billingCompany %}
+            <div style="box-sizing: border-box;">{{ billingCompany | escape }}</div>
+          {% endunless %}
+        {% endif %}
+        {% if sansui_billing_is_japan %}
+          {% if sansui_billing_postal != blank %}
+            <div style="box-sizing: border-box;">〒{{ sansui_billing_postal | escape }}</div>
+          {% endif %}
+          {% if sansui_billing_prefecture != blank or sansui_billing_city != blank %}
+            <div style="box-sizing: border-box;">
+              {{ sansui_billing_prefecture -}}
+              {{- sansui_billing_city | escape }}
+            </div>
+          {% endif %}
+          {% if address1Billing != blank %}
+            <div style="box-sizing: border-box;">{{ address1Billing | escape }}</div>
+          {% endif %}
+          {% if address2Billing != blank %}
+            <div style="box-sizing: border-box;">{{ address2Billing | escape }}</div>
+          {% endif %}
+        {% else %}
+          {% if address1Billing != blank %}
+            <div style="box-sizing: border-box;">{{ address1Billing | escape }}</div>
+          {% endif %}
+          {% if address2Billing != blank %}
+            <div style="box-sizing: border-box;">{{ address2Billing | escape }}</div>
+          {% endif %}
+          {% if combinedBillingAddress != blank %}
+            <div style="box-sizing: border-box;">{{ combinedBillingAddress | escape }}</div>
+          {% endif %}
+          {% if countryBilling != blank %}
+            <div style="box-sizing: border-box;">{{ countryBilling | escape }}</div>
+          {% endif %}
+        {% endif %}
+        {% if phoneBilling != blank %}
+          <div style="box-sizing: border-box;">{{ phoneBilling | escape }}</div>
+        {% endif %}
+      </section>
+
+      {% if sansui_show_shipping %}
+        <section
+          class="sansui-customer"
+          style="box-sizing: border-box; flex: 1 1 0; min-height: 118px; padding: 14px 16px; border-top: 1.5px solid #756452; background: #faf8f5; break-inside: avoid; page-break-inside: avoid;"
+        >
+          <div
+            class="sansui-customer-label"
+            style="box-sizing: border-box; color: #7c6753; font-size: 9.6px !important; letter-spacing: .12em;"
+          >
+            お届け先
+          </div>
+          {% if sansui_shipping_name != blank %}
+            <div
+              class="sansui-customer-name"
+              style="box-sizing: border-box; margin: 1px 0 4px; font-size: 12.8px; font-weight: 700;"
+            >
+              {{ sansui_shipping_name -}}
+              {%- unless sansui_shipping_name contains '様' %} 様{% endunless %}
+            </div>
+          {% endif %}
+          {% if shippingCompany != blank %}
+            <div style="box-sizing: border-box;">{{ shippingCompany | escape }}</div>
+          {% endif %}
+          {% if sansui_shipping_is_japan %}
+            {% if sansui_shipping_postal != blank %}
+              <div style="box-sizing: border-box;">〒{{ sansui_shipping_postal | escape }}</div>
+            {% endif %}
+            {% if sansui_shipping_prefecture != blank or sansui_shipping_city != blank %}
+              <div style="box-sizing: border-box;">
+                {{ sansui_shipping_prefecture -}}
+                {{- sansui_shipping_city | escape }}
+              </div>
+            {% endif %}
+            {% if shippingAddress1 != blank %}
+              <div style="box-sizing: border-box;">{{ shippingAddress1 | escape }}</div>
+            {% endif %}
+            {% if shippingAddress2 != blank %}
+              <div style="box-sizing: border-box;">{{ shippingAddress2 | escape }}</div>
+            {% endif %}
+          {% else %}
+            {% if shippingAddress1 != blank %}
+              <div style="box-sizing: border-box;">{{ shippingAddress1 | escape }}</div>
+            {% endif %}
+            {% if shippingAddress2 != blank %}
+              <div style="box-sizing: border-box;">{{ shippingAddress2 | escape }}</div>
+            {% endif %}
+            {% if combinedShippingAddress != blank %}
+              <div style="box-sizing: border-box;">{{ combinedShippingAddress | escape }}</div>
+            {% endif %}
+            {% if shippingCountry != blank %}
+              <div style="box-sizing: border-box;">{{ shippingCountry | escape }}</div>
+            {% endif %}
+          {% endif %}
+          {% if shippingPhone != blank %}
+            <div style="box-sizing: border-box;">{{ shippingPhone | escape }}</div>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+
+    <h2
+      class="sansui-section-title"
+      style="box-sizing: border-box; margin: 14px 0 6px; padding: 0 0 5px 11px; border-left: 1.5px solid #9b8067; border-bottom: 1px solid #9b8067; font-size: 12.8px; font-weight: 700; letter-spacing: .08em;"
+    >
+      お届け内容
+    </h2>
+    <table
+      class="sansui-items"
+      style="box-sizing: border-box; width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; page-break-inside: avoid;"
+    >
+      <thead style="box-sizing: border-box;">
+        <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+          <th style="box-sizing: border-box; padding: 6px 8px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #f4f0eb; font-size: 8.8px !important; font-weight: 500; text-align: left;">
+            商品名
+          </th>
+          <th
+            class="sansui-qty"
+            style="box-sizing: border-box; padding: 6px 8px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #f4f0eb; font-size: 8.8px !important; font-weight: 500; text-align: right; width: 72px;"
+          >
+            数量
+          </th>
+        </tr>
+      </thead>
+      <tbody style="box-sizing: border-box; font-size: 11.2px !important;">
+        {% for item in lineItems %}
+          <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+            <td style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top;">
+              {% if item.name contains '【全国一律 送料無料】' %}
+                {% assign sansui_free_shipping_parts = item.name | split: '【全国一律 送料無料】' %}
+                {{ sansui_free_shipping_parts[0] | escape -}}
+                <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                  >【10,800円以上のご購入で全国一律 送料無料】</span
+                >
+                {{- sansui_free_shipping_parts[1] | escape }}
+              {% elsif item.name contains '10,800円以上で送料無料' %}
+                {% assign sansui_free_shipping_parts = item.name | split: '10,800円以上で送料無料' %}
+                {{ sansui_free_shipping_parts[0] | escape -}}
+                <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                  >【10,800円以上のご購入で全国一律 送料無料】</span
+                >
+                {{- sansui_free_shipping_parts[1] | escape }}
+              {% elsif item.name contains '10800円以上で送料無料' %}
+                {% assign sansui_free_shipping_parts = item.name | split: '10800円以上で送料無料' %}
+                {{ sansui_free_shipping_parts[0] | escape -}}
+                <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                  >【10,800円以上のご購入で全国一律 送料無料】</span
+                >
+                {{- sansui_free_shipping_parts[1] | escape }}
+              {% elsif item.name contains '送料無料' %}
+                <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;">
+                  {{- item.name | escape -}}
+                </span>
+              {% else %}
+                {{ item.name | escape }}
+              {% endif %}
+              {% if item.variantName != blank and item.variantName != 'Default Title' %}
+                <span
+                  class="sansui-variant"
+                  style="box-sizing: border-box; color: #6b625a; font-size: 6.2px !important;"
+                  >（{{ item.variantName | escape }}）</span
+                >
+              {% endif %}
+            </td>
+            <td
+              class="sansui-qty"
+              style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; width: 72px; text-align: right;"
+            >
+              {{ item.qty }}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div
+      class="sansui-footer-area"
+      style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; margin: 14px 0 0; padding: 0; overflow: hidden; background: #ffffff; break-inside: avoid; page-break-inside: avoid;"
+    >
+      <div
+        class="sansui-footer"
+        style="box-sizing: border-box; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; width: 100%; max-width: 100%; margin: 0; padding: 12px 0 10px; overflow: hidden; border-top: 1px solid #b8aa9d; border-bottom: 1px solid #b8aa9d; break-inside: avoid; page-break-inside: avoid;"
+      >
+        <div style="box-sizing: border-box; flex: 0 1 40%; min-width: 0;">
+          <div
+            class="sansui-brand-kicker"
+            style="box-sizing: border-box; color: #8b6f57; font-size: 9px !important; letter-spacing: .18em;"
+          >
+            東京深川 チャーシュー専門店
+          </div>
+          <div
+            class="sansui-brand-en"
+            style="box-sizing: border-box; margin-top: 2px; font-size: 10px !important; letter-spacing: .25em;"
+          >
+            MEATPORK SANSUI
+          </div>
+          <div
+            class="sansui-brand-ja"
+            style="box-sizing: border-box; margin-top: 2px; font-size: 13.6px; letter-spacing: .13em;"
+          >
+            ミートポーク山水
+          </div>
+        </div>
+        <div
+          class="sansui-company"
+          style="box-sizing: border-box; flex: 1 1 60%; min-width: 0; max-width: 60%; overflow-wrap: anywhere; font-size: 10px !important; line-height: 1.45; text-align: right;"
+        >
+          <div style="box-sizing: border-box;">〒135-0012 東京都江東区海辺5-9</div>
+        </div>
+      </div>
+      <div
+        class="sansui-tagline"
+        style="box-sizing: border-box; padding-top: 9px; color: #8b6f57; font-size: 9px !important; letter-spacing: .27em; text-align: center;"
+      >
+        MEATPORK SANSUI — TOKYO FUKAGAWA
+      </div>
+    </div>
+    <div
+      class="sansui-greeting"
+      style="box-sizing: border-box; margin-top: 10px; padding: 10px 24px; background: #faf8f5; color: #5f554d; font-size: 8.8px !important; line-height: 1.6; text-align: center;"
+    >
+      このたびはミートポーク山水をご利用いただき、誠にありがとうございます。<br style="box-sizing: border-box;">
+      心を込めて仕立てた品を、どうぞお楽しみください。
+    </div>
+  </div>
+</div>

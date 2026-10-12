@@ -1,0 +1,2362 @@
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+    {% # ===== Logo + Store Info & Title ===== %}
+    <div class="header-grid">
+      {% # Logo + Store Info %}
+      <div class="logo-area">
+        <div class="logo-icon">
+          {% if isShowHeaderLogo %}
+            {% if templateLogo != empty %}
+              {% if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              %}
+                <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+              {% else %}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+        <div class="info-block store-info">
+          {% if isShowHeaderStoreName and storeName != blank %}
+            <h3 class="heading store-name">{{ storeName }}</h3>
+          {% endif %}
+          {% if isShowHeaderCompanyName and storeCompanyName != blank %}
+            <p class="store-detail">{{ storeCompanyName }}</p>
+          {% endif %}
+          {% if isShowHeaderAddress and storeAddress != blank %}
+            <p class="store-detail">{{ storeAddress }}</p>
+          {% endif %}
+          {% if isShowHeaderTaxNumber and storeTaxNumber != blank %}
+            <p class="store-detail">{{ taxNumberLabel }}: {{ storeTaxNumber }}</p>
+          {% endif %}
+          {% if isShowHeaderRegistrationNumber and storeRegistrationNumber != blank %}
+            <p class="store-detail">{{ registrationNumberLabel }}: {{ storeRegistrationNumber }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% # Invoice Title + Number %}
+      <div class="invoice-title-area">
+        <div class="invoice-title-block">
+          <h1 class="invoice-title">{{ invoiceTitleLabel }}</h1>
+          {% if isShowHeaderInvoiceNumber %}
+            <p class="invoice-number subtitle document-number">{{ fullInvoiceName }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-block">
+      <div class="info-block">
+        {% # ===== Bill To ===== %}
+        <h3 class="heading">{{ billToLabel }}</h3>
+
+        {% # Billing name & address %}
+        {% if isShowBillingName and billingCustomerName != blank %}
+          <p class="info-name">{{ billingCustomerName }}</p>
+        {% endif %}
+        {% if isShowBillingCompany and billingCompany != blank %}
+          <p>{{ billingCompany }}</p>
+        {% endif %}
+        {% if isShowBillingAddress1 and address1Billing != blank %}
+          <p>{{ address1Billing }}</p>
+        {% endif %}
+        {% if isShowBillingAddress2 and address2Billing != blank %}
+          <p>{{ address2Billing }}</p>
+        {% endif %}
+        {% if combinedBillingAddress != blank %}
+          <p>{{ combinedBillingAddress }}</p>
+        {% endif %}
+        {% if isShowBillingCountry and countryBilling != blank %}
+          <p>{{ countryBilling }}</p>
+        {% endif %}
+
+        {% # Billing contact %}
+        {% if isShowBillingPhone and phoneBilling != blank %}
+          <p>{{ phoneBilling }}</p>
+        {% endif %}
+        {% if isShowBillingEmail and billingEmail != blank %}
+          <p>{{ billingEmail }}</p>
+        {% endif %}
+
+        {% # Additional info %}
+        {% if isShowBillingCustomerMetafield and billingCustomerMetafieldsHtml != blank %}
+          {% # Render customer metafield - capture variable %}
+          {{ billingCustomerMetafieldsHtml | raw }}
+        {% endif %}
+
+        {% if customerTaxNumber and isShowBillingTaxNumber != blank %}
+          <p class="customer-tax-number">{{ customerTaxNumber }}</p>
+        {% endif %}
+      </div>
+
+      <div class="info-block">
+        {% # ===== Ship To ===== %}
+        <h3 class="heading">{{ shipToLabel }}</h3>
+
+        {% # Shipping name & address %}
+        {% if isShowShippingName and shippingCustomerName != blank %}
+          <p>{{ shippingCustomerName }}</p>
+        {% endif %}
+        {% if isShowShippingCompany and shippingCompany != blank %}
+          <p>{{ shippingCompany }}</p>
+        {% endif %}
+        {% if isShowShippingAddress1 and shippingAddress1 != blank %}
+          <p>{{ shippingAddress1 }}</p>
+        {% endif %}
+        {% if isShowShippingAddress2 and shippingAddress2 != blank %}
+          <p>{{ shippingAddress2 }}</p>
+        {% endif %}
+        {% if combinedShippingAddress and combinedShippingAddress != blank %}
+          <p>{{ combinedShippingAddress }}</p>
+        {% endif %}
+        {% if isShowShippingCountry and shippingCountry != blank %}
+          <p>{{ shippingCountry }}</p>
+        {% endif %}
+        {% # Shipping contact %}
+        {% if isShowShippingPhone and shippingPhone != blank %}
+          <p>{{ shippingPhone }}</p>
+        {% endif %}
+        {% if isShowShippingEmail and shippingEmail != blank %}
+          <p>{{ shippingEmail }}</p>
+        {% endif %}
+      </div>
+
+      <div class="order-detail">
+        {% # ===== Order Overview ===== %}
+        <div class="info-block">
+          {% # Identity %}
+          {% if isShowOrderNumber and fullOrderName != blank %}
+            <p>
+              <span class="title-info">{{ orderNumberLabel }}: </span
+              ><span class="document-number info-value">{{ fullOrderName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowDocumentNumber and fullInvoiceName != blank %}
+            <p>
+              <span class="title-info">{{ invoiceNumberLabel }}: </span
+              ><span class="document-number info-value">{{ fullInvoiceName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowPurchaseOrderNumber and po.name != blank %}
+            <p>
+              <span class="title-info">{{ poNumberTextLabel }}: </span
+              ><span class="document-number info-value">{{ po.name }}</span>
+            </p>
+          {% endif %}
+
+          {% # Date & Time %}
+          {% if isShowOrderDate %}
+            <p>
+              <span class="title-info">{{ orderDateTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+          {% if isShowDueDate %}
+            <p>
+              <span class="title-info">{{ dueDateTextLabel }}: </span
+              ><span class="info-value">{{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
+            </p>
+          {% endif %}
+          {% if isShowCreatedAt %}
+            {% assign createdAt = firstCreated[documentType] %}
+            {% if documentType == 'refund' %}
+              {% assign createdAt = refund.firstCreated %}
+            {% endif %}
+            <p>
+              <span class="title-info">{{ createdAtTextLabel }}: </span
+              ><span class="info-value">{{ createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
+            </p>
+          {% endif %}
+          {% if isShowFulfillBy %}
+            <p>
+              <span class="title-info">{{ fulfillByTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.fulfillBy | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+
+          {% # Additional info %}
+          {% if isShowOrderEmail and orderEmail != blank %}
+            <p>
+              <span class="title-info">{{ emailTextLabel }}: </span><span class="info-value">{{ orderEmail }}</span>
+            </p>
+          {% endif %}
+          {% if isShowOrderMetaFields and orderMetafieldsHtml != blank %}
+            {{ orderMetafieldsHtml | raw }}
+          {% endif %}
+          {% if isShowOrderAdditionalDetails and orderAdditionalDetailsHtml != blank %}
+            {{ orderAdditionalDetailsHtml | raw }}
+          {% endif %}
+          {% if isShowOrderTags %}
+            <p>
+              <span>{{ orderTags }}</span>
+            </p>
+          {% endif %}
+        </div>
+        {% # Barcode / QR %}
+        {% if orderBarcodeQrType != 'none' and documentSymbolContent != blank %}
+          <div class="order-barcode-img">
+            {% if orderBarcodeQrType == 'qr' %}
+              {{ documentSymbolContent | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+            {% elsif orderBarcodeQrType == 'barcode' %}
+              {{
+                documentSymbolContent
+                | ms_barcode:
+                  format: 'CODE128',
+                  lineColor: bodyColor,
+                  background: 'transparent',
+                  font: bodyFont,
+                  fontSize: bodySize,
+                  height: 80,
+                  margin: 0,
+                  marginBottom: 5,
+                  width: 2,
+                  textMargin: 0,
+                  displayValue: true
+                | raw
+              }}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="item-summary-total">
+      {% # ===== Item List/Table ===== %}
+      <div class="line-items-grid">
+        {% # ===== Header Row ===== %}
+        <div class="items-header">
+          {% if isShowProductImage %}
+            <div class="item-cell item-image-col heading"></div>
+          {% endif %}
+          <div class="item-cell col-item-information">
+            <div class="value-container">
+              <p class="title-column-text heading">{{ itemsLabel }}</p>
+            </div>
+          </div>
+          {% if isShowProductLineFulfillmentLocation %}
+            <div class="item-cell col-other col-fulfil">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ fulfillmentLocationLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductWeight %}
+            <div class="item-cell col-other col-weight">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ weightLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductQuantity %}
+            <div class="item-cell col-qty">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ qtyLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductTaxPercent %}
+            <div class="item-cell col-other col-tax-percent">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ taxLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductUnitPrice %}
+            <div class="item-cell col-other col-net-price">
+              <div class="value-container">
+                <p class="title-column-text heading">Net price</p>
+              </div>
+            </div>
+            <div class="item-cell col-other col-vat-amount">
+              <div class="value-container">
+                <p class="title-column-text heading">VAT (20%)</p>
+              </div>
+            </div>
+            <div class="item-cell col-other col-unit-price">
+              <div class="value-container">
+                <p class="title-column-text heading">Gross price</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductPrice %}
+            <div class="item-cell col-other col-product-price">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ priceLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductDiscount %}
+            <div class="item-cell col-other col-product-discount">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ discountLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          <div class="item-cell col-other col-product-total text-end">
+            <div class="value-container">
+              <p class="title-column-text heading">{{ totalLabel }}</p>
+            </div>
+          </div>
+        </div>
+
+        {% # ===== Line Item Data Rows ===== %}
+        {% for item in lineItems %}
+          <div class="item-data-row">
+            {% if isShowProductImage %}
+              <div class="item-cell item-image-col">
+                {% if item.image %}
+                  <img src="{{ item.image }}" alt="{{ item.name }}" class="image-product" />
+                {% else %}
+                  <img src="{{productFallbackImage}}" alt="no-product-image" />
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="item-cell col-item-information">
+              <div class="item-info-detail">
+                <div class="item-info-detail-text">
+                  {% # Item info %}
+                  <p class="heading">{{ item.name }}</p>
+                  {% if isShowProductVariantName %}
+                    <p class="sub-detail">{{ item.variantName }}</p>
+                  {% endif %}
+                  {% if isShowSku %}
+                    <p class="sub-detail">{{ lineItemsTextLabel }}: {{ item.sku }}</p>
+                  {% endif %}
+                  {% if isShowProductVendor %}
+                    <p class="sub-detail">{{ vendorLabel }}: {{ item.vendor }}</p>
+                  {% endif %}
+                  {% if isShowProductCountryRegion %}
+                    <p class="sub-detail">{{ countryRegionLabel }}: {{ item.countryRegion }}</p>
+                  {% endif %}
+                  {% if isShowCommercialInvoiceHsCode %}
+                    <p class="sub-detail">{{ hsCodeLabel }}: {{ item.hsCode }}</p>
+                  {% endif %}
+                  {% if isShowProductMetafields %}
+                    {% for productDataMetafield in item.dataMetafields %}
+                      {% assign isAllowedProductMetafield = false %}
+                      {% if productDataMetafield.key != blank %}
+                        {% assign fullKeyProductMetafield = productDataMetafield.namespace
+                          | append: '.'
+                          | append: productDataMetafield.key
+                        %}
+                        {% if productMetafieldsTypeSelect == 'all' %}
+                          {% assign isAllowedProductMetafield = true %}
+                        {% elsif productMetafieldsTypeSelect == 'exclude' %}
+                          {% if not productMetafieldsSelected contains productDataMetafield.key and not productMetafieldsSelected contains fullKeyProductMetafield -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% else %}
+                          {% if productMetafieldsSelected contains productDataMetafield.key
+                            or productMetafieldsSelected contains fullKeyProductMetafield
+                          -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% endif %}
+                      {% endif %}
+
+                      {% if isAllowedProductMetafield %}
+                        {% assign itemMetafield = '' %}
+                        {% if productDataMetafield.format == 'date_time' %}
+                          {% for dateItem in productDataMetafield.value %}
+                            {% assign formattedDateTime = dateItem
+                              | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                            %}
+                            {% if forloop.first %}
+                              {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemMetafield = productDataMetafield.value %}
+                        {% endif %}
+                        <p class="metafields-value">{{ itemMetafield }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+
+                  {% if isShowVariantMetafields %}
+                    {% for variantDataMetafield in item.variantMetafields %}
+                      {% assign isAllowedVariantMetafield = false %}
+                      {% if variantDataMetafield.key != blank %}
+                        {% assign fullKeyVariantMetafield = variantDataMetafield.namespace
+                          | append: '.'
+                          | append: variantDataMetafield.key
+                        %}
+                        {% if variantMetafieldsTypeSelect == 'all' %}
+                          {% assign isAllowedVariantMetafield = true %}
+                        {% elsif variantMetafieldsTypeSelect == 'exclude' %}
+                          {% if not variantMetafieldsSelected contains variantDataMetafield.key and not variantMetafieldsSelected contains fullKeyVariantMetafield -%}
+                            {%- assign isAllowedVariantMetafield = true -%}
+                          {%- endif %}
+                        {% else %}
+                          {% if variantMetafieldsSelected contains variantDataMetafield.key
+                            or variantMetafieldsSelected contains fullKeyVariantMetafield
+                          -%}
+                            {%- assign isAllowedVariantMetafield = true -%}
+                          {%- endif %}
+                        {% endif %}
+                      {% endif %}
+
+                      {% if isAllowedVariantMetafield %}
+                        {% assign itemVariantMetafield = '' %}
+                        {% if variantDataMetafield.format == 'date_time' %}
+                          {% for dateItem in variantDataMetafield.value %}
+                            {% assign formattedDateTime = dateItem
+                              | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                            %}
+                            {% if forloop.first %}
+                              {% capture itemVariantMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemVariantMetafield %}{{ itemVariantMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemVariantMetafield = variantDataMetafield.value %}
+                        {% endif %}
+                        <p class="metafields-value">{{ itemVariantMetafield }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+
+                  {% if isShowProductCustomAttributes %}
+                    {% for attribute in item.customAttributes %}
+                      {% assign isAllowedAttribute = false %}
+                      {% if productAttributesChoiceListSelected == 'all' %}
+                        {% assign isAllowedAttribute = true %}
+                      {% elsif productAttributesChoiceListSelected == 'exclude' %}
+                        {% if not productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% else %}
+                        {% if productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% endif %}
+
+                      {% if isAllowedAttribute %}
+                        <p class="attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+
+                  {% # Item barcode / QR %}
+                  {% if itemProductBarcodeType != 'none' %}
+                    <p class="barcode-product-img">
+                      {% # ===== QR render product ===== %}
+                      {% if itemProductBarcodeType == 'qr' %}
+                        {% assign qrContentProduct = item.barcode %}
+                        {% if itemProductQrDataType == 'sku' %}
+                          {% assign qrContentProduct = item.sku %}
+                        {% endif %}
+                        {% if qrContentProduct %}
+                          {{ qrContentProduct | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                        {% endif %}
+                      {% endif %}
+
+                      {% # ===== Barcode render product ===== %}
+                      {% if itemProductBarcodeType == 'barcode' %}
+                        {% assign barcodeContentProduct = item.barcode %}
+                        {% if itemProductBarcodeDataType == 'sku' %}
+                          {% assign barcodeContentProduct = item.sku %}
+                        {% endif %}
+                        {% if barcodeContentProduct != blank %}
+                          {{
+                            barcodeContentProduct
+                            | ms_barcode:
+                              format: 'CODE128',
+                              lineColor: bodyColor,
+                              background: 'transparent',
+                              font: bodyFont,
+                              fontSize: bodySize,
+                              height: 80,
+                              margin: 0,
+                              marginBottom: 5,
+                              width: 2,
+                              textMargin: 0,
+                              displayValue: true
+                            | raw
+                          }}
+                        {% endif %}
+                      {% endif %}
+                    </p>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% if isShowProductLineFulfillmentLocation %}
+              <div class="item-cell col-other col-fulfil">
+                {% for location in item.fulfillmentLocation %}
+                  <div class="value-container">
+                    <p class="fulfillmentLocation-value">{{ location }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if isShowProductWeight %}
+              <div class="item-cell col-other col-weight">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.weight }}</p>
+                </div>
+              </div>
+            {% endif %}
+            {% if isShowProductQuantity %}
+              <div class="item-cell col-qty">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.qty }}</p>
+                </div>
+              </div>
+            {% endif %}
+            {% if isShowProductTaxPercent %}
+              <div class="item-cell col-other col-tax-percent">
+                <p class="tax-description-value">
+                  {% if isShowTaxPercentTaxName %}
+                    {% for taxItem in item.taxItems %}
+                      <p>{{ taxItem.name }}:</p>
+                      <p>
+                        {{ taxItem.percentage }}
+                      </p>
+                    {% endfor %}
+                  {% else %}
+                    {{ item.taxPercent }}
+                  {% endif %}
+                </p>
+              </div>
+            {% endif %}
+            {% if isShowProductUnitPrice %}
+              <div class="item-cell col-other col-net-price">
+                <p class="unit-price-value">{{ item.unitPriceExcludeTax }}</p>
+              </div>
+              <div class="item-cell col-other col-vat-amount">
+                <p class="tax-description-value">{{ item.taxAmount }}</p>
+              </div>
+              <div class="item-cell col-other col-unit-price">
+                {% if isShowProductCompareAtPrice %}
+                  <p class="unit-price-value strikethrough">{{ item.compareAtPrice }}</p>
+                {% endif %}
+                <p class="unit-price-value">{{ item.unitPrice }}</p>
+              </div>
+            {% endif %}
+            {% if isShowProductPrice %}
+              <div class="item-cell col-other col-product-price">
+                {% assign itemPrice = item.price %}
+                {% if taxProductType == 'exclude' %}
+                  {% assign itemPrice = item.priceExcludeTax %}
+                {% endif %}
+                <p>{{ itemPrice }}</p>
+              </div>
+            {% endif %}
+            {% if isShowProductDiscount %}
+              <div class="item-cell col-other col-product-discount">
+                {% if isShowProductDiscountDetail and item.discounts.size > 0 %}
+                  {% for discountTag in item.discounts %}
+                    <p>{{ discountTag.title }}:</p>
+                    <p>
+                      {{ discountTag.valuePositive }}
+                    </p>
+                  {% endfor %}
+                {% else %}
+                  <p class="discount-value">{{ item.discount }}</p>
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="item-cell col-other col-product-total">
+              <p class="price-row-total-value">{{ item.rowTotal }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="section-summary">
+        {% # ===== Stamp ===== %}
+        {% if isShowPaidUnpaidWatermark %}
+          <div class="paid-stamp">{{ current_status_label }}</div>
+        {% endif %}
+
+        <div class="summary-grid">
+          {% # ===== Notes & Additional ===== %}
+          {% # Notes & Additional %}
+          <div class="notes-area">
+            {% # Notes %}
+            <div class="info-block">
+              <p class="note-title heading">{{ notesTextLabel }}</p>
+              {% if isShowOrderNotes and orderNotes != blank %}
+                <p>{{ orderNotes }}</p>
+              {% endif %}
+              {% if isShowCustomNotes and customNoteText != blank %}
+                <p>{{ customNoteText }}</p>
+              {% endif %}
+            </div>
+
+            {% # Additional Image %}
+            {% if isShowNoteAdditionalImage %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalImageTitle and noteAdditionalImageTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalImageTitle }}</h3>
+                {% endif %}
+                {% if noteAdditionalImageUrl and noteAdditionalImageUrl != blank %}
+                  {% if noteAdditionalImageUrl contains 'blob:'
+                    or noteAdditionalImageUrl contains 'https://'
+                    or noteAdditionalImageUrl contains 'http://'
+                  %}
+                    <img src="{{ noteAdditionalImageUrl }}" class="additional-image" alt="additional-image" />
+                  {% else %}
+                    <img
+                      src="{{ baseUrl }}{{ noteAdditionalImageUrl }}"
+                      class="additional-image"
+                      alt="additional-image"
+                    />
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% # Additional Barcode / QR %}
+            {% if noteAdditionalBarcodeQrType == 'qr' or noteAdditionalBarcodeQrType == 'barcode' %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalQrBarcodeTitle and noteAdditionalQrBarcodeTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalQrBarcodeTitle }}</h3>
+                {% endif %}
+                <div class="additional-barcode-img">
+                  {% if noteAdditionalBarcodeQrType == 'qr' and additionalQrBarcode != blank %}
+                    {{ additionalQrBarcode | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                  {% elsif noteAdditionalBarcodeQrType == 'barcode' and additionalQrBarcode != blank %}
+                    {{
+                      additionalQrBarcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: bodyColor,
+                        background: 'transparent',
+                        font: bodyFont,
+                        fontSize: bodySize,
+                        height: 80,
+                        margin: 0,
+                        marginBottom: 5,
+                        width: 2,
+                        textMargin: 0,
+                        displayValue: true
+                      | raw
+                    }}
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          {% # ===== Total ===== %}
+          <div class="total-block">
+            {% # Summary Table: subtotal → discount → shipping → taxes %}
+            <div class="summary-table">
+              <div class="total-line">
+                <span class="summary-title">{% if totalExcludeTaxValue != blank %}Net Subtotal{% else %}{{ subtotalTextLabel }}{% endif %}</span>
+                <span class="total-value">{% if totalExcludeTaxValue != blank %}{{ totalExcludeTaxValue }}{% else %}{{ subtotalValue }}{% endif %}</span>
+              </div>
+              {% if isShowDiscount %}
+                <div class="total-discount">
+                  <div class="total-line">
+                    <span class="summary-title">{{ discountTextLabel }}</span>
+                    <span class="total-value">{{ discountValue }}</span>
+                  </div>
+                  {% if isShowDiscountDetail %}
+                    <div class="discount-detail">
+                      {% for discountDetail in orderDiscountDetails %}
+                        <div class="total-line">
+                          <span class="summary-indent">{{ discountDetail.label }}</span>
+                          <span class="total-value">{{ discountDetail.value }}</span>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if isShowShipping %}
+                <div class="total-shipping">
+                  <div class="total-line">
+                    <div>
+                      <span class="summary-title">{{ shippingTextLabel }}</span>
+                      {% if isShowShippingMethod %}
+                        {{ total.shipping.shippingRateName }}
+                      {% endif %}
+                    </div>
+                    <div class="total-value">{{ totalShippingValue }}</div>
+                  </div>
+                  {% if isShowShippingDiscount and totalShippingDetails %}
+                    <div class="shipping-detail">
+                      {% for itemDetail in totalShippingDetails %}
+                        <div>
+                          <div class="summary-indent">{{ itemDetail.label }} ({{ itemDetail.value }})</div>
+                          <div class="total-value"></div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+
+              {% # Taxes & duties %}
+              {% if isShowDuties %}
+                <div class="total-line">
+                  <div class="summary-title">{{ dutiesLabel }}</div>
+                  <div class="total-value">{{ totalDutiesValue }}</div>
+                </div>
+              {% endif %}
+              {% if isShowTaxes %}
+                <div class="total-tax">
+                  <div class="total-line">
+                    <div class="summary-title">{{ taxTextLabel }}</div>
+                    <div class="total-value">{{ totalTaxValue }}</div>
+                  </div>
+                  {% if isShowTaxDetails %}
+                    <div class="tax-detail">
+                      {% for itemDetail in totalTaxDetails %}
+                        <div class="total-line">
+                          <div class="summary-indent">{{ itemDetail.label }}</div>
+                          <div class="total-value">{{ itemDetail.value }}</div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if isShowTaxExempt and taxExempt %}
+                    <div class="total-line tax-exempt">
+                      <div class="summary-indent">{{ taxExemptMessage }}</div>
+                      <div class="total-value"></div>
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            {% # Grand Total + Paid / Refund / Balance %}
+            <div class="payment-total-block">
+              <div class="total-line">
+                <span class="grand-total-label heading">{{ grandTotalTextLabel }}</span>
+                <span class="grand-total-value heading">{{ grandTotalValue }}</span>
+              </div>
+
+              {% # Paid & refund %}
+              {% if isShowOrderPaidByCustomer %}
+                <div class="total-line">
+                  <span class="summary-title">{{ paidByCustomerTextLabel }}</span>
+                  <span class="total-value">{{ totalPaidValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowOrderRefundAmount %}
+                <div class="total-line">
+                  <span class="summary-title">{{ refundedTextLabel }}</span>
+                  <span class="total-value">{{ totalRefundValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowOrderNetPayment %}
+                <div class="total-line">
+                  <span class="summary-title">{{ netPaymentTextLabel }}</span>
+                  <span class="total-value">{{ totalNetPaymentValue }}</span>
+                </div>
+              {% endif %}
+
+              {% # Balance %}
+              {% if isShowBalance %}
+                <div class="balance-box">
+                  <span class="balance-label subtitle">{{ balanceTextLabel }}</span>
+                  <span class="balance-value subtitle">{{ totalBalanceValue }}</span>
+                </div>
+              {% endif %}
+            </div>
+
+            {% # Payment method %}
+            {% if isShowPaymentMethodBlock or isShowTransactionBlock %}
+              <div class="payment-info">
+                {% if isShowPaymentMethodBlock %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ paymentGatewaysLabel }}</span>
+                    <span>{{ paymentInfo.paymentMethod }}</span>
+                  </div>
+                {% endif %}
+
+                {% # Transactions %}
+                {% if isShowTransactionBlock %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ transactionsLabel }}</span>
+                    <span>{{ transactionsValue }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% # Total fulfillment info %}
+            {% if isShowTotalWeight or isShowTotalQuantity %}
+              <div class="additional-info">
+                {% if isShowTotalWeight %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalWeightLabel }}</span>
+                    <span>{{ totalWeight }}</span>
+                  </div>
+                {% endif %}
+                {% if isShowTotalQuantity %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalQuantityLabel }}</span>
+                    <span>{{ totalQuantityOrdered }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% # Signature %}
+            {% if isShowSignature %}
+              {% if signatureUrl != empty %}
+                <div class="signature-area">
+                  {% if signatureUrl contains 'blob:'
+                    or signatureUrl contains 'https://'
+                    or signatureUrl contains 'http://'
+                  %}
+                    <img src="{{ signatureUrl }}" class="signature-img" alt="signature" />
+                  {% else %}
+                    <img src="{{ baseUrl }}{{ signatureUrl }}" class="signature-img" alt="signature" />
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% # ===== Custom Content ===== %}
+    {% if isShowOtherCustomContent and otherCustomerContent != blank %}
+      <div class="section-terms">
+        {{ otherCustomerContent | raw }}
+      </div>
+    {% endif %}
+
+    {% # ===== Footer ===== %}
+    <footer>
+      <div class="footer-grid">
+        {% # Store's business details %}
+        {% if isShowStoreContactBlock %}
+          <div class="store-info-block footer-store-row">
+            {% # Store's business details %}
+            <div class="info-block store-info">
+              {% if isShowFooterStoreName and storeName != blank %}
+                <h3 class="heading store-name">{{ storeName }}</h3>
+              {% endif %}
+              {% if isShowFooterCompanyName and storeCompanyName != blank %}
+                <p class="store-detail">{{ storeCompanyName }}</p>
+              {% endif %}
+              {% if isShowFooterTaxNumber and storeTaxNumber != blank %}
+                <p class="store-detail">{{ taxNumberLabel }}: {{ storeTaxNumber }}</p>
+              {% endif %}
+              {% if isShowFooterRegistrationNumber and storeRegistrationNumber != blank %}
+                <p class="store-detail">{{ registrationNumberLabel }}: {{ storeRegistrationNumber }}</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% # Thank you notes %}
+        {% if isShowThankYouBlock %}
+          <div class="thank-you-info-block">
+            {% # Thank you notes %}
+            {% if isShowFooterHeading %}
+              <p class="footer-thankyou-title subtitle">{{ footerHeading }}</p>
+            {% endif %}
+
+            {% if isShowFooterSubcontent %}
+              <p class="footer-thankyou-sub">{{ footerSubcontent }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% # Store logo %}
+        {% if isShowLogoFooterBlock %}
+          <div class="footer-right">
+            {% # Store logo %}
+            {% if isShowFooterLogo %}
+              {% if footerLogo != empty %}
+                {% if footerLogo contains 'blob:' or footerLogo contains 'https://' or footerLogo contains 'http://' %}
+                  <img src="{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% else %}
+                  <img src="{{ baseUrl }}{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      {% # ===== Footer Bottom Content ===== %}
+      <div class="footer-bottom">
+        <div class="footer-links">
+          {% # Store contact %}
+          {% if hasFooterAddress or hasFooterPhone or hasFooterEmail or hasFooterWebsite %}
+            <p class="footer-links-text store-contact-block">
+              {% if hasFooterAddress %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ addressLabel }}:</span>
+                    <span>{{ storeAddress }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterEmail %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ emailLabel }}:</span>
+                    <span>{{ storeEmail }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterPhone %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ phoneLabel }}:</span>
+                    <span>{{ storePhone }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterWebsite %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ websiteLabel }}:</span>
+                    <span>{{ storeDomain }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+            </p>
+          {% endif %}
+
+          {% if socialProfiles != blank
+            and isShowFooterPlatformLogo
+            or isShowFooterPlatformName
+            or isShowFooterProfileInfo
+          %}
+            <p class="footer-links-text social-profiles-block">
+              {% # Social profiles %}
+              <span class="social-display">
+                {% for id in templateSettings.footer_config.socialProfiles %}
+                  {% assign profile = profileInfo[id] %}
+                  {% case profileInfoType %}
+                    {% when 'profile_name' %}
+                      {% assign profileName = profile.profileName %}
+                    {% when 'profile_url' %}
+                      {% assign profileName = profile.profileUrl %}
+                    {% when 'auto' %}
+                      {% assign profileName = profile.profileUrl %}
+                      {% if not profile.profileName == "" %}
+                        {% assign profileName = profile.profileName %}
+                      {% endif %}
+                  {% endcase %}
+                  {% assign hasProfileInfoValue = isShowFooterProfileInfo and profileName != blank %}
+                  {% if isShowFooterPlatformLogo or isShowFooterPlatformName or hasProfileInfoValue %}
+                    <span class="social-profile-item">
+                      <span class="social-profile-content">
+                        {% if isShowFooterPlatformLogo %}
+                          {% case profile.profilePlatform %}
+                            {% when 'facebook' %}
+                              {% assign platformIcon = facebookIcon %}
+                            {% when 'tiktok' %}
+                              {% assign platformIcon = tiktokIcon %}
+                            {% when 'instagram' %}
+                              {% assign platformIcon = instagramIcon %}
+                            {% when 'linkedin' %}
+                              {% assign platformIcon = linkedinIcon %}
+                            {% when 'google' %}
+                              {% assign platformIcon = googlePlusIcon %}
+                            {% when 'pinterest' %}
+                              {% assign platformIcon = pinterestIcon %}
+                            {% when 'x' %}
+                              {% assign platformIcon = xIcon %}
+                            {% when 'youtube' %}
+                              {% assign platformIcon = youtubeIcon %}
+                          {% endcase %}
+                          {% if isShowPlatformLogoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="social-icon"
+                            >
+                              {{ platformIcon | raw }}
+                            </a>
+                          {% else %}
+                            <span class="social-icon">
+                              {{ platformIcon | raw }}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if isShowFooterPlatformName %}
+                          {% if isShowPlatformNameEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              class="footer-subtitle"
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </a>
+                          {% else %}
+                            <span class="footer-subtitle">
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if hasProfileInfoValue %}
+                          {% if isShowProfileInfoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a href="{{ profile.profileUrl }}" target="_blank" rel="noopener noreferrer">
+                              {{- profileName -}}
+                            </a>
+                          {% else %}
+                            <span>{{ profileName }}</span>
+                          {% endif %}
+                        {% endif %}
+                      </span>
+                      <span class="separator">&bull;</span>
+                    </span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>
+
+{% # ===== Base Styles ===== %}
+<style>
+    /* ========== Reset & Base ========== */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img {
+    vertical-align: middle;
+  }
+
+  p, h1, h2, h3, h4, h5, h6, span {
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
+    line-height: normal;
+  }
+
+    /* ========== Typography ========== */
+  .header-grid, .overview-block, .item-summary-total, footer {
+    font-weight: 300;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    line-height: normal;
+    color: {{bodyColor}};
+  }
+
+  .section-terms {
+    line-height: normal;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    font-weight: 300;
+    color: {{ bodyColor }};
+  }
+
+  .section-terms ol, .section-terms ul, .section-terms li {
+    padding: revert;
+  }
+
+  strong {
+    font-weight: 700;
+  }
+
+  @media print {
+    .trademark {
+      display: none;
+    }
+  }
+
+  .info-block,
+  .line-items-grid,
+  .summary-table,
+  .payment-summary-table,
+  .payment-info,
+  .additional-info,
+  .footer-thankyou-sub,
+  .sub-detail {
+    font-size: {{ bodySize }}px;
+    font-family: {{ bodyFont }};
+  }
+
+  .info-block .title,
+  .title-text,
+  .grand-total-label,
+  .grand-total-value {
+    font-size: {{ titleSize }}px;
+    font-weight: 500;
+  }
+
+  .summary-title, .heading, .note-title, .footer-thankyou-title, .title-info, .balance-label, .balance-value {
+    font-weight: 500;
+  }
+
+  .heading, .invoice-title, .trademark, .title-column-text, .footer-thankyou-title, .separator, .balance-box {
+    color: {{headingColor}};
+  }
+
+  .item-info-detail-text .heading {
+    color: {{ bodyColor }};
+  }
+
+  .notes-area .heading {
+    color: {{ bodyColor }};
+  }
+
+  .footer-thankyou-title {
+    text-transform: uppercase;
+  }
+
+  .footer-subtitle {
+    color: #707070;
+  }
+
+  .subtitle {
+    font-size: {{ subtitleSize }}px;
+    font-family: {{ subtitleFont }};
+  }
+
+  .title {
+    font-size: {{ titleSize }}px;
+    font-family: {{ titleFont }};
+  }
+
+  .heading {
+    font-size: {{ headingSize }}px;
+    font-family: {{ headingFont }};
+  }
+
+  .invoice-title {
+    font-family: {{ titleFont }};
+    font-weight: 700;
+    font-size: {{ titleSize }}px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+
+  .invoice-title-block {
+    margin-left: -4px;
+  }
+
+  .invoice-number {
+    color: {{accentColor}};
+  }
+
+  .uppercase {
+    text-transform: uppercase;
+  }
+
+  .strikethrough {
+    text-decoration: line-through;
+  }
+
+  .store-name {
+    text-transform: uppercase;
+  }
+
+  .document-number {
+    white-space: pre;
+  }
+
+  .trademark {
+    text-align: center;
+    line-height: 1.5;
+  }
+
+
+    /* ========== Page ========== */
+  .main-content {
+    position: relative;
+    padding-top: 28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 100%;
+  }
+
+
+    /* ========== Header ========== */
+  .header-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr;
+    row-gap: 32px;
+    column-gap: 32px;
+  }
+
+  .logo-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .info-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .info-block .heading, .info-block .store-detail {
+    width: 100%;
+  }
+
+  .logo-icon img {
+    width: {{ logoWidth }}px;
+  }
+
+  .invoice-title-area {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 16px;
+    height: 100%;
+  }
+
+  .overview-block {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .overview-block .heading {
+    text-transform: uppercase;
+  }
+
+  .order-detail,
+  .item-info-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-info-detail-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+
+    /* ========== Line Items ========== */
+  .line-items-grid {
+    display: grid;
+    width: 100%;
+  }
+
+  .items-header,
+  .item-data-row {
+    display: contents;
+  }
+
+  .items-header > .item-cell {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 1px solid{{accentColor}};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .item-data-row > .item-cell {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 0.5px solid{{borderColor}};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .line-items-grid {
+    grid-template-columns:
+      {% if isShowProductImage %}{{ productColWidth }}px {% endif %}
+      minmax(152px, auto)
+      {% if isShowProductLineFulfillmentLocation %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductWeight %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductQuantity %}fit-content(108px) {% endif %}
+      {% if isShowProductTaxPercent %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductUnitPrice %}minmax(auto, 108px) minmax(auto, 108px) minmax(auto, 108px) {% endif %}
+      {% if isShowProductPrice %}minmax(auto, 108px) {% endif %}
+      {% if isShowProductDiscount %}minmax(auto, 108px) {% endif %}
+      minmax(auto, 108px);
+  }
+
+  .item-image-col {
+    justify-content: left;
+  }
+
+  .item-image-col img, .item-image-col svg {
+    width: {{ productImageWidth }}px;
+  }
+
+  .col-qty, .col-weight {
+    text-align: center;
+  }
+
+  .item-image-col, .col-fulfil, .col-item-information {
+    text-align: left;
+  }
+
+  .col-unit-price, .col-product-price, .col-product-discount, .col-tax-percent, .col-tax-amount, .col-price-exclude-tax,
+  .col-net-price, .col-vat-amount,
+  .col-product-total {
+    text-align: right;
+  }
+
+  .line-items-grid .item-image-col {
+    padding-right: 8px;
+    padding-left: 0px;
+  }
+
+  .column-product-info, .item-data-row {
+    min-width: 112px;
+  }
+
+
+    /* ========== Notes & Additional ========== */
+  .notes-area {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .additional-info {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 0.5px solid {{borderColor}};
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .additional-image {
+    width: {{ additionalImageWidth }}px;
+  }
+
+
+    /* ========== Stamp ========== */
+  .paid-stamp {
+    position: absolute;
+    top: -50px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-14.89deg);
+    font-size: 30px;
+    font-weight: 700;
+    color: rgba(255, 41, 41, 0.6);
+    border: 2px solid rgba(255, 41, 41, 0.6);
+    border-radius: 2px;
+    padding: 2px 5px;
+    line-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    opacity: 1;
+    pointer-events: none;
+    z-index: 50;
+    text-transform: uppercase;
+    max-width: 200px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+
+    /* ========== Summary Grid ========== */
+  .summary-grid {
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 32px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .summary-grid > :first-child {
+    flex: 1;
+  }
+
+  .summary-grid > :last-child {
+    width: 60%;
+    max-width: 384px;
+  }
+
+  .item-summary-total {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-summary {
+    position: relative;
+  }
+
+
+    /* ========== Total ========== */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-table tbody,
+  .payment-summary-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-separator {
+    border-top: 1px solid{{borderColor}};
+    width: 100%;
+  }
+
+  .total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .total-discount, .total-shipping, .total-tax {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .discount-detail, .shipping-detail, .tax-detail {
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tax-exempt {
+    padding-left: 16px;
+  }
+
+
+    /* ========== Grand Total ========== */
+  .grand-total-label {
+    text-transform: uppercase;
+  }
+
+
+    /* ========== Balance Box ========== */
+  .balance-box {
+    display: flex;
+    border-top: 1px solid{{accentColor}};
+    justify-content: space-between;
+    padding-top: 8px;
+  }
+
+  .balance-label {
+    text-transform: uppercase;
+  }
+
+
+    /* ========== Payment ========== */
+  .payment-total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 0.5px solid{{borderColor}};
+  }
+
+  .payment-info {
+    padding-top: 8px;
+    border-top: 0.5px solid{{borderColor}};
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+
+    /* ========== Barcode / QR ========== */
+  .order-barcode-img svg {
+    width: {{ orderBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .additional-barcode-img svg {
+    width: {{ additionalBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .barcode-product-img svg {
+    width: {{ productBarcodeQrWidth }}px;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .order-barcode-img svg text,
+  .additional-barcode-img svg text,
+  .barcode-product-img svg text {
+    font-weight: 300 !important;
+  }
+
+
+    /* ========== Signature ========== */
+  .signature-area {
+    display: flex;
+    justify-content: end;
+  }
+
+  .signature-img {
+    width: {{ signatureWidth }}px;
+  }
+
+
+    /* ========== Footer ========== */
+  footer {
+    background-color: {{footerColor}};
+    margin-left: -28px;
+    margin-right: -28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 32px;
+  }
+
+  {% if isFooterLogoOnly or isFooterStoreContactOnly or isFooterThankYouOnly %}
+    .footer-store-row, .thank-you-info-block, .footer-right {
+      grid-column: span 3;
+    }
+  {% endif %}
+
+  {% if isFooterLogoAndStoreContactOnly %}
+    .store-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+  {% if isFooterLogoAndThankYouOnly or isFooterStoreContactAndThankYouOnly %}
+    .thank-you-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+
+  .footer-store-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .footer-bottom {
+    border-top: 0.5px solid {{borderColor}};
+    padding-top: 16px;
+  }
+
+  .footer-links {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .footer-link-item:last-child > .separator,
+  .social-display > .social-profile-item:last-child > .separator {
+    display: none;
+  }
+
+  .footer-links-text {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .footer-link-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .footer-link-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .footer-links-text .footer-subtitle {
+    white-space: nowrap;
+  }
+
+  .footer-logo-img {
+    width: {{ footerLogoWidth }}px;
+    height: fit-content;
+  }
+
+  .thank-you-info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.3;
+  }
+
+  .footer-right {
+    justify-content: right;
+    display: flex;
+    gap: 12px;
+  }
+
+  {% if isFooterReorderStoreThankYou %}
+    .store-info-block {
+      order: 2;
+    }
+    .thank-you-info-block {
+      order: 1;
+    }
+  {% endif %}
+  {% if isFooterLogoOnly %}
+    .footer-right {
+      justify-content: flex-start;
+    }
+  {% endif %}
+
+
+    /* ========== Social Profiles ========== */
+  .social-display {
+    display: contents;
+  }
+
+  .social-profile-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .social-profile-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .social-display a {
+    text-decoration-line: none;
+    color: inherit;
+  }
+
+  .social-display a.footer-subtitle {
+    color: #707070;
+  }
+
+  .social-icon {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    vertical-align: middle;
+  }
+
+  .social-icon svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+  }
+</style>
+
+{% # ===== Base Assign Logic ===== %}
+{% assign pageId = documentId %}
+
+{% # Font setting variable %}
+{% assign bodyFont = templateSettings.style_config.bodyFont %}
+{% assign titleFont = templateSettings.style_config.titleFont %}
+{% assign subtitleFont = templateSettings.style_config.subtitleFont %}
+{% assign headingFont = templateSettings.style_config.headingFont %}
+
+{% assign allowGoogleFonts = generalSettings.googleFontList %}
+{% assign fontWeights = generalSettings.googleFontWeight %}
+{% assign uniqueFonts = allowGoogleFonts | uniq %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+{% capture googleFontsQuery %}
+  {% assign isFirst = true %}
+  {% for font in uniqueFonts %}
+    {% assign fontClean = font | strip %}
+    {% if fontClean != blank %}
+      {% if isFirst == false %}&{% endif %}
+      family={{ fontClean | replace: ' ', '+' }}:{{ fontWeights }}
+      {% assign isFirst = false %}
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+
+{% assign cleanQuery = googleFontsQuery | strip_newlines | remove: ' ' %}
+{% if cleanQuery != blank %}
+  <link href="https://fonts.googleapis.com/css2?{{ cleanQuery }}&display=swap" rel="stylesheet">
+{% endif %}
+
+{% # Trademark %}
+{% assign isRemoveTradeMark = templateSettings.trademark_config.isRemoveTradeMark %}
+
+{% # Logo %}
+{% assign isShowHeaderLogo = templateSettings.logo_config.isShowLogo %}
+{% assign defaultLogoWidth = 104 %}
+{% if templateSettings.logo_config.logoSize %}
+  {% assign logoWidth = defaultLogoWidth | times: templateSettings.logo_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = defaultLogoWidth %}
+{% endif %}
+{% assign templateLogo = templateSettings.logo_config.logoUrl | default: generalSettings.logoUrl %}
+
+{% # Font and Color config %}
+{% assign bodySize = templateSettings.style_config.bodySize %}
+{% assign titleSize = templateSettings.style_config.titleSize %}
+{% assign subtitleSize = templateSettings.style_config.subtitleSize %}
+{% assign headingSize = templateSettings.style_config.headingSize %}
+
+{% assign bodyColor = templateSettings.style_config.color1 %}
+{% assign headingColor = templateSettings.style_config.color2 %}
+{% assign accentColor = templateSettings.style_config.color3 %}
+{% assign borderColor = templateSettings.style_config.color4 %}
+{% assign footerColor = templateSettings.style_config.color5 %}
+
+{% # Store config %}
+{% if templateSettings.store_config.storeName == null %}
+  {% assign storeName = generalSettings.storeName | strip %}
+{% else %}
+  {% assign storeName = templateSettings.store_config.storeName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.address == null %}
+  {% assign storeAddress = generalSettings.address | strip %}
+{% else %}
+  {% assign storeAddress = templateSettings.store_config.address | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.companyName == null %}
+  {% assign storeCompanyName = generalSettings.companyName | strip %}
+{% else %}
+  {% assign storeCompanyName = templateSettings.store_config.companyName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.taxNumber == null %}
+  {% assign storeTaxNumber = generalSettings.taxNumber | strip %}
+{% else %}
+  {% assign storeTaxNumber = templateSettings.store_config.taxNumber | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.registrationNumber == null %}
+  {% assign storeRegistrationNumber = generalSettings.registrationNumber | strip %}
+{% else %}
+  {% assign storeRegistrationNumber = templateSettings.store_config.registrationNumber | strip %}
+{% endif %}
+
+{% assign isShowHeaderStoreName = templateSettings.store_config.isShowStoreName %}
+{% assign isShowHeaderCompanyName = templateSettings.store_config.isShowCompanyName %}
+{% assign isShowHeaderAddress = templateSettings.store_config.isShowAddress %}
+{% assign isShowHeaderTaxNumber = templateSettings.store_config.isShowTaxNumber %}
+{% assign isShowHeaderRegistrationNumber = templateSettings.store_config.isShowRegistrationNumber %}
+{% assign isShowHeaderInvoiceNumber = templateSettings.store_config.isShowInvoice %}
+
+{% # Footer config %}
+{% if templateSettings.footer_config.phone == null %}
+  {% assign storePhone = generalSettings.phone | strip %}
+{% else %}
+  {% assign storePhone = templateSettings.footer_config.phone | strip %}
+{% endif %}
+
+{% if templateSettings.footer_config.email == null %}
+  {% assign storeEmail = generalSettings.email | strip %}
+{% else %}
+  {% assign storeEmail = templateSettings.footer_config.email | strip %}
+{% endif %}
+
+{% if templateSettings.footer_config.website == null %}
+  {% assign storeDomain = generalSettings.storeDomain | strip %}
+{% else %}
+  {% assign storeDomain = templateSettings.footer_config.website | strip %}
+{% endif %}
+
+{% # Billing config %}
+{% assign isShowBillingName = templateSettings.billing_config.isShowBillingName %}
+{% assign billingCustomerName = paymentInfo.customerName %}
+{% assign isShowBillingCompany = templateSettings.billing_config.isShowBillingCompany %}
+{% assign billingCompany = paymentInfo.company %}
+{% assign isShowBillingAddress1 = templateSettings.billing_config.isShowBillingAddress1 %}
+{% assign address1Billing = paymentInfo.address1 %}
+{% assign isShowBillingAddress2 = templateSettings.billing_config.isShowBillingAddress2 %}
+{% assign address2Billing = paymentInfo.address2 %}
+{% assign isShowBillingCountry = templateSettings.billing_config.isShowBillingCountry %}
+{% assign countryBilling = paymentInfo.country %}
+{% assign isShowBillingPhone = templateSettings.billing_config.isShowBillingPhone %}
+{% assign phoneBilling = paymentInfo.phone %}
+{% assign isShowBillingEmail = templateSettings.billing_config.isShowBillingEmail %}
+{% assign billingEmail = customer.email %}
+{% assign isShowBillingCustomerMetafield = templateSettings.billing_config.isShowBillingCustomerMetafield %}
+{% assign customerMetafieldsChoiceListSelected = templateSettings.billing_config.customerMetafieldChoiceListSelected %}
+{% assign isShowBillingCustomerMetafieldsChoiceListSelected = templateSettings.billing_config.customerMetafieldsChoiceListSelected %}
+{% assign billingCustomerMetafieldsSelected = templateSettings.billing_config.customerMetafieldsSelected %}
+{% assign customerDataMetafields = customer.dataMetafields %}
+{% assign billingOrderMetafieldSelected = templateSettings.billing_config.orderMetafieldsSelected %}
+{% assign isShowBillingTaxNumber = templateSettings.billing_config.isShowTaxNumber %}
+{% assign customerTaxNumber = customer.taxNumber %}
+
+{% # Shipping config %}
+{% assign isShowShippingName = templateSettings.shipping_config.isShowShippingName %}
+{% assign isShowShippingCompany = templateSettings.shipping_config.isShowShippingCompany %}
+{% assign isShowShippingAddress1 = templateSettings.shipping_config.isShowShippingAddress1 %}
+{% assign isShowShippingAddress2 = templateSettings.shipping_config.isShowShippingAddress2 %}
+{% assign isShowShippingCountry = templateSettings.shipping_config.isShowShippingCountry %}
+{% assign isShowShippingPhone = templateSettings.shipping_config.isShowShippingPhone %}
+{% assign isShowShippingEmail = templateSettings.shipping_config.isShowShippingEmail %}
+{% assign shippingEmail = customer.email %}
+
+{% # Order config %}
+{% assign defaultOrderBarcodeQrWidth = 104 %}
+{% if templateSettings.order_config.barcodeQrSize %}
+  {% assign orderBarcodeQrWidth = defaultOrderBarcodeQrWidth
+    | times: templateSettings.order_config.barcodeQrSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign orderBarcodeQrWidth = defaultOrderBarcodeQrWidth %}
+{% endif %}
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign isShowOrderNumber = templateSettings.order_config.isShowOrderNumber %}
+{% assign isShowDocumentNumber = templateSettings.order_config.isShowDocumentNumber %}
+{% assign isShowPurchaseOrderNumber = templateSettings.order_config.isShowPurchaseOrderNumber %}
+{% assign isShowOrderDate = templateSettings.order_config.isShowOrderDate %}
+{% assign isShowDueDate = templateSettings.order_config.isShowDueDate %}
+{% assign isShowCreatedAt = templateSettings.order_config.isShowCreatedAt %}
+{% assign isShowFulfillBy = templateSettings.order_config.isShowFulfillBy %}
+{% assign isShowOrderTags = templateSettings.order_config.isShowOrderTags %}
+{% assign isShowOrderMetaFields = templateSettings.order_config.isShowOrderMetaFields %}
+{% assign orderMetafieldsChoiceListSelected = templateSettings.order_config.orderMetafieldsChoiceListSelected %}
+{% assign orderMetafieldsSelected = templateSettings.order_config.orderMetafieldsSelected %}
+{% assign isShowOrderAdditionalDetails = templateSettings.order_config.isShowOrderAdditionalDetails %}
+{% assign orderAdditionalChoiceListSelected = templateSettings.order_config.additionalChoiceListSelected %}
+{% assign orderAdditionalDetailsSelected = templateSettings.order_config.additionalDetailsSelected %}
+{% assign orderBarcodeQrType = templateSettings.order_config.barcodeQrType %}
+{% assign isShowOrderEmail = templateSettings.order_config.isShowOrderEmail %}
+{% assign orderEmail = shippingAddress.email %}
+{% # Product config %}
+{% assign defaultProductBarcodeQrWidth = 104 %}
+{% if templateSettings.product_config.productBarcodeType %}
+  {% assign productBarcodeQrWidth = defaultProductBarcodeQrWidth
+    | times: templateSettings.product_config.productBarcodeQrSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign productBarcodeQrWidth = defaultProductBarcodeQrWidth %}
+{% endif %}
+
+{% assign defaultProductImageWidth = 32 %}
+{% if templateSettings.product_config.productImageSize %}
+  {% assign productImageWidth = defaultProductImageWidth
+    | times: templateSettings.product_config.productImageSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign productImageWidth = defaultProductImageWidth %}
+{% endif %}
+
+{% assign isShowProductImage = templateSettings.product_config.isShowProductImage %}
+{% assign isShowProductLineFulfillmentLocation = templateSettings.product_config.isShowLineFulfillmentLocation %}
+{% assign isShowProductWeight = templateSettings.product_config.isShowProductWeight %}
+{% assign isShowProductQuantity = templateSettings.product_config.isShowProductQuantity %}
+{% assign isShowProductUnitPrice = templateSettings.product_config.isShowProductUnitPrice %}
+{% assign isShowProductPrice = templateSettings.product_config.isShowProductPrice %}
+{% assign isShowProductDiscount = templateSettings.product_config.isShowProductDiscount %}
+{% assign isShowProductTaxPercent = templateSettings.product_config.isShowProductTaxPercent %}
+{% assign isShowProductTaxAmount = templateSettings.product_config.isShowProductTaxAmount %}
+{% assign isShowProductPriceExcludeTax = templateSettings.product_config.isShowProductPriceExcludeTax %}
+{% assign isShowProductTotal = templateSettings.product_config.isShowProductTotal %}
+{% assign isShowSku = templateSettings.product_config.isShowSku %}
+{% assign isShowProductVariantName = templateSettings.product_config.isShowProductVariantName %}
+{% assign isShowProductVendor = templateSettings.product_config.isShowProductVendor %}
+{% assign isShowProductCountryRegion = templateSettings.product_config.isShowProductCountryRegion %}
+{% assign isShowCommercialInvoiceHsCode = templateSettings.product_config.isShowCommercialInvoiceHsCode %}
+{% assign isShowProductMetafields = templateSettings.product_config.isShowProductMetafields %}
+{% assign productMetafieldsTypeSelect = templateSettings.product_config.productMetafieldsTypeSelect %}
+{% assign productMetafieldsSelected = templateSettings.product_config.productMetafieldsSelected %}
+{% assign isShowVariantMetafields = templateSettings.product_config.isShowVariantMetafields %}
+{% assign variantMetafieldsTypeSelect = templateSettings.product_config.variantMetafieldsTypeSelect %}
+{% assign variantMetafieldsSelected = templateSettings.product_config.variantMetafieldsSelected %}
+{% assign isShowProductCustomAttributes = templateSettings.product_config.isShowProductCustomAttributes %}
+{% assign productAttributesChoiceListSelected = templateSettings.product_config.attributesChoiceListSelected %}
+{% assign productCustomAttributesSelected = templateSettings.product_config.customAttributesSelected %}
+{% assign itemProductBarcodeType = templateSettings.product_config.productBarcodeType %}
+{% assign itemProductQrDataType = templateSettings.product_config.productQrDataType %}
+{% assign itemProductBarcodeDataType = templateSettings.product_config.productBarcodeDataType %}
+{% assign taxProductType = templateSettings.product_config.taxProductType %}
+{% assign isShowProductCompareAtPrice = templateSettings.product_config.isShowProductCompareAtPrice %}
+{% assign isShowProductDiscountDetail = templateSettings.product_config.isShowProductDiscountDetail %}
+{% assign isShowTaxPercentTaxName = templateSettings.product_config.isShowTaxPercentTaxName %}
+{% assign isShowTaxAmountTaxName = templateSettings.product_config.isShowTaxAmountTaxName %}
+{% assign productColWidth = productImageWidth | plus: 8 %}
+
+{% # Total config %}
+{% assign isShowDiscount = templateSettings.total_config.isShowDiscount %}
+{% assign isShowDiscountDetail = templateSettings.total_config.isShowDiscountDetail %}
+{% assign isShowShipping = templateSettings.total_config.isShowShipping %}
+{% assign isShowShippingMethod = templateSettings.total_config.isShowShippingMethod %}
+{% assign isShowShippingDiscount = templateSettings.total_config.isShowShippingDiscount %}
+{% assign isShowTotalExcludeTax = templateSettings.total_config.isShowTotalExcludeTax %}
+{% assign isShowDuties = templateSettings.total_config.isShowDuties %}
+{% assign isShowTaxes = templateSettings.total_config.isShowTaxes %}
+{% assign isShowTaxDetails = templateSettings.total_config.isShowTaxDetails %}
+{% assign isShowTaxExempt = templateSettings.total_config.isShowTaxExempt %}
+{% assign taxExemptMessage = templateSettings.total_config.taxExemptMessage %}
+{% assign isShowOrderPaidByCustomer = templateSettings.total_config.isShowOrderPaidByCustomer %}
+{% assign isShowOrderRefundAmount = templateSettings.total_config.isShowOrderRefundAmount %}
+{% assign isShowOrderNetPayment = templateSettings.total_config.isShowOrderNetPayment %}
+{% assign isShowBalance = templateSettings.total_config.isShowBalance %}
+{% assign isShowPaymentMethod = templateSettings.total_config.isShowPaymentMethod %}
+{% assign isShowTransactionPaymentMethod = templateSettings.total_config.isShowTransactionPaymentMethod %}
+{% assign isShowTransactionCardDetails = templateSettings.total_config.isShowTransactionCardDetails %}
+{% assign isShowTransactions = isShowTransactionCardDetails or isShowTransactionPaymentMethod %}
+{% capture transactionsValue %}
+  {%- if isShowTransactionPaymentMethod -%}{{ paymentInfo.paymentMethodName }}{%- endif -%}
+  {%- if isShowTransactionPaymentMethod and isShowTransactionCardDetails %} - {% endif -%}
+  {%- if isShowTransactionCardDetails -%}{{ paymentInfo.cardType }}{%- endif -%}
+{% endcapture %}
+{% assign transactionsValue = transactionsValue | strip %}
+{% assign isShowTotalWeight = templateSettings.total_config.isShowTotalWeight %}
+{% assign isShowTotalQuantity = templateSettings.total_config.isShowTotalQuantity %}
+{% assign isShowPaymentMethodBlock = isShowPaymentMethod and paymentInfo.paymentMethod != blank %}
+{% assign isShowTransactionBlock = isShowTransactions and transactionsValue != blank %}
+
+{% # Note additional config %}
+{% assign defaultAdditionalBarcodeQrWidth = 104 %}
+{% if templateSettings.note_additional_config.barcodeQrSize %}
+  {% assign additionalBarcodeQrWidth = defaultAdditionalBarcodeQrWidth
+    | times: templateSettings.note_additional_config.barcodeQrSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign additionalBarcodeQrWidth = defaultAdditionalBarcodeQrWidth %}
+{% endif %}
+
+{% assign defaultAdditionalImageWidth = 104 %}
+{% if templateSettings.note_additional_config.additionalImageSize %}
+  {% assign additionalImageWidth = defaultAdditionalImageWidth
+    | times: templateSettings.note_additional_config.additionalImageSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign additionalImageWidth = defaultAdditionalImageWidth %}
+{% endif %}
+
+{% assign additionalQrBarcode = order.name %}
+{% if templateSettings.note_additional_config.barcodeSelectContent == 'custom_text'
+  and templateSettings.note_additional_config.barcodeQrType == 'barcode'
+%}
+  {% assign additionalQrBarcode = templateSettings.note_additional_config.customBarcodeText %}
+{% endif %}
+{% if templateSettings.note_additional_config.qrSelectContent == 'custom_text'
+  and templateSettings.note_additional_config.barcodeQrType == 'qr'
+%}
+  {% assign additionalQrBarcode = templateSettings.note_additional_config.customQrText %}
+{% endif %}
+
+{% assign isShowCustomNotes = templateSettings.note_additional_config.isShowCustomNotes %}
+{% assign customNoteText = templateSettings.note_additional_config.customNoteText %}
+{% assign isShowNoteAdditionalImage = templateSettings.note_additional_config.isShowAdditionalImage %}
+{% assign isShowNoteAdditionalImageTitle = templateSettings.note_additional_config.isShowImageTitle %}
+{% assign noteAdditionalImageTitle = templateSettings.note_additional_config.imageTitle %}
+{% assign noteAdditionalImageUrl = templateSettings.note_additional_config.additionalImageUrl %}
+{% assign isShowNoteAdditionalQrBarcodeTitle = templateSettings.note_additional_config.isShowQrBarcodeTitle %}
+{% assign noteAdditionalQrBarcodeTitle = templateSettings.note_additional_config.qrBarcodeTitle %}
+{% assign noteAdditionalBarcodeQrType = templateSettings.note_additional_config.barcodeQrType %}
+{% assign isShowOrderNotes = templateSettings.note_additional_config.isShowOrderNotes %}
+
+{% # Signature and stamp %}
+{% assign defaultSignatureWidth = 160 %}
+{% if templateSettings.signature_stamp_config.signatureSize %}
+  {% assign signatureWidth = defaultSignatureWidth
+    | times: templateSettings.signature_stamp_config.signatureSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign signatureWidth = defaultSignatureWidth %}
+{% endif %}
+
+{% assign signatureUrl = templateSettings.signature_stamp_config.signatureUrl | default: generalSettings.signatureUrl %}
+{% assign isShowPaidUnpaidWatermark = templateSettings.signature_stamp_config.isShowPaidUnpaidWatermark %}
+{% assign isShowSignature = templateSettings.signature_stamp_config.isShowSignature %}
+
+{% # Other config %}
+{% assign isShowOtherCustomContent = templateSettings.other_config.isShowCustomContent %}
+{% assign otherCustomerContent = templateSettings.other_config.customContent %}
+
+{% assign defaultFooterLogoWidth = 104 %}
+{% if templateSettings.footer_config.logoSize %}
+  {% assign footerLogoWidth = defaultFooterLogoWidth
+    | times: templateSettings.footer_config.logoSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign footerLogoWidth = defaultFooterLogoWidth %}
+{% endif %}
+
+{% # Footer config %}
+{% assign isShowFooterLogo = templateSettings.footer_config.isShowLogo %}
+{% assign footerLogo = templateSettings.footer_config.logoUrl | default: generalSettings.logoUrl %}
+{% assign isShowFooterStoreName = templateSettings.footer_config.isShowStoreName %}
+{% assign isShowFooterCompanyName = templateSettings.footer_config.isShowCompanyName %}
+{% assign isShowFooterTaxNumber = templateSettings.footer_config.isShowTaxNumber %}
+{% assign isShowFooterRegistrationNumber = templateSettings.footer_config.isShowRegistrationNumber %}
+{% assign isShowFooterHeading = templateSettings.footer_config.isShowHeading %}
+{% assign isShowFooterSubcontent = templateSettings.footer_config.isShowSubcontent %}
+
+{% assign isShowFooterAddress = templateSettings.footer_config.isShowAddress %}
+{% assign isShowFooterEmail = templateSettings.footer_config.isShowEmail %}
+{% assign isShowFooterPhone = templateSettings.footer_config.isShowPhone %}
+{% assign isShowFooterWebsite = templateSettings.footer_config.isShowWebsite %}
+{% assign isShowFooterPlatformLogo = templateSettings.footer_config.isShowPlatformLogo %}
+{% assign isShowFooterPlatformName = templateSettings.footer_config.isShowPlatformName %}
+{% assign isShowFooterProfileInfo = templateSettings.footer_config.isShowProfileInfo %}
+{% assign isShowPlatformLogoEmbedProfileUrl = templateSettings.footer_config.isShowPlatformLogoEmbedProfileUrl %}
+{% assign isShowPlatformNameEmbedProfileUrl = templateSettings.footer_config.isShowPlatformNameEmbedProfileUrl %}
+{% assign isShowProfileInfoEmbedProfileUrl = templateSettings.footer_config.isShowProfileInfoEmbedProfileUrl %}
+{% assign profileInfoType = templateSettings.footer_config.profileInfoType %}
+
+{% if templateSettings.footer_config.heading == null %}
+  {% assign footerHeading = label.thankYouText | strip %}
+{% else %}
+  {% assign footerHeading = templateSettings.footer_config.heading | strip %}
+{% endif %}
+
+{% if templateSettings.footer_config.subcontent == null %}
+  {% assign footerSubcontent = label.additionalFooterNotesDetail | strip %}
+{% else %}
+  {% assign footerSubcontent = templateSettings.footer_config.subcontent | strip %}
+{% endif %}
+
+{% assign isShowLogoFooterBlock = isShowFooterLogo and footerLogo != blank %}
+{% assign isShowHeadingContent = isShowFooterHeading and footerHeading != blank %}
+{% assign isShowFooterSubcontentContent = isShowFooterSubcontent and footerSubcontent != blank %}
+{% assign isShowThankYouBlock = isShowFooterSubcontentContent or isShowHeadingContent != blank %}
+
+{% assign isShowStoreContactBlock = false %}
+{% assign isHasFooterStoreNameContent = isShowFooterStoreName and storeName != blank %}
+{% assign isHasFooterCompanyContent = isShowFooterCompanyName and storeCompanyName != blank %}
+{% assign isHasFooterTaxNumberContent = isShowFooterTaxNumber and storeTaxNumber != blank %}
+{% assign isHasFooterRegistrationContent = isShowFooterRegistrationNumber and storeRegistrationNumber != blank %}
+{% if isHasFooterStoreNameContent
+  or isHasFooterCompanyContent
+  or isHasFooterTaxNumberContent
+  or isHasFooterRegistrationContent
+%}
+  {% assign isShowStoreContactBlock = true %}
+{% endif %}
+{% assign socialProfiles = templateSettings.footer_config.socialProfiles %}
+
+{% # Footer contact items - skip when value is blank to avoid empty "Label:" %}
+{% assign hasFooterAddress = isShowFooterAddress and storeAddress != blank %}
+{% assign hasFooterPhone = isShowFooterPhone and storePhone != blank %}
+{% assign hasFooterEmail = isShowFooterEmail and storeEmail != blank %}
+{% assign hasFooterWebsite = isShowFooterWebsite and storeDomain != blank %}
+
+{% # Footer grid layout %}
+{% assign isFooterLogoOnly = isShowLogoFooterBlock
+  and isShowStoreContactBlock == false
+  and isShowThankYouBlock == false %}
+{% assign isFooterStoreContactOnly = isShowLogoFooterBlock == false
+  and isShowStoreContactBlock
+  and isShowThankYouBlock == false %}
+{% assign isFooterThankYouOnly = isShowLogoFooterBlock == false
+  and isShowStoreContactBlock == false
+  and isShowThankYouBlock %}
+{% assign isFooterLogoAndStoreContactOnly = isShowLogoFooterBlock
+  and isShowStoreContactBlock
+  and isShowThankYouBlock == false %}
+{% assign isFooterLogoAndThankYouOnly = isShowLogoFooterBlock
+  and isShowThankYouBlock
+  and isShowStoreContactBlock == false %}
+{% assign isFooterStoreContactAndThankYouOnly = isShowStoreContactBlock
+  and isShowThankYouBlock
+  and isShowLogoFooterBlock == false %}
+{% assign isFooterReorderStoreThankYou = isShowLogoFooterBlock == false %}
+
+{% # Order variable %}
+{% assign total = orderTotal %}
+{% assign orderDiscountDetails = orderTotal.discount.details %}
+{% assign totalShippingValue = total.shipping.value %}
+{% assign totalShippingDetails = total.shipping.details %}
+{% assign totalTaxValue = total.tax.value %}
+{% assign totalTaxDetails = total.tax.details %}
+{% assign subtotalValue = total.subtotal.value %}
+{% assign discountValue = total.discount.value %}
+{% assign grandTotalValue = total.grandTotal.value %}
+{% assign totalPaidValue = total.paid.value %}
+{% assign totalBalanceValue = total.balance.value %}
+{% assign totalDutiesValue = total.duties.value %}
+{% assign totalExcludeTaxValue = total.totalExcludeTax.value %}
+{% assign totalRefundValue = total.refund.value %}
+{% assign totalNetPaymentValue = total.netPayment.value %}
+{% assign documentSymbolContent = order.name %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign orderTags = order.tags %}
+{% assign orderDataMetafields = order.dataMetafields %}
+{% assign orderNotes = order.notes %}
+{% assign shippingCustomerName = shippingAddress.customerName %}
+{% assign shippingCompany = shippingAddress.company %}
+{% assign shippingAddress1 = shippingAddress.address1 %}
+{% assign shippingAddress2 = shippingAddress.address2 %}
+{% assign shippingCountry = shippingAddress.country %}
+{% assign shippingPhone = shippingAddress.phone %}
+{% assign orderName = order.name %}
+{% assign lineItems = invoice.lineItems %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%m/%d/%Y %H:%M:%S' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% case displayFinancialStatus %}
+  {% when 'PAID' %}
+    {% assign current_status_label = label.paidLabel %}
+  {% when 'PARTIALLY_PAID' %}
+    {% assign current_status_label = label.partiallyPaidLabel %}
+  {% when 'PARTIALLY_REFUNDED' %}
+    {% assign current_status_label = label.partiallyRefundedLabel %}
+  {% when 'REFUNDED' %}
+    {% assign current_status_label = label.refundedLabel %}
+  {% when 'AUTHORIZED' %}
+    {% assign current_status_label = label.authorizedLabel %}
+  {% when 'EXPIRED' %}
+    {% assign current_status_label = label.expiredLabel %}
+  {% when 'PENDING' %}
+    {% assign current_status_label = label.pendingLabel %}
+  {% when 'VOIDED' %}
+    {% assign current_status_label = label.voidedLabel %}
+{% endcase %}
+
+{% assign combinedBillingAddress = '' %}
+{% if templateSettings.billing_config.isShowBillingCity and paymentInfo.city != blank %}
+  {% assign combinedBillingAddress = combinedBillingAddress | append: paymentInfo.city %}
+{% endif %}
+
+{% if templateSettings.billing_config.isShowBillingProvince and paymentInfo.province != blank %}
+  {% if combinedBillingAddress != blank %}
+    {% assign combinedBillingAddress = combinedBillingAddress | append: ', ' %}
+  {% endif %}
+  {% assign combinedBillingAddress = combinedBillingAddress | append: paymentInfo.province %}
+{% endif %}
+
+{% if templateSettings.billing_config.isShowBillingZip and paymentInfo.zip != blank %}
+  {% if combinedBillingAddress != blank %}
+    {% assign combinedBillingAddress = combinedBillingAddress | append: ', ' %}
+  {% endif %}
+  {% assign combinedBillingAddress = combinedBillingAddress | append: paymentInfo.zip %}
+{% endif %}
+
+{% assign combinedShippingAddress = '' %}
+{% if templateSettings.shipping_config.isShowShippingCity and shippingAddress.city != blank %}
+  {% assign combinedShippingAddress = combinedShippingAddress | append: shippingAddress.city %}
+{% endif %}
+
+{% if templateSettings.shipping_config.isShowShippingProvince and shippingAddress.province != blank %}
+  {% if combinedShippingAddress != blank %}
+    {% assign combinedShippingAddress = combinedShippingAddress | append: ', ' %}
+  {% endif %}
+  {% assign combinedShippingAddress = combinedShippingAddress | append: shippingAddress.province %}
+{% endif %}
+
+{% if templateSettings.shipping_config.isShowShippingZip and shippingAddress.zip != blank %}
+  {% if combinedShippingAddress != blank %}
+    {% assign combinedShippingAddress = combinedShippingAddress | append: ', ' %}
+  {% endif %}
+  {% assign combinedShippingAddress = combinedShippingAddress | append: shippingAddress.zip %}
+{% endif %}
+
+{% capture fullOrderName %}{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}{% endcapture %}
+{% capture fullInvoiceName %}{{ templateSettings.store_config.invoicePrefix }}{{ invoiceName }}{{ templateSettings.store_config.invoiceSuffix }}{% endcapture %}
+{% capture orderMetafieldsHtml %}
+  {% for orderDataMetafieldItem in orderDataMetafields %}
+    {% assign isAllowedOrderMetafield = false %}
+    {% if orderDataMetafieldItem.key != blank %}
+      {% assign fullKeyOrderMetafield = orderDataMetafieldItem.namespace | append: "." | append: orderDataMetafieldItem.key %}
+      {% if orderMetafieldsChoiceListSelected == 'all' %}
+        {% assign isAllowedOrderMetafield = true %}
+      {% elsif orderMetafieldsChoiceListSelected == 'exclude' %}
+        {% if not orderMetafieldsSelected contains orderDataMetafieldItem.key and not orderMetafieldsSelected contains fullKeyOrderMetafield %}{% assign isAllowedOrderMetafield = true %}{% endif %}
+      {% else %}
+        {% if orderMetafieldsSelected contains orderDataMetafieldItem.key or orderMetafieldsSelected contains fullKeyOrderMetafield %}{% assign isAllowedOrderMetafield = true %}{% endif %}
+      {% endif %}
+    {% endif %}
+
+    {% if isAllowedOrderMetafield %}
+      {% assign orderMetafield = '' %}
+      {% if orderDataMetafieldItem.format == 'date_time' %}
+        {% for item in orderDataMetafieldItem.value %}
+          {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+          {% if forloop.first %}
+            {% capture orderMetafield %}{{ formattedDateTime }}{% endcapture %}
+          {% else %}
+            {% capture orderMetafield %}{{ orderMetafield }}, {{ formattedDateTime }}{% endcapture %}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% assign orderMetafield = orderDataMetafieldItem.value %}
+      {% endif %}
+      <p class="order-metafield-value">{{ orderMetafield }}</p>
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+
+{% capture orderAdditionalDetailsHtml %}
+  {% for orderAdditional in order.additionalDetails %}
+    {% assign isAllowedAdditional = false %}
+    {% if orderAdditionalChoiceListSelected == 'all' %}
+      {% assign isAllowedAdditional = true %}
+    {% elsif orderAdditionalChoiceListSelected == 'exclude' %}
+      {% if not orderAdditionalDetailsSelected contains orderAdditional.key %}{% assign isAllowedAdditional = true %}{% endif %}
+    {% else %}
+      {% if orderAdditionalDetailsSelected contains orderAdditional.key %}{% assign isAllowedAdditional = true %}{% endif %}
+    {% endif %}
+
+    {% if isAllowedAdditional %}
+      <p class="order-additional-detail-value">{{ orderAdditional.key }}: {{ orderAdditional.value }}</p>
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+
+{% capture billingCustomerMetafieldsHtml %}
+  {% assign customerMetafieldSource = customerDataMetafields %}
+  {% if customerMetafieldsChoiceListSelected == 'all' %}
+    {% assign customerMetafieldSource = customer.dataMetafields %}
+  {% endif %}
+  {% for customerDataMetafield in customerMetafieldSource %}
+    {% assign isAllowedBillingCustomerMetafield = false %}
+    {% if customerDataMetafield.key != blank %}
+      {% assign fullKeyCustomerMetafield = customerDataMetafield.namespace | append: "." | append: customerDataMetafield.key %}
+      {% if customerMetafieldsChoiceListSelected == 'all' %}
+        {% assign isAllowedBillingCustomerMetafield = true %}
+      {% elsif customerMetafieldsChoiceListSelected == 'exclude' %}
+        {% if not billingCustomerMetafieldsSelected contains customerDataMetafield.key and not billingCustomerMetafieldsSelected contains fullKeyCustomerMetafield %}{% assign isAllowedBillingCustomerMetafield = true %}{% endif %}
+      {% else %}
+        {% if billingCustomerMetafieldsSelected contains customerDataMetafield.key or billingCustomerMetafieldsSelected contains fullKeyCustomerMetafield %}{% assign isAllowedBillingCustomerMetafield = true %}{% endif %}
+      {% endif %}
+    {% endif %}
+
+    {% if isAllowedBillingCustomerMetafield %}
+      {% assign customerMetafield = '' %}
+      {% if customerDataMetafield.format == 'date_time' %}
+        {% for item in customerDataMetafield.value %}
+          {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+          {% if forloop.first %}
+            {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+          {% else %}
+            {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% assign customerMetafield = customerDataMetafield.value %}
+      {% endif %}
+      <p class="customer-metafield-value">{{ customerMetafield }}</p>
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+
+{% # Label text assign %}
+{% assign shipToLabel = label.shipToLabel %}
+{% assign paymentGatewaysLabel = label.paymentGatewaysLabel %}
+{% assign transactionsLabel = label.transactionsLabel %}
+{% assign billToLabel = label.billToLabel %}
+{% assign taxNumberLabel = label.taxNumberLabel %}
+{% assign registrationNumberLabel = label.registrationNumberLabel %}
+{% assign createByMagestoreLabel = label.createByMagestore %}
+{% assign addressLabel = label.addressLabel %}
+{% assign emailLabel = label.emailLabel %}
+{% assign phoneLabel = label.phoneLabel %}
+{% assign websiteLabel = label.websiteLabel %}
+{% assign instagramLabel = label.instagramLabel %}
+{% assign facebookLabel = label.facebookLabel %}
+{% assign tiktokLabel = label.tiktokLabel %}
+{% assign youtubeLabel = label.youtubeLabel %}
+{% assign googleLabel = label.googleLabel %}
+{% assign pinterestLabel = label.pinterestLabel %}
+{% assign xLabel = label.xLabel %}
+{% assign itemsLabel = label.itemsLabel %}
+{% assign fulfillmentLocationLabel = label.lineItems.fulfillmentLocationLabel %}
+{% assign weightLabel = label.lineItems.weightLabel %}
+{% assign qtyLabel = label.lineItems.qtyLabel %}
+{% assign unitPriceLabel = label.lineItems.unitPriceLabel %}
+{% assign priceLabel = label.lineItems.priceLabel %}
+{% assign discountLabel = label.lineItems.discountLabel %}
+{% assign taxLabel = label.lineItems.taxLabel %}
+{% assign taxAmountLabel = label.lineItems.taxAmountLabel %}
+{% assign priceExcludeTaxLabel = label.lineItems.priceExcludeTaxLabel %}
+{% assign totalLabel = label.lineItems.totalLabel %}
+{% assign vendorLabel = label.lineItems.vendorLabel %}
+{% assign countryRegionLabel = label.lineItems.countryRegionLabel %}
+{% assign hsCodeLabel = label.lineItems.hsCodeLabel %}
+{% assign notesTextLabel = label.notesText %}
+{% assign poNumberTextLabel = label.poNumberText %}
+{% assign orderDateTextLabel = label.orderDateText %}
+{% assign dueDateTextLabel = label.dueDateText %}
+{% assign createdAtTextLabel = label.createdAtText %}
+{% assign fulfillByTextLabel = label.fulfillByText %}
+{% assign totalWeightLabel = label.totalWeightLabel %}
+{% assign totalQuantityLabel = label.totalQuantityLabel %}
+{% assign subtotalTextLabel = label.subtotalText %}
+{% assign discountTextLabel = label.discountText %}
+{% assign shippingTextLabel = label.shippingText %}
+{% assign lineItemsTextLabel = label.lineItems.skuLabel %}
+{% assign totalExcludeTaxTextLabel = label.totalExcludeTaxText %}
+{% assign dutiesLabel = label.dutiesLabel %}
+{% assign taxTextLabel = label.taxText %}
+{% assign grandTotalTextLabel = label.grandTotalText %}
+{% assign paidByCustomerTextLabel = label.paidByCustomerText %}
+{% assign refundedTextLabel = label.refundedText %}
+{% assign netPaymentTextLabel = label.netPaymentText %}
+{% assign balanceTextLabel = label.balanceText %}
+{% assign invoiceTitleLabel = label.invoiceTitle %}
+{% assign orderNumberLabel = label.orderNumberText %}
+{% assign invoiceNumberLabel = label.invoiceNumberText %}
+{% assign emailTextLabel = label.emailText %}

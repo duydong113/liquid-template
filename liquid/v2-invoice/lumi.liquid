@@ -1,0 +1,595 @@
+{% assign pageId = documentId | default: 'lumi-invoice' %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+{% assign storeName = templateSettings.store_config.storeName | default: generalSettings.storeName | default: shop.name | default: 'LUMI TECH INC.' %}
+{% assign storeCompanyName = templateSettings.store_config.companyName | default: generalSettings.companyName | default: 'LUMI TECH INC.' %}
+{% assign storeAddress = templateSettings.store_config.address | default: generalSettings.address | default: '100 Silicon Way, Suite 400, San Francisco, CA 94107' %}
+{% assign storeEmail = templateSettings.footer_config.email | default: generalSettings.email | default: shop.email | default: 'billing@lumi.design' %}
+{% assign storePhone = templateSettings.footer_config.phone | default: generalSettings.phone | default: shop.phone %}
+
+{% assign rawInvoiceNum = customInvoiceNumber | default: order.orderNumber | default: order.name | default: '#LUMI-2026-084' %}
+{% if rawInvoiceNum contains '#' %}
+  {% assign invoiceNumber = rawInvoiceNum %}
+{% else %}
+  {% assign invoiceNumber = '#' | append: rawInvoiceNum %}
+{% endif %}
+
+{% assign orderDateRaw = order.orderDate | default: order.createdAt | default: 'now' %}
+{% assign invoiceDate = orderDateRaw | date: '%B %d, %Y' %}
+
+{% assign dueDateTimestamp = orderDateRaw | date: '%s' | plus: 2592000 %}
+{% assign dueDate = order.paymentTerms.paymentDueDate | default: order.dueDate | default: dueDateTimestamp | date: '%B %d, %Y' %}
+
+{% assign statusRaw = displayFinancialStatus | default: order.financialStatus | default: 'UNPAID' | upcase %}
+{% case statusRaw %}
+  {% when 'PAID' %}
+    {% assign statusText = 'PAID' %}
+  {% when 'PARTIALLY_PAID' %}
+    {% assign statusText = 'PARTIALLY PAID' %}
+  {% when 'REFUNDED' %}
+    {% assign statusText = 'REFUNDED' %}
+  {% when 'PARTIALLY_REFUNDED' %}
+    {% assign statusText = 'PARTIALLY REFUNDED' %}
+  {% when 'AUTHORIZED' %}
+    {% assign statusText = 'AUTHORIZED' %}
+  {% when 'PENDING' %}
+    {% assign statusText = 'PENDING' %}
+  {% when 'VOIDED' %}
+    {% assign statusText = 'VOIDED' %}
+  {% else %}
+    {% assign statusText = 'UNPAID' %}
+{% endcase %}
+
+{% assign clientCompany = paymentInfo.company | default: billingAddress.company | default: customer.company | default: 'Acme Global Tech Solutions' %}
+{% assign clientContact = paymentInfo.customerName | default: billingAddress.name | default: customer.name | default: 'Sarah Jenkins (VP of Engineering)' %}
+{% assign clientAddress1 = paymentInfo.address1 | default: billingAddress.address1 | default: '500 Innovation Blvd, Floor 12' %}
+{% assign clientCity = paymentInfo.city | default: billingAddress.city | default: 'Austin' %}
+{% assign clientProvince = paymentInfo.province | default: billingAddress.province | default: 'TX' %}
+{% assign clientZip = paymentInfo.zip | default: billingAddress.zip | default: '78701' %}
+{% assign clientCountry = paymentInfo.country | default: billingAddress.country | default: '' %}
+{% assign clientEmail = paymentInfo.email | default: customer.email | default: order.email | default: 's.jenkins@acmeglobal.io' %}
+
+{% assign lineItems = invoice.lineItems | default: order.lineItems %}
+{% assign total = orderTotal | default: order.total %}
+
+<style>
+  #{{ pageId }} {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 30px 40px;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'Courier Prime', 'Space Mono', 'JetBrains Mono', 'Roboto Mono', 'Courier New', Courier, monospace !important;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #{{ pageId }} * {
+    box-sizing: border-box;
+    font-family: inherit;
+    color: #000000;
+  }
+
+  #{{ pageId }} .ascii-divider-double {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.5px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 8px 0;
+    color: #000000;
+    user-select: none;
+  }
+
+  #{{ pageId }} .ascii-divider-single {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.5px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 10px 0;
+    color: #000000;
+    user-select: none;
+  }
+
+  #{{ pageId }} .invoice-top-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    margin: 6px 0;
+    text-transform: uppercase;
+  }
+
+  #{{ pageId }} .header-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin: 12px 0 10px 0;
+  }
+
+  #{{ pageId }} .store-meta {
+    flex: 1;
+    padding-right: 20px;
+  }
+
+  #{{ pageId }} .store-meta .store-title {
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  #{{ pageId }} .store-meta .store-line {
+    margin: 1px 0;
+  }
+
+  #{{ pageId }} .invoice-meta {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .invoice-meta-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 1px 0;
+  }
+
+  #{{ pageId }} .invoice-meta-label {
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  #{{ pageId }} .invoice-meta-value {
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .section-heading {
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    margin: 6px 0 2px 0;
+    letter-spacing: 0.5px;
+  }
+
+  #{{ pageId }} .section-sub-underline {
+    font-family: monospace;
+    margin-bottom: 8px;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+
+  #{{ pageId }} .client-info-grid {
+    display: table;
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  #{{ pageId }} .client-info-row {
+    display: table-row;
+  }
+
+  #{{ pageId }} .client-info-label {
+    display: table-cell;
+    width: 175px;
+    padding: 2px 10px 2px 0;
+    font-weight: 400;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .client-info-val {
+    display: table-cell;
+    padding: 2px 0;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0;
+  }
+
+  #{{ pageId }} .items-table th {
+    padding: 4px 6px 6px 0;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: left;
+    text-transform: uppercase;
+    border: none;
+  }
+
+  #{{ pageId }} .items-table th.th-qty {
+    text-align: center;
+    width: 90px;
+  }
+
+  #{{ pageId }} .items-table th.th-rate {
+    text-align: right;
+    width: 110px;
+  }
+
+  #{{ pageId }} .items-table th.th-amount {
+    text-align: right;
+    width: 120px;
+    padding-right: 0;
+  }
+
+  #{{ pageId }} .item-row td {
+    padding: 8px 6px 8px 0;
+    vertical-align: top;
+    border: none;
+  }
+
+  #{{ pageId }} .item-row td.td-qty {
+    text-align: center;
+  }
+
+  #{{ pageId }} .item-row td.td-rate {
+    text-align: right;
+  }
+
+  #{{ pageId }} .item-row td.td-amount {
+    text-align: right;
+    padding-right: 0;
+  }
+
+  #{{ pageId }} .item-title {
+    font-weight: 400;
+    margin-bottom: 3px;
+  }
+
+  #{{ pageId }} .item-bullets {
+    margin: 2px 0 0 16px;
+    padding: 0;
+    list-style-type: none;
+  }
+
+  #{{ pageId }} .item-bullets li {
+    position: relative;
+    padding-left: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #111111;
+  }
+
+  #{{ pageId }} .item-bullets li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    font-weight: bold;
+  }
+
+  #{{ pageId }} .totals-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin: 4px 0;
+  }
+
+  #{{ pageId }} .totals-table {
+    border-collapse: collapse;
+    width: 380px;
+  }
+
+  #{{ pageId }} .totals-table td {
+    padding: 2px 0;
+    border: none;
+  }
+
+  #{{ pageId }} .totals-table .total-lbl {
+    text-align: left;
+    font-weight: 400;
+    width: 220px;
+    text-transform: uppercase;
+  }
+
+  #{{ pageId }} .totals-table .total-val {
+    text-align: right;
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .text-red,
+  #{{ pageId }} .text-red * {
+    color: #e53e3e !important;
+    font-weight: 700 !important;
+  }
+
+  #{{ pageId }} .total-due-row td {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  #{{ pageId }} .payment-section {
+    margin-top: 8px;
+  }
+
+  #{{ pageId }} .payment-block {
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  #{{ pageId }} .terms-list {
+    margin: 8px 0 14px 0;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  #{{ pageId }} .terms-list li {
+    margin-bottom: 3px;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .footer-closing {
+    margin-top: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  @media print {
+    body {
+      background-color: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #{{ pageId }} {
+      padding: 10mm 12mm !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+  }
+</style>
+
+<div id="{{ pageId }}">
+  <div class="ascii-divider-double">================================================================================</div>
+  <div class="invoice-top-title">L U M I</div>
+  <div class="ascii-divider-double">================================================================================</div>
+
+  <div class="header-grid">
+    <div class="store-meta">
+      <div class="store-title">{{ storeCompanyName }}</div>
+      <div class="store-line">{{ storeAddress }}</div>
+      <div class="store-line">{{ storeEmail }}</div>
+    </div>
+    <div class="invoice-meta">
+      <div class="invoice-meta-row">
+        <span class="invoice-meta-label">INVOICE NO:</span>
+        <span class="invoice-meta-value">{{ invoiceNumber }}</span>
+      </div>
+      <div class="invoice-meta-row">
+        <span class="invoice-meta-label">DATE:</span>
+        <span class="invoice-meta-value">{{ invoiceDate }}</span>
+      </div>
+      <div class="invoice-meta-row">
+        <span class="invoice-meta-label">DUE DATE:</span>
+        <span class="invoice-meta-value">{{ dueDate }}</span>
+      </div>
+      <div class="invoice-meta-row">
+        <span class="invoice-meta-label">STATUS:</span>
+        <span class="invoice-meta-value">{{ statusText }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ascii-divider-single">--------------------------------------------------------------------------------</div>
+
+  <div class="section-heading">CLIENT INFORMATION</div>
+  <div class="section-sub-underline">------------------</div>
+
+  <div class="client-info-grid">
+    <div class="client-info-row">
+      <div class="client-info-label">Billed To:</div>
+      <div class="client-info-val">{{ clientCompany }}</div>
+    </div>
+    <div class="client-info-row">
+      <div class="client-info-label">Contact Person:</div>
+      <div class="client-info-val">{{ clientContact }}</div>
+    </div>
+    <div class="client-info-row">
+      <div class="client-info-label">Billing Address:</div>
+      <div class="client-info-val">
+        {{ clientAddress1 }}{% if clientCity != blank %}, {{ clientCity }}{% endif %}{% if clientProvince != blank %}, {{ clientProvince }}{% endif %}{% if clientZip != blank %} {{ clientZip }}{% endif %}{% if clientCountry != blank %}, {{ clientCountry }}{% endif %}
+      </div>
+    </div>
+    <div class="client-info-row">
+      <div class="client-info-label">Email:</div>
+      <div class="client-info-val">{{ clientEmail }}</div>
+    </div>
+  </div>
+
+  <div class="ascii-divider-single">--------------------------------------------------------------------------------</div>
+
+  <div class="section-heading">SERVICES &amp; DELIVERABLES</div>
+  <div class="ascii-divider-single">--------------------------------------------------------------------------------</div>
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th class="th-desc">DESCRIPTION</th>
+        <th class="th-qty">QTY/HRS</th>
+        <th class="th-rate">RATE ($)</th>
+        <th class="th-amount">AMOUNT ($)</th>
+      </tr>
+    </thead>
+  </table>
+  <div class="ascii-divider-single" style="margin-top: 0; margin-bottom: 4px;">--------------------------------------------------------------------------------</div>
+
+  <table class="items-table">
+    <tbody>
+      {% if lineItems and lineItems.size > 0 %}
+        {% for item in lineItems %}
+          <tr class="item-row">
+            <td class="td-desc">
+              <div class="item-title">{{ item.name | default: item.title }}</div>
+              {% assign item_properties = item.customAttributes | default: item.properties %}
+              <ul class="item-bullets">
+                {% if item.variantTitle != blank and item.variantTitle != 'Default Title' %}
+                  <li>{{ item.variantTitle }}</li>
+                {% endif %}
+                {% if item.sku != blank %}
+                  <li>SKU: {{ item.sku }}</li>
+                {% endif %}
+                {% for prop in item_properties %}
+                  {% assign prop_key = prop.key | default: prop.name | strip %}
+                  {% assign prop_val = prop.value | strip %}
+                  {% assign first_char = prop_key | slice: 0 %}
+                  {% if first_char != '_' and prop_val != blank %}
+                    <li>{{ prop_key }}: {{ prop_val }}</li>
+                  {% endif %}
+                {% endfor %}
+              </ul>
+            </td>
+            <td class="td-qty">{{ item.quantity | default: item.qty }}</td>
+            <td class="td-rate">{{ item.unitPrice | default: item.price }}</td>
+            <td class="td-amount">{{ item.rowTotal | default: item.linePrice }}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr class="item-row">
+          <td class="td-desc">
+            <div class="item-title">LUMI Design System – UI/UX Architecture</div>
+            <ul class="item-bullets">
+              <li>Core component library tokens</li>
+              <li>Dark mode accessibility guidelines</li>
+            </ul>
+          </td>
+          <td class="td-qty">40</td>
+          <td class="td-rate">150.00</td>
+          <td class="td-amount">6,000.00</td>
+        </tr>
+        <tr class="item-row">
+          <td class="td-desc">
+            <div class="item-title">Custom Billing Interface Integration</div>
+            <ul class="item-bullets">
+              <li>React &amp; Tailwind UI implementation</li>
+              <li>Automated PDF export pipeline</li>
+            </ul>
+          </td>
+          <td class="td-qty">25</td>
+          <td class="td-rate">160.00</td>
+          <td class="td-amount">4,000.00</td>
+        </tr>
+        <tr class="item-row">
+          <td class="td-desc">
+            <div class="item-title">SaaS Dashboard Metrics &amp; Analytics</div>
+            <ul class="item-bullets">
+              <li>Real-time data visualization charts</li>
+            </ul>
+          </td>
+          <td class="td-qty">15</td>
+          <td class="td-rate">140.00</td>
+          <td class="td-amount">2,100.00</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  <div class="ascii-divider-single">--------------------------------------------------------------------------------</div>
+
+  <div class="totals-container">
+    <table class="totals-table">
+      <tbody>
+        <tr class="text-red">
+          <td class="total-lbl">SUBTOTAL:</td>
+          <td class="total-val">{{ total.subtotal.value | default: '12,100.00' }}</td>
+        </tr>
+
+        {% if total.taxes and total.taxes.size > 0 %}
+          {% for tax_line in total.taxes %}
+            <tr>
+              <td class="total-lbl">TAX ({{ tax_line.rate | times: 100 }}%):</td>
+              <td class="total-val">{{ tax_line.value }}</td>
+            </tr>
+          {% endfor %}
+        {% elsif total.tax.value != blank and total.tax.value != '$0.00' and total.tax.value != '0.00' and total.tax.value != '0' %}
+          <tr>
+            <td class="total-lbl">TAX:</td>
+            <td class="total-val">{{ total.tax.value }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td class="total-lbl">TAX (8.25%):</td>
+            <td class="total-val">Waived / Incl.</td>
+          </tr>
+        {% endif %}
+
+        {% if total.shipping.value != blank and total.shipping.value != '$0.00' and total.shipping.value != '0.00' and total.shipping.value != '0' %}
+          <tr>
+            <td class="total-lbl">SHIPPING:</td>
+            <td class="total-val">{{ total.shipping.value }}</td>
+          </tr>
+        {% endif %}
+
+        {% if total.discount.value != blank and total.discount.value != '$0.00' and total.discount.value != '0.00' and total.discount.value != '0' %}
+          <tr class="text-red">
+            <td class="total-lbl">DISCOUNT:</td>
+            <td class="total-val">({{ total.discount.value }})</td>
+          </tr>
+        {% else %}
+          <tr class="text-red">
+            <td class="total-lbl">DISCOUNT:</td>
+            <td class="total-val">(100.00)</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ascii-divider-single">--------------------------------------------------------------------------------</div>
+
+  <div class="totals-container">
+    <table class="totals-table">
+      <tbody>
+        <tr class="total-due-row text-red">
+          <td class="total-lbl">TOTAL DUE:</td>
+          <td class="total-val">{{ total.grandTotal.value | default: '$12,000.00' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ascii-divider-double">================================================================================</div>
+
+  <div class="payment-section">
+    <div class="section-heading">PAYMENT INSTRUCTIONS</div>
+    <div class="section-sub-underline">--------------------</div>
+
+    <div class="payment-block">
+      <div><strong>Payment Options (via Bank deposit or Check)</strong></div>
+      <div>Bank – Union Bank of the Philippines</div>
+      <div>Account Name – LUMICANDLESPH OPC</div>
+      <div>Account # - 001490006506</div>
+      <br>
+      <div>Or,</div>
+      <br>
+      <div>Bank – Banco de Oro (BDO)</div>
+      <div>Account Name – LUMICANDLESPH OPC</div>
+      <div>Account # - 000240698592</div>
+    </div>
+
+    <div class="terms-block">
+      <div><strong>Terms &amp; Conditions:</strong></div>
+      <ul class="terms-list">
+        <li>1. Payment is due within 30 days of the invoice issuance date.</li>
+        <li>2. Please include invoice number ({{ invoiceNumber }}) in payment notes.</li>
+        <li>3. For billing queries, contact {{ storeEmail }}.</li>
+      </ul>
+    </div>
+
+    <div class="footer-closing">
+      Thank you for your decision to L.U.M.I / Lighten Up Moods Instantly!
+    </div>
+  </div>
+</div>

@@ -1,0 +1,952 @@
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+    <div class="header-grid">
+      <div class="logo-area">
+        <div class="logo-icon">
+          {% if isShowHeaderLogo %}
+            {% if templateLogo != empty %}
+              {% if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              %}
+                <img src="{{ templateLogo }}" alt="VAKUJA" class="logo-img">
+              {% else %}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="VAKUJA" class="logo-img">
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="info-block store-info">
+          <h3 class="heading store-name">VAKUJA</h3>
+          <p class="store-detail"><strong>Simonas Čubaras</strong></p>
+          <p class="store-detail">Individuali veikla pagal pažymą Nr. 904743</p>
+          <p class="store-detail">Tvenkinių g. 21, Varkaliai, LT-90104, Lietuva</p>
+          <p class="store-detail">dulabriai@gmail.com · +370 629 85911</p>
+          <p class="store-detail">www.vakuja.lt</p>
+        </div>
+      </div>
+
+      <div class="invoice-title-area">
+        <div class="invoice-title-block">
+          <h1 class="invoice-title">SĄSKAITA FAKTŪRA</h1>
+          {% if fullInvoiceName != blank %}
+            <p class="invoice-number subtitle document-number">{{ fullInvoiceName }}</p>
+          {% elsif fullOrderName != blank %}
+            <p class="invoice-number subtitle document-number">{{ fullOrderName }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-block">
+      <div class="info-block">
+        <h3 class="heading">Pirkėjas / gavėjas</h3>
+        {% if billingCustomerName != blank %}
+          <p class="info-name">{{ billingCustomerName }}</p>
+        {% endif %}
+        {% if billingCompany != blank %}
+          <p>{{ billingCompany }}</p>
+        {% endif %}
+        {% if address1Billing != blank %}
+          <p>{{ address1Billing }}</p>
+        {% endif %}
+        {% if address2Billing != blank %}
+          <p>{{ address2Billing }}</p>
+        {% endif %}
+        {% if combinedBillingAddress != blank %}
+          <p>{{ combinedBillingAddress }}</p>
+        {% endif %}
+        {% if countryBilling != blank %}
+          <p>{{ countryBilling }}</p>
+        {% endif %}
+        {% if phoneBilling != blank %}
+          <p>Tel.: {{ phoneBilling }}</p>
+        {% endif %}
+        {% if billingEmail != blank %}
+          <p>El. paštas: {{ billingEmail }}</p>
+        {% endif %}
+        {% if customerTaxNumber != blank %}
+          <p>{{ customerTaxNumber }}</p>
+        {% endif %}
+      </div>
+
+      <div class="info-block">
+        <h3 class="heading">Pristatymas / paštomatas</h3>
+        {% if shippingCustomerName != blank %}
+          <p class="info-name">{{ shippingCustomerName }}</p>
+        {% endif %}
+        {% if shippingCompany != blank %}
+          <p>{{ shippingCompany }}</p>
+        {% endif %}
+        {% if shippingAddress1 != blank %}
+          <p>{{ shippingAddress1 }}</p>
+        {% endif %}
+        {% if shippingAddress2 != blank %}
+          <p>{{ shippingAddress2 }}</p>
+        {% endif %}
+        {% if combinedShippingAddress != blank %}
+          <p>{{ combinedShippingAddress }}</p>
+        {% endif %}
+        {% if shippingCountry != blank %}
+          <p>{{ shippingCountry }}</p>
+        {% endif %}
+        {% if shippingPhone != blank %}
+          <p>Tel.: {{ shippingPhone }}</p>
+        {% endif %}
+        {% if shippingEmail != blank %}
+          <p>El. paštas: {{ shippingEmail }}</p>
+        {% endif %}
+        {% if orderAdditionalDetailsHtml != blank %}
+          {{ orderAdditionalDetailsHtml | raw }}
+        {% endif %}
+      </div>
+
+      <div class="order-detail">
+        <div class="info-block">
+          {% if fullOrderName != blank %}
+            <p>
+              <span class="title-info">Užsakymas: </span
+              ><span class="document-number info-value">{{ fullOrderName }}</span>
+            </p>
+          {% endif %}
+          {% if fullInvoiceName != blank %}
+            <p>
+              <span class="title-info">Sąskaitos Nr.: </span
+              ><span class="document-number info-value">{{ fullInvoiceName }}</span>
+            </p>
+          {% endif %}
+          <p>
+            <span class="title-info">Data: </span>
+            <span class="info-value">
+              {{- order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+            </span>
+          </p>
+          {% if orderEmail != blank %}
+            <p>
+              <span class="title-info">El. paštas: </span><span class="info-value">{{ orderEmail }}</span>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="item-summary-total">
+      <div class="line-items-grid">
+        <div class="items-header">
+          <div class="item-cell col-item-information">
+            <div class="value-container"><p class="title-column-text heading">Prekė</p></div>
+          </div>
+          <div class="item-cell col-qty">
+            <div class="value-container"><p class="title-column-text heading">Kiekis</p></div>
+          </div>
+          <div class="item-cell col-other col-unit-price">
+            <div class="value-container"><p class="title-column-text heading">Vnt. kaina</p></div>
+          </div>
+          <div class="item-cell col-other col-product-total text-end">
+            <div class="value-container"><p class="title-column-text heading">Suma</p></div>
+          </div>
+        </div>
+
+        {% for item in lineItems %}
+          <div class="item-data-row">
+            <div class="item-cell col-item-information">
+              <div class="item-info-detail">
+                <div class="item-info-detail-text">
+                  <p class="heading">{{ item.name }}</p>
+                  {% if item.variantName != blank %}
+                    <p class="sub-detail">{{ item.variantName }}</p>
+                  {% endif %}
+                  {% if item.sku != blank %}
+                    <p class="sub-detail">Prekės kodas: {{ item.sku }}</p>
+                  {% endif %}
+                  {% if item.discounts.size > 0 %}
+                    {% for discountTag in item.discounts %}
+                      <p class="sub-detail">{{ discountTag.title }}: {{ discountTag.valuePositive }}</p>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="item-cell col-qty">
+              <div class="value-container">
+                <p class="qty-value">{{ item.qty }}</p>
+              </div>
+            </div>
+            <div class="item-cell col-other col-unit-price">
+              {% if isShowProductCompareAtPrice %}
+                <p class="unit-price-value strikethrough">{{ item.compareAtPrice }}</p>
+              {% endif %}
+              <p class="unit-price-value">{{ item.unitPrice }}</p>
+            </div>
+            <div class="item-cell col-other col-product-total">
+              <p class="price-row-total-value">{{ item.rowTotal }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="section-summary">
+        {% if isShowPaidUnpaidWatermark %}
+          <div class="paid-stamp">{{ current_status_label }}</div>
+        {% endif %}
+
+        <div class="summary-grid">
+          <div class="notes-area">
+            <div class="info-block">
+              <p class="note-title heading">Pastabos</p>
+              {% if orderNotes != blank %}
+                <p>{{ orderNotes }}</p>
+              {% endif %}
+              {% if customNoteText != blank %}
+                <p>{{ customNoteText }}</p>
+              {% endif %}
+              <p><strong>Pardavėjas nėra PVM mokėtojas. PVM neskaičiuojamas.</strong></p>
+            </div>
+          </div>
+
+          <div class="total-block">
+            <div class="summary-table">
+              <div class="total-line">
+                <span class="summary-title">Prekių suma</span>
+                <span class="total-value">{{ subtotalValue }}</span>
+              </div>
+              {% if isShowDiscount %}
+                <div class="total-line">
+                  <span class="summary-title">Nuolaida</span>
+                  <span class="total-value">{{ discountValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowShipping %}
+                <div class="total-line">
+                  <div>
+                    <span class="summary-title">Pristatymas</span>
+                    {% if isShowShippingMethod %}{{ total.shipping.shippingRateName }}{% endif %}
+                  </div>
+                  <div class="total-value">{{ totalShippingValue }}</div>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="payment-total-block">
+              <div class="total-line">
+                <span class="grand-total-label heading">Iš viso</span>
+                <span class="grand-total-value heading">{{ grandTotalValue }}</span>
+              </div>
+              {% if isShowOrderPaidByCustomer %}
+                <div class="total-line">
+                  <span class="summary-title">Apmokėta</span>
+                  <span class="total-value">{{ totalPaidValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowBalance %}
+                <div class="balance-box">
+                  <span class="balance-label subtitle">Likutis</span>
+                  <span class="balance-value subtitle">{{ totalBalanceValue }}</span>
+                </div>
+              {% endif %}
+            </div>
+
+            {% if isShowPaymentMethodBlock %}
+              <div class="payment-info">
+                <div class="total-line">
+                  <span class="summary-title">Apmokėjimo būdas</span>
+                  <span>{{ paymentInfo.paymentMethod }}</span>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="footer-grid">
+        <div class="store-info-block footer-store-row">
+          <div class="info-block store-info">
+            <h3 class="heading store-name">VAKUJA</h3>
+            <p class="store-detail">Simonas Čubaras · individuali veikla pagal pažymą Nr. 904743</p>
+          </div>
+        </div>
+        <div class="thank-you-info-block">
+          <p class="footer-thankyou-title subtitle">Ačiū, kad pirkote!</p>
+          <p class="footer-thankyou-sub">Sąskaita sugeneruota elektroniniu būdu ir galioja be parašo.</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-links">
+          <p class="footer-links-text store-contact-block">
+            Tvenkinių g. 21, Varkaliai, LT-90104, Lietuva
+            <span class="separator">&bull;</span> dulabriai@gmail.com <span class="separator">&bull;</span> +370 629
+            85911 <span class="separator">&bull;</span> www.vakuja.lt
+          </p>
+        </div>
+      </div>
+
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>
+
+{% # ===== Base Styles ===== %}
+<style>
+    /* ========== Reset & Base ========== */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img {
+    vertical-align: middle;
+  }
+
+  p, h1, h2, h3, h4, h5, h6, span {
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
+    line-height: normal;
+  }
+
+    /* ========== Typography ========== */
+  .header-grid, .overview-block, .item-summary-total, footer {
+    font-weight: 300;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    line-height: normal;
+    color: {{bodyColor}};
+  }
+
+  .section-terms {
+    line-height: normal;
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    font-weight: 300;
+    color: {{ bodyColor }};
+  }
+
+  .section-terms ol, .section-terms ul, .section-terms li {
+    padding: revert;
+  }
+
+  strong {
+    font-weight: 700;
+  }
+
+  @media print {
+    .trademark {
+      display: none;
+    }
+  }
+
+  .info-block,
+  .line-items-grid,
+  .summary-table,
+  .payment-summary-table,
+  .payment-info,
+  .additional-info,
+  .footer-thankyou-sub,
+  .sub-detail {
+    font-size: {{ bodySize }}px;
+    font-family: {{ bodyFont }};
+  }
+
+  .info-block .title,
+  .title-text,
+  .grand-total-label,
+  .grand-total-value {
+    font-size: {{ titleSize }}px;
+    font-weight: 500;
+  }
+
+  .summary-title, .heading, .note-title, .footer-thankyou-title, .title-info, .balance-label, .balance-value {
+    font-weight: 500;
+  }
+
+  .heading, .invoice-title, .trademark, .title-column-text, .footer-thankyou-title, .separator, .balance-box {
+    color: {{headingColor}};
+  }
+
+  .item-info-detail-text .heading {
+    color: {{ bodyColor }};
+  }
+
+  .notes-area .heading {
+    color: {{ bodyColor }};
+  }
+
+  .footer-thankyou-title {
+    text-transform: uppercase;
+  }
+
+  .footer-subtitle {
+    color: #707070;
+  }
+
+  .subtitle {
+    font-size: {{ subtitleSize }}px;
+    font-family: {{ subtitleFont }};
+  }
+
+  .title {
+    font-size: {{ titleSize }}px;
+    font-family: {{ titleFont }};
+  }
+
+  .heading {
+    font-size: {{ headingSize }}px;
+    font-family: {{ headingFont }};
+  }
+
+  .invoice-title {
+    font-family: {{ titleFont }};
+    font-weight: 700;
+    font-size: {{ titleSize }}px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+
+  .invoice-title-block {
+    margin-left: -4px;
+  }
+
+  .invoice-number {
+    color: {{accentColor}};
+  }
+
+  .uppercase {
+    text-transform: uppercase;
+  }
+
+  .strikethrough {
+    text-decoration: line-through;
+  }
+
+  .store-name {
+    text-transform: uppercase;
+  }
+
+  .document-number {
+    white-space: pre;
+  }
+
+  .trademark {
+    text-align: center;
+    line-height: 1.5;
+  }
+
+
+    /* ========== Page ========== */
+  .main-content {
+    position: relative;
+    padding-top: 28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 100%;
+  }
+
+
+    /* ========== Header ========== */
+  .header-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr;
+    row-gap: 32px;
+    column-gap: 32px;
+  }
+
+  .logo-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .info-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .info-block .heading, .info-block .store-detail {
+    width: 100%;
+  }
+
+  .logo-icon img {
+    width: {{ logoWidth }}px;
+  }
+
+  .invoice-title-area {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 16px;
+    height: 100%;
+  }
+
+  .overview-block {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .overview-block .heading {
+    text-transform: uppercase;
+  }
+
+  .order-detail,
+  .item-info-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-info-detail-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+
+    /* ========== Line Items ========== */
+  .line-items-grid {
+    display: grid;
+    width: 100%;
+  }
+
+  .items-header,
+  .item-data-row {
+    display: contents;
+  }
+
+  .items-header > .item-cell {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 1px solid {{accentColor}};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .item-data-row > .item-cell {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 2px;
+    padding-right: 2px;
+    border-bottom: 0.5px solid {{borderColor}};
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .line-items-grid {
+    grid-template-columns: minmax(152px, 1fr) fit-content(108px) minmax(auto, 108px) minmax(auto, 108px);
+  }
+
+  .item-image-col {
+    justify-content: left;
+  }
+
+  .item-image-col img, .item-image-col svg {
+    width: {{ productImageWidth }}px;
+  }
+
+  .col-qty, .col-weight {
+    text-align: center;
+  }
+
+  .item-image-col, .col-fulfil, .col-item-information {
+    text-align: left;
+  }
+
+  .col-unit-price, .col-product-price, .col-product-discount, .col-tax-percent, .col-tax-amount, .col-price-exclude-tax,
+  .col-product-total {
+    text-align: right;
+  }
+
+  .line-items-grid .item-image-col {
+    padding-right: 8px;
+    padding-left: 0px;
+  }
+
+  .column-product-info, .item-data-row {
+    min-width: 112px;
+  }
+
+
+    /* ========== Notes & Additional ========== */
+  .notes-area {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .additional-info {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 0.5px solid {{borderColor}};
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .additional-image {
+    width: {{ additionalImageWidth }}px;
+  }
+
+
+    /* ========== Stamp ========== */
+  .paid-stamp {
+    position: absolute;
+    top: -50px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-14.89deg);
+    font-size: 30px;
+    font-weight: 700;
+    color: rgba(255, 41, 41, 0.6);
+    border: 2px solid rgba(255, 41, 41, 0.6);
+    border-radius: 2px;
+    padding: 2px 5px;
+    line-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    opacity: 1;
+    pointer-events: none;
+    z-index: 50;
+    text-transform: uppercase;
+    max-width: 200px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+
+    /* ========== Summary Grid ========== */
+  .summary-grid {
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 32px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .summary-grid > :first-child {
+    flex: 1;
+  }
+
+  .summary-grid > :last-child {
+    width: 60%;
+    max-width: 384px;
+  }
+
+  .item-summary-total {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-summary {
+    position: relative;
+  }
+
+
+    /* ========== Total ========== */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-table tbody,
+  .payment-summary-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .summary-separator {
+    border-top: 1px solid {{borderColor}};
+    width: 100%;
+  }
+
+  .total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .total-discount, .total-shipping, .total-tax {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .discount-detail, .shipping-detail, .tax-detail {
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tax-exempt {
+    padding-left: 16px;
+  }
+
+
+    /* ========== Grand Total ========== */
+  .grand-total-label {
+    text-transform: uppercase;
+  }
+
+
+    /* ========== Balance Box ========== */
+  .balance-box {
+    display: flex;
+    border-top: 1px solid {{accentColor}};
+    justify-content: space-between;
+    padding-top: 8px;
+  }
+
+  .balance-label {
+    text-transform: uppercase;
+  }
+
+
+    /* ========== Payment ========== */
+  .payment-total-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 0.5px solid {{borderColor}};
+  }
+
+  .payment-info {
+    padding-top: 8px;
+    border-top: 0.5px solid {{borderColor}};
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+
+    /* ========== Barcode / QR ========== */
+  .order-barcode-img svg {
+    width: {{ orderBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .additional-barcode-img svg {
+    width: {{ additionalBarcodeQrWidth }}px;
+    height: auto;
+  }
+
+  .barcode-product-img svg {
+    width: {{ productBarcodeQrWidth }}px;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .order-barcode-img svg text,
+  .additional-barcode-img svg text,
+  .barcode-product-img svg text {
+    font-weight: 300 !important;
+  }
+
+
+    /* ========== Signature ========== */
+  .signature-area {
+    display: flex;
+    justify-content: end;
+  }
+
+  .signature-img {
+    width: {{ signatureWidth }}px;
+  }
+
+
+    /* ========== Footer ========== */
+  footer {
+    background-color: {{footerColor}};
+    margin-left: -28px;
+    margin-right: -28px;
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    gap: 16px;
+    display: flex;
+    flex-direction: column;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 32px;
+  }
+
+  {% if isFooterLogoOnly or isFooterStoreContactOnly or isFooterThankYouOnly %}
+    .footer-store-row, .thank-you-info-block, .footer-right {
+      grid-column: span 3;
+    }
+  {% endif %}
+
+  {% if isFooterLogoAndStoreContactOnly %}
+    .store-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+  {% if isFooterLogoAndThankYouOnly or isFooterStoreContactAndThankYouOnly %}
+    .thank-you-info-block {
+      grid-column: span 2;
+    }
+  {% endif %}
+
+  .footer-store-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .footer-bottom {
+    border-top: 0.5px solid {{borderColor}};
+    padding-top: 16px;
+  }
+
+  .footer-links {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .footer-link-item:last-child > .separator,
+  .social-display > .social-profile-item:last-child > .separator {
+    display: none;
+  }
+
+  .footer-links-text {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .footer-link-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .footer-link-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .footer-links-text .footer-subtitle {
+    white-space: nowrap;
+  }
+
+  .footer-logo-img {
+    width: {{ footerLogoWidth }}px;
+    height: fit-content;
+  }
+
+  .thank-you-info-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.3;
+  }
+
+  .footer-right {
+    justify-content: right;
+    display: flex;
+    gap: 12px;
+  }
+
+  {% if isFooterReorderStoreThankYou %}
+    .store-info-block {
+      order: 2;
+    }
+    .thank-you-info-block {
+      order: 1;
+    }
+  {% endif %}
+  {% if isFooterLogoOnly %}
+    .footer-right {
+      justify-content: flex-start;
+    }
+  {% endif %}
+
+
+    /* ========== Social Profiles ========== */
+  .social-display {
+    display: contents;
+  }
+
+  .social-profile-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .social-profile-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .social-display a {
+    text-decoration-line: none;
+    color: inherit;
+  }
+
+  .social-display a.footer-subtitle {
+    color: #707070;
+  }
+
+  .social-icon {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    vertical-align: middle;
+  }
+
+  .social-icon svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+  }
+</style>

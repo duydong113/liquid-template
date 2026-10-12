@@ -1,0 +1,883 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&display=block');
+</style>
+{% # theme-check-disable UndefinedObject, VariableName %}
+{% assign lineItems = lineItems | default: invoice.lineItems %}
+{% assign orderNumber = order.name | default: fullOrderName %}
+{% assign billingCustomerName = billingCustomerName | default: shippingCustomerName | default: customer.name %}
+{% assign countryBilling = countryBilling | default: shippingCountry | default: 'Japan' %}
+{% assign subtotalValue = subtotalValue | default: orderTotal.subtotal.value | default: total.subtotal.value %}
+{% assign discountValue = discountValue | default: orderTotal.discount.value | default: total.discount.value %}
+{% assign totalShippingValue = totalShippingValue
+  | default: orderTotal.shipping.value
+  | default: total.shipping.value
+%}
+{% assign totalTaxValue = totalTaxValue | default: orderTotal.tax.value | default: total.tax.value %}
+{% assign grandTotalValue = grandTotalValue | default: orderTotal.grandTotal.value | default: total.grandTotal.value %}
+{% assign sansui_receipt_discount_key = discountValue
+  | remove: '-'
+  | remove: '¥'
+  | remove: '￥'
+  | remove: '円'
+  | remove: ','
+  | remove: ' '
+  | strip
+%}
+{% assign sansui_show_discount_row = isShowDiscount %}
+{% if isShowDiscount == null %}
+  {% assign sansui_show_discount_row = true %}
+{% endif %}
+{% if sansui_receipt_discount_key == blank
+  or sansui_receipt_discount_key == '0'
+  or sansui_receipt_discount_key == '0.00'
+-%}
+  {%- assign sansui_show_discount_row = false -%}
+{%- endif %}
+{% if isShowShipping == null %}
+  {% assign isShowShipping = true %}
+{% endif %}
+{% if isShowTaxes == null %}
+  {% assign isShowTaxes = true %}
+{% endif %}
+{% assign sansui_billing_country_key = countryBilling | downcase | strip %}
+{% assign sansui_billing_is_japan = false %}
+{% if sansui_billing_country_key == 'japan'
+  or sansui_billing_country_key == 'jp'
+  or sansui_billing_country_key == '日本'
+%}
+  {% assign sansui_billing_is_japan = true %}
+{% endif %}
+
+{% assign sansui_custom_addressee = custom.metafield.value
+  | default: custom.document_addressee.value
+  | default: custom.document_addressee
+  | strip
+%}
+{% if sansui_custom_addressee != blank %}
+  {% assign sansui_is_custom_addressee = true %}
+  {% assign sansui_billing_name = sansui_custom_addressee | escape %}
+{% else %}
+  {% assign sansui_is_custom_addressee = false %}
+  {% assign sansui_billing_name_source = billingCustomerName | default: shippingCustomerName %}
+  {% assign sansui_billing_name_raw = sansui_billing_name_source
+    | replace: '&amp;nbsp;', ' '
+    | replace: '&nbsp;', ' '
+    | replace: ' ', ' '
+    | replace: '　', ' '
+    | strip
+  %}
+  {% assign sansui_billing_name_parts = sansui_billing_name_raw | split: ' ' %}
+  {% assign sansui_billing_name_count = sansui_billing_name_parts | size %}
+  {% capture sansui_billing_name -%}
+    {%- if sansui_billing_is_japan and sansui_billing_name_count == 2 -%}
+      {{- sansui_billing_name_parts[1] | strip | escape }} {{ sansui_billing_name_parts[0] | strip | escape -}}
+    {%- else -%}
+      {{- sansui_billing_name_raw | escape -}}
+    {%- endif -%}
+  {%- endcapture %}
+{% endif %}
+
+{% assign sansui_status_raw = current_status_label | default: displayFinancialStatus | strip %}
+{% assign sansui_status_upper = sansui_status_raw | upcase %}
+{% assign sansui_receipt_can_issue = false %}
+{% if sansui_status_upper == 'PAID' or sansui_status_raw == 'お支払い済み' or sansui_status_upper contains 'PAID' %}
+  {% assign sansui_receipt_can_issue = true %}
+{% endif %}
+{% capture sansui_status_text -%}
+  {%- case sansui_status_upper -%}
+    {%- when 'PAID' -%}お支払い済み
+    {%- when 'UNPAID' -%}未払い
+    {%- when 'PARTIALLY_PAID' -%}一部支払い済み
+    {%- when 'PARTIALLY PAID' -%}一部支払い済み
+    {%- when 'PENDING' -%}支払い保留中
+    {%- when 'AUTHORIZED' -%}支払い承認済み
+    {%- when 'REFUNDED' -%}返金済み
+    {%- when 'PARTIALLY_REFUNDED' -%}一部返金済み
+    {%- when 'PARTIALLY REFUNDED' -%}一部返金済み
+    {%- when 'VOIDED' -%}無効
+    {%- else -%}{{ sansui_status_raw }}
+  {%- endcase -%}
+{%- endcapture %}
+
+{% if sansui_receipt_can_issue %}
+  <div
+    id="{{ pageId }}"
+    class="content-container preview-container sansui-document"
+    style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0; padding: 0; overflow: hidden; color: #302a25; background: #ffffff; font-family: &quot;Shippori Mincho&quot;, &quot;Yu Mincho&quot;, &quot;Hiragino Mincho ProN&quot;, &quot;Hiragino Mincho Pro&quot;, &quot;Noto Serif JP&quot;, serif; font-size: 10.4px !important; line-height: 1.55;"
+  >
+    <div
+      class="main-content sansui-sheet"
+      style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 12mm 14mm 10mm; overflow: hidden; background: #ffffff; font-size: 10.4px !important;"
+    >
+      <header
+        class="sansui-header"
+        style="box-sizing: border-box; position: relative; padding: 20px 0 18px; border-top: 1.5px solid #514940; border-bottom: 1px solid #cfc5ba; text-align: center;"
+      >
+        {% if sansui_status_text != blank %}
+          <div
+            class="sansui-status"
+            style="box-sizing: border-box; position: absolute; top: 18px; right: 0; min-width: 92px; padding: 4px 9px; border: 1px solid #9c826b; color: #6f5846; font-size: 8.8px !important; letter-spacing: .08em; text-align: center;"
+          >
+            {{ sansui_status_text | strip | escape }}
+          </div>
+        {% endif %}
+        <h1
+          class="sansui-title"
+          style="box-sizing: border-box; margin: 0; font-size: 30px; font-weight: 500; letter-spacing: .42em; line-height: 1.2;"
+        >
+          領収書
+        </h1>
+        <p
+          class="sansui-subtitle"
+          style="box-sizing: border-box; margin: 7px 0 0; color: #8b6f57; font-size: 9px !important; letter-spacing: .34em;"
+        >
+          RECEIPT
+        </p>
+      </header>
+
+      <div
+        class="sansui-meta"
+        style="box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 34px; padding: 7px 0 6px; border-bottom: 1px solid #cfc5ba; font-size: 9.6px !important;"
+      >
+        <span style="box-sizing: border-box;">注文番号&nbsp; {{ orderNumber | default: fullOrderName | escape }}</span>
+        <span style="box-sizing: border-box;"
+          >注文日&nbsp; {{ order.orderDate | date: '%Y/%m/%d', reversedTimezoneOffsetMinutes -}}
+        </span>
+      </div>
+
+      <section
+        class="sansui-receipt-main"
+        style="box-sizing: border-box; margin: 16px 0; padding: 20px 24px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067;"
+      >
+        {% if sansui_billing_name != blank %}
+          <div
+            class="sansui-receipt-addressee"
+            style="box-sizing: border-box; padding-bottom: 9px; border-bottom: 1px solid #d8d0c7; font-size: 16px; font-weight: 700;"
+          >
+            {{ sansui_billing_name -}}
+            {%- unless sansui_is_custom_addressee
+              or sansui_billing_name contains '様'
+              or sansui_billing_name contains '御中'
+            %}
+              様
+            {%- endunless %}
+          </div>
+        {% endif %}
+        <div
+          class="sansui-receipt-amount"
+          style="box-sizing: border-box; display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin: 18px 0 7px; font-size: 28px; font-weight: 700;"
+        >
+          <span
+            class="sansui-receipt-amount-label"
+            style="box-sizing: border-box; color: #7c6753; font-size: 9.6px !important; font-weight: 500; letter-spacing: .12em;"
+            >領収金額</span
+          >
+          <span style="box-sizing: border-box;">{{ grandTotalValue }}</span>
+        </div>
+        <div
+          class="sansui-receipt-purpose"
+          style="box-sizing: border-box; color: #5f554d; font-size: 8.8px !important; text-align: right;"
+        >
+          但し、商品代金・送料として
+        </div>
+      </section>
+
+      {% assign sansui_currency_symbol = '¥' %}
+      {% if grandTotalValue contains '$' %}
+        {% assign sansui_currency_symbol = '$' %}
+      {% elsif grandTotalValue contains '€' %}
+        {% assign sansui_currency_symbol = '€' %}
+      {% elsif grandTotalValue contains '£' %}
+        {% assign sansui_currency_symbol = '£' %}
+      {% endif %}
+
+      {% assign sansui_sum_8_num = 0 %}
+      {% assign sansui_sum_10_num = 0 %}
+      {% assign sansui_has_item_8 = false %}
+      {% assign sansui_has_item_10 = false %}
+
+      {% assign sansui_tax_8_from_details = '' %}
+      {% assign sansui_tax_10_from_details = '' %}
+      {% assign sansui_tax_details_source = totalTaxDetails | default: total.tax.details | default: orderTotal.tax.details %}
+      {% if sansui_tax_details_source != blank %}
+        {% for itemDetail in sansui_tax_details_source %}
+          {% assign td_label = itemDetail.label | default: itemDetail.title | default: '' %}
+          {% assign td_val = itemDetail.value | default: itemDetail.amount | default: itemDetail.price | default: '' %}
+          {% if td_label contains '8%' or td_label contains '8 %' or itemDetail.rate == 0.08 or itemDetail.rate == 8 %}
+            {% assign sansui_tax_8_from_details = td_val %}
+          {% elsif td_label contains '10%' or td_label contains '10 %' or itemDetail.rate == 0.1 or itemDetail.rate == 10 %}
+            {% assign sansui_tax_10_from_details = td_val %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {% assign sansui_order_tax_lines = order.tax_lines | default: order.taxLines | default: taxLines %}
+      {% if sansui_tax_8_from_details == blank and sansui_order_tax_lines != blank %}
+        {% for tl in sansui_order_tax_lines %}
+          {% assign tl_title = tl.title | default: '' %}
+          {% if tl_title contains '8%' or tl.rate == 0.08 or tl.rate == 8 %}
+            {% assign sansui_tax_8_from_details = tl.price | default: tl.amount %}
+          {% elsif tl_title contains '10%' or tl.rate == 0.1 or tl.rate == 10 %}
+            {% assign sansui_tax_10_from_details = tl.price | default: tl.amount %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {% assign sansui_order_has_8_tax = false %}
+      {% if sansui_tax_8_from_details != blank %}
+        {% assign sansui_order_has_8_tax = true %}
+      {% endif %}
+      {% assign sansui_order_has_10_tax = false %}
+      {% if sansui_tax_10_from_details != blank %}
+        {% assign sansui_order_has_10_tax = true %}
+      {% endif %}
+
+      {% for item in lineItems %}
+        {% assign item_is_8 = false %}
+        {% assign item_is_10 = false %}
+
+        {% if item.taxLines and item.taxLines.size > 0 %}
+          {% for tl in item.taxLines %}
+            {% assign tl_str = tl.title | append: ' ' | append: tl.rate | append: ' ' | append: tl.percentage %}
+            {% if tl_str contains '8%' or tl_str contains '0.08' or tl.rate == 0.08 or tl.percentage == 8 %}
+              {% assign item_is_8 = true %}
+            {% elsif tl_str contains '10%' or tl_str contains '0.1' or tl.rate == 0.1 or tl.percentage == 10 %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+
+        {% if item_is_8 == false and item_is_10 == false and item.tax_lines and item.tax_lines.size > 0 %}
+          {% for tl in item.tax_lines %}
+            {% assign tl_str = tl.title | append: ' ' | append: tl.rate %}
+            {% if tl_str contains '8%' or tl_str contains '0.08' or tl.rate == 0.08 %}
+              {% assign item_is_8 = true %}
+            {% elsif tl_str contains '10%' or tl_str contains '0.1' or tl.rate == 0.1 %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+
+        {% if item_is_8 == false and item_is_10 == false and item.taxItems and item.taxItems.size > 0 %}
+          {% for ti in item.taxItems %}
+            {% assign ti_str = ti.title | append: ' ' | append: ti.percentage | append: ' ' | append: ti.rate %}
+            {% if ti_str contains '8%' or ti.percentage == 8 or ti.percentage == '8%' or ti.percentage == 8.0 %}
+              {% assign item_is_8 = true %}
+            {% elsif ti_str contains '10%' or ti.percentage == 10 or ti.percentage == '10%' or ti.percentage == 10.0 %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+
+        {% if item_is_8 == false and item_is_10 == false %}
+          {% if item.taxPercent != blank %}
+            {% if item.taxPercent contains '8' %}
+              {% assign item_is_8 = true %}
+            {% elsif item.taxPercent contains '10' %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% elsif item.taxRate != blank %}
+            {% assign r_num = item.taxRate | plus: 0.0 %}
+            {% if r_num == 0.08 or r_num == 8 or r_num == 8.0 %}
+              {% assign item_is_8 = true %}
+            {% elsif r_num == 0.1 or r_num == 0.10 or r_num == 10 or r_num == 10.0 %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% elsif item.taxDescription != blank %}
+            {% if item.taxDescription contains '8%' or item.taxDescription contains '8' %}
+              {% assign item_is_8 = true %}
+            {% elsif item.taxDescription contains '10%' or item.taxDescription contains '10' %}
+              {% assign item_is_10 = true %}
+            {% endif %}
+          {% endif %}
+        {% endif %}
+
+        {% if item_is_8 == false and item_is_10 == false %}
+          {% if sansui_order_has_8_tax %}
+            {% assign item_is_8 = true %}
+          {% elsif sansui_order_has_10_tax %}
+            {% assign item_is_10 = true %}
+          {% else %}
+            {% assign item_is_8 = true %}
+          {% endif %}
+        {% endif %}
+
+        {% assign item_row_raw = item.rowTotal | default: item.price | default: item.linePrice %}
+        {% assign item_row_num = item_row_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+
+        {% if item_is_8 %}
+          {% assign sansui_has_item_8 = true %}
+          {% assign sansui_sum_8_num = sansui_sum_8_num | plus: item_row_num %}
+        {% else %}
+          {% assign sansui_has_item_10 = true %}
+          {% assign sansui_sum_10_num = sansui_sum_10_num | plus: item_row_num %}
+        {% endif %}
+      {% endfor %}
+
+      {% assign shipping_raw = totalShippingValue | default: orderTotal.shipping.value | default: total.shipping.value %}
+      {% assign shipping_num = shipping_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+      {% if shipping_num > 0 %}
+        {% assign sansui_has_item_10 = true %}
+        {% assign sansui_sum_10_num = sansui_sum_10_num | plus: shipping_num %}
+      {% endif %}
+
+      {% assign discount_raw = discountValue | default: orderTotal.discount.value | default: total.discount.value %}
+      {% assign discount_num = discount_raw | remove: '-' | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+      {% if discount_num > 0 %}
+        {% if sansui_sum_8_num >= discount_num and sansui_sum_10_num == 0 %}
+          {% assign sansui_sum_8_num = sansui_sum_8_num | minus: discount_num %}
+        {% elsif sansui_sum_8_num >= discount_num %}
+          {% assign sansui_sum_8_num = sansui_sum_8_num | minus: discount_num %}
+        {% else %}
+          {% assign rem_disc = discount_num | minus: sansui_sum_8_num %}
+          {% assign sansui_sum_8_num = 0 %}
+          {% assign sansui_sum_10_num = sansui_sum_10_num | minus: rem_disc %}
+        {% endif %}
+      {% endif %}
+
+      {% if sansui_tax_8_from_details != blank %}
+        {% assign tax_8_clean = sansui_tax_8_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
+        {% assign tax_8_num = tax_8_clean | plus: 0 %}
+      {% else %}
+        {% assign tax_8_calc = sansui_sum_8_num | times: 80 | divided_by: 108 | plus: 5 | divided_by: 10 %}
+        {% assign tax_8_num = tax_8_calc %}
+      {% endif %}
+
+      {% if sansui_tax_10_from_details != blank %}
+        {% assign tax_10_clean = sansui_tax_10_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
+        {% assign tax_10_num = tax_10_clean | plus: 0 %}
+      {% else %}
+        {% assign tax_10_calc = sansui_sum_10_num | times: 100 | divided_by: 110 | plus: 5 | divided_by: 10 %}
+        {% assign tax_10_num = tax_10_calc %}
+      {% endif %}
+
+      {% capture sansui_tax_8_total_display -%}
+        {{ sansui_currency_symbol -}}
+        {%- if sansui_sum_8_num >= 1000000 -%}
+          {{- sansui_sum_8_num | divided_by: 1000000 }},
+          {%- assign sansui_rem_m = sansui_sum_8_num | modulo: 1000000 | divided_by: 1000 -%}
+          {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
+          {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
+          {%- else -%}{{ sansui_rem_m }}
+          {%- endif -%},
+          {%- assign sansui_rem_k = sansui_sum_8_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- elsif sansui_sum_8_num >= 1000 -%}
+          {{- sansui_sum_8_num | divided_by: 1000 }},
+          {%- assign sansui_rem_k = sansui_sum_8_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- else -%}
+          {{- sansui_sum_8_num -}}
+        {%- endif -%}
+      {%- endcapture %}
+
+      {% capture sansui_tax_8_tax_display -%}
+        {{ sansui_currency_symbol -}}
+        {%- if tax_8_num >= 1000000 -%}
+          {{- tax_8_num | divided_by: 1000000 }},
+          {%- assign sansui_rem_m = tax_8_num | modulo: 1000000 | divided_by: 1000 -%}
+          {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
+          {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
+          {%- else -%}{{ sansui_rem_m }}
+          {%- endif -%},
+          {%- assign sansui_rem_k = tax_8_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- elsif tax_8_num >= 1000 -%}
+          {{- tax_8_num | divided_by: 1000 }},
+          {%- assign sansui_rem_k = tax_8_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- else -%}
+          {{- tax_8_num -}}
+        {%- endif -%}
+      {%- endcapture %}
+
+      {% capture sansui_tax_10_total_display -%}
+        {{ sansui_currency_symbol -}}
+        {%- if sansui_sum_10_num >= 1000000 -%}
+          {{- sansui_sum_10_num | divided_by: 1000000 }},
+          {%- assign sansui_rem_m = sansui_sum_10_num | modulo: 1000000 | divided_by: 1000 -%}
+          {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
+          {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
+          {%- else -%}{{ sansui_rem_m }}
+          {%- endif -%},
+          {%- assign sansui_rem_k = sansui_sum_10_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- elsif sansui_sum_10_num >= 1000 -%}
+          {{- sansui_sum_10_num | divided_by: 1000 }},
+          {%- assign sansui_rem_k = sansui_sum_10_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- else -%}
+          {{- sansui_sum_10_num -}}
+        {%- endif -%}
+      {%- endcapture %}
+
+      {% capture sansui_tax_10_tax_display -%}
+        {{ sansui_currency_symbol -}}
+        {%- if tax_10_num >= 1000000 -%}
+          {{- tax_10_num | divided_by: 1000000 }},
+          {%- assign sansui_rem_m = tax_10_num | modulo: 1000000 | divided_by: 1000 -%}
+          {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
+          {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
+          {%- else -%}{{ sansui_rem_m }}
+          {%- endif -%},
+          {%- assign sansui_rem_k = tax_10_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- elsif tax_10_num >= 1000 -%}
+          {{- tax_10_num | divided_by: 1000 }},
+          {%- assign sansui_rem_k = tax_10_num | modulo: 1000 -%}
+          {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
+          {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
+          {%- else -%}{{ sansui_rem_k }}
+          {%- endif -%}
+        {%- else -%}
+          {{- tax_10_num -}}
+        {%- endif -%}
+      {%- endcapture %}
+
+      {% assign has_tax_8 = false %}
+      {% if sansui_sum_8_num > 0 or tax_8_num > 0 or sansui_has_item_8 %}
+        {% assign has_tax_8 = true %}
+      {% endif %}
+
+      {% assign has_tax_10 = false %}
+      {% if sansui_sum_10_num > 0 or tax_10_num > 0 or sansui_has_item_10 %}
+        {% assign has_tax_10 = true %}
+      {% endif %}
+
+      <h2
+        class="sansui-section-title"
+        style="box-sizing: border-box; margin: 14px 0 6px; padding: 0 0 5px 11px; border-left: 1.5px solid #9b8067; border-bottom: 1px solid #9b8067; font-size: 12.8px; font-weight: 700; letter-spacing: .08em;"
+      >
+        明細
+      </h2>
+      <table
+        class="sansui-items"
+        style="box-sizing: border-box; width: 100%; border-collapse: collapse; table-layout: fixed; break-inside: avoid; page-break-inside: avoid;"
+      >
+        <thead style="box-sizing: border-box;">
+          <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+            <th style="box-sizing: border-box; padding: 6px 8px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #f4f0eb; font-size: 8.8px !important; font-weight: 500; text-align: left;">
+              商品名
+            </th>
+            <th
+              class="sansui-qty"
+              style="box-sizing: border-box; padding: 6px 8px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #f4f0eb; font-size: 8.8px !important; font-weight: 500; text-align: right; width: 72px;"
+            >
+              数量
+            </th>
+            <th
+              class="sansui-money"
+              style="box-sizing: border-box; padding: 6px 8px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #f4f0eb; font-size: 8.8px !important; font-weight: 500; text-align: right; width: 118px; white-space: nowrap;"
+            >
+              金額
+            </th>
+          </tr>
+        </thead>
+        <tbody style="box-sizing: border-box; font-size: 11.2px !important;">
+          {% for item in lineItems %}
+            {% assign item_is_8 = false %}
+            {% if item.taxLines and item.taxLines.size > 0 %}
+              {% for tl in item.taxLines %}
+                {% assign tl_str = tl.title | append: ' ' | append: tl.rate | append: ' ' | append: tl.percentage %}
+                {% if tl_str contains '8%' or tl_str contains '0.08' or tl.rate == 0.08 or tl.percentage == 8 %}
+                  {% assign item_is_8 = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if item_is_8 == false and item.tax_lines and item.tax_lines.size > 0 %}
+              {% for tl in item.tax_lines %}
+                {% assign tl_str = tl.title | append: ' ' | append: tl.rate %}
+                {% if tl_str contains '8%' or tl_str contains '0.08' or tl.rate == 0.08 %}
+                  {% assign item_is_8 = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if item_is_8 == false and item.taxItems and item.taxItems.size > 0 %}
+              {% for ti in item.taxItems %}
+                {% assign ti_str = ti.title | append: ' ' | append: ti.percentage | append: ' ' | append: ti.rate %}
+                {% if ti_str contains '8%' or ti.percentage == 8 or ti.percentage == '8%' or ti.percentage == 8.0 %}
+                  {% assign item_is_8 = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if item_is_8 == false %}
+              {% if item.taxPercent != blank and item.taxPercent contains '8' %}
+                {% assign item_is_8 = true %}
+              {% elsif item.taxRate != blank %}
+                {% assign r_num = item.taxRate | plus: 0.0 %}
+                {% if r_num == 0.08 or r_num == 8 or r_num == 8.0 %}
+                  {% assign item_is_8 = true %}
+                {% endif %}
+              {% elsif item.taxDescription != blank and item.taxDescription contains '8' %}
+                {% assign item_is_8 = true %}
+              {% endif %}
+            {% endif %}
+            {% if item_is_8 == false and sansui_order_has_8_tax %}
+              {% assign item_is_8 = true %}
+            {% elsif item_is_8 == false and sansui_order_has_10_tax == false %}
+              {% assign item_is_8 = true %}
+            {% endif %}
+
+            {% assign sansui_has_compare_price = false %}
+            {% assign sansui_has_line_discount = false %}
+            {% assign sansui_compare_price = item.compareAtPrice | strip %}
+            {% assign sansui_unit_price = item.unitPrice | strip %}
+            {% assign sansui_line_price = item.price | strip %}
+            {% assign sansui_row_total = item.rowTotal | strip %}
+            {% assign sansui_compare_key = sansui_compare_price | downcase %}
+            {% assign sansui_line_price_key = sansui_line_price | downcase %}
+            {% if sansui_compare_price != blank and sansui_compare_price != sansui_unit_price %}
+              {% unless sansui_compare_key contains 'error'
+                or sansui_compare_key contains 'nan'
+                or sansui_compare_key contains 'undefined'
+                or sansui_compare_key contains 'null'
+                or sansui_compare_price == '0'
+                or sansui_compare_price == '¥0'
+                or sansui_compare_price == '￥0'
+                or sansui_compare_price == '0円'
+              %}
+                {% assign sansui_has_compare_price = true %}
+              {% endunless %}
+            {% endif %}
+            {% if sansui_has_compare_price == false
+              and item.discounts.size > 0
+              and sansui_line_price != blank
+              and sansui_line_price != sansui_row_total
+            %}
+              {% unless sansui_line_price_key contains 'error'
+                or sansui_line_price_key contains 'nan'
+                or sansui_line_price_key contains 'undefined'
+                or sansui_line_price_key contains 'null'
+              %}
+                {% assign sansui_has_line_discount = true %}
+              {% endunless %}
+            {% endif %}
+            <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+              <td style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; font-size: 9px !important;">
+                {% if item_is_8 %}※{% endif %}
+                {% if item.name contains '【全国一律 送料無料】' %}
+                  {% assign sansui_free_shipping_parts = item.name | split: '【全国一律 送料無料】' %}
+                  {{ sansui_free_shipping_parts[0] | escape -}}
+                  <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                    >【10,800円以上のご購入で全国一律 送料無料】</span
+                  >
+                  {{- sansui_free_shipping_parts[1] | escape }}
+                {% elsif item.name contains '10,800円以上で送料無料' %}
+                  {% assign sansui_free_shipping_parts = item.name | split: '10,800円以上で送料無料' %}
+                  {{ sansui_free_shipping_parts[0] | escape -}}
+                  <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                    >【10,800円以上のご購入で全国一律 送料無料】</span
+                  >
+                  {{- sansui_free_shipping_parts[1] | escape }}
+                {% elsif item.name contains '10800円以上で送料無料' %}
+                  {% assign sansui_free_shipping_parts = item.name | split: '10800円以上で送料無料' %}
+                  {{ sansui_free_shipping_parts[0] | escape -}}
+                  <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                    >【10,800円以上のご購入で全国一律 送料無料】</span
+                  >
+                  {{- sansui_free_shipping_parts[1] | escape }}
+                {% elsif item.name contains '送料無料' %}
+                  <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;">
+                    {{- item.name | escape -}}
+                  </span>
+                {% else %}
+                  {{ item.name | escape }}
+                {% endif %}
+                {% if item.variantName != blank and item.variantName != 'Default Title' %}
+                  <span
+                    class="sansui-variant"
+                    style="box-sizing: border-box; color: #6b625a; font-size: 6.2px !important;"
+                    >（{{ item.variantName | escape }}）</span
+                  >
+                {% endif %}
+              </td>
+              <td
+                class="sansui-qty"
+                style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; width: 72px; text-align: right;"
+              >
+                {{ item.qty }}
+              </td>
+              <td
+                class="sansui-money"
+                style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; width: 118px; text-align: right; white-space: nowrap; font-size: 9px !important;"
+              >
+                {% if sansui_has_compare_price %}
+                  <span
+                    class="sansui-price-stack"
+                    style="box-sizing: border-box; display: inline-flex; flex-direction: row; align-items: baseline; justify-content: flex-end; gap: 7px; line-height: 1.25;"
+                  >
+                    <del
+                      class="sansui-price-before"
+                      style="box-sizing: border-box; display: inline-grid; grid-template-areas: &quot;overlap&quot;; padding: 0 1px; color: #82786f; font-size: 9px !important; font-weight: 400; text-decoration: none;"
+                      ><span style="grid-area: overlap;"
+                        ><s>{{ sansui_compare_price }}</s></span
+                      ></del
+                    >
+                    <span class="sansui-price-after" style="box-sizing: border-box; color: #302a25; font-weight: 400;">
+                      {{- sansui_unit_price -}}
+                    </span>
+                  </span>
+                {% elsif sansui_has_line_discount %}
+                  <span
+                    class="sansui-price-stack"
+                    style="box-sizing: border-box; display: inline-flex; flex-direction: row; align-items: baseline; justify-content: flex-end; gap: 7px; line-height: 1.25;"
+                  >
+                    <del
+                      class="sansui-price-before"
+                      style="box-sizing: border-box; display: inline-grid; grid-template-areas: &quot;overlap&quot;; padding: 0 1px; color: #82786f; font-size: 9px !important; font-weight: 400; text-decoration: none;"
+                      ><span style="grid-area: overlap;"
+                        ><s>{{ sansui_line_price }}</s></span
+                      ></del
+                    >
+                    <span class="sansui-price-after" style="box-sizing: border-box; color: #302a25; font-weight: 400;">
+                      {{- sansui_row_total -}}
+                    </span>
+                  </span>
+                {% else %}
+                  {{ sansui_row_total }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          {% if isShowShipping %}
+            <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+              <td style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; font-size: 9px !important;">
+                {% if total.shipping.shippingRateName != blank %}
+                  {% if total.shipping.shippingRateName contains '【全国一律 送料無料】' %}
+                    {% assign sansui_free_shipping_parts = total.shipping.shippingRateName
+                      | split: '【全国一律 送料無料】'
+                    %}
+                    {{ sansui_free_shipping_parts[0] | escape -}}
+                    <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                      >【10,800円以上のご購入で全国一律 送料無料】</span
+                    >
+                    {{- sansui_free_shipping_parts[1] | escape }}
+                  {% elsif total.shipping.shippingRateName contains '10,800円以上で送料無料' %}
+                    {% assign sansui_free_shipping_parts = total.shipping.shippingRateName
+                      | split: '10,800円以上で送料無料'
+                    %}
+                    {{ sansui_free_shipping_parts[0] | escape -}}
+                    <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                      >【10,800円以上のご購入で全国一律 送料無料】</span
+                    >
+                    {{- sansui_free_shipping_parts[1] | escape }}
+                  {% elsif total.shipping.shippingRateName contains '10800円以上で送料無料' %}
+                    {% assign sansui_free_shipping_parts = total.shipping.shippingRateName
+                      | split: '10800円以上で送料無料'
+                    %}
+                    {{ sansui_free_shipping_parts[0] | escape -}}
+                    <span class="sansui-free-shipping" style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                      >【10,800円以上のご購入で全国一律 送料無料】</span
+                    >
+                    {{- sansui_free_shipping_parts[1] | escape }}
+                  {% elsif total.shipping.shippingRateName contains '送料無料' %}
+                    <span
+                      class="sansui-free-shipping"
+                      style="box-sizing: border-box; color: #3f6a4f; font-weight: 700;"
+                    >
+                      {{- total.shipping.shippingRateName | escape -}}
+                    </span>
+                  {% else %}
+                    {{ total.shipping.shippingRateName | escape }}
+                  {% endif %}
+                {% else %}
+                  送料
+                {% endif %}
+              </td>
+              <td
+                class="sansui-qty"
+                style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; width: 72px; text-align: right;"
+              ></td>
+              <td
+                class="sansui-money"
+                style="box-sizing: border-box; padding: 7px 8px; border-bottom: 1px solid #d8d0c7; vertical-align: top; width: 118px; text-align: right; white-space: nowrap; font-size: 9px !important;"
+              >
+                {{ totalShippingValue }}
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <table
+        class="sansui-summary"
+        style="box-sizing: border-box; width: 55%; min-width: 260px; margin: 8px 0 6px auto; border-collapse: collapse; break-inside: avoid; page-break-inside: avoid;"
+      >
+        <tbody style="box-sizing: border-box;">
+          {% if sansui_show_discount_row %}
+            <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+              <th style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; font-weight: 400; text-align: left;">
+                割引
+              </th>
+              <td style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; text-align: right; white-space: nowrap;">
+                {{ discountValue }}
+              </td>
+            </tr>
+          {% endif %}
+          <tr class="sansui-grand" style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+            <th style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1.5px solid #514940; font-weight: 700; text-align: left; padding-top: 8px; font-size: 13.6px;">
+              合計（税込）
+            </th>
+            <td style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1.5px solid #514940; text-align: right; white-space: nowrap; padding-top: 8px; font-size: 13.6px; font-weight: 700;">
+              {{ grandTotalValue }}
+            </td>
+          </tr>
+          {% if has_tax_8 %}
+            <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+              <th style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; font-weight: 400; text-align: left; font-size: 9.6px !important;">
+                8%対象
+              </th>
+              <td style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; text-align: right; white-space: nowrap; font-size: 9.6px !important;">
+                {{ sansui_tax_8_total_display }}（うち消費税 {{ sansui_tax_8_tax_display }}）
+              </td>
+            </tr>
+          {% endif %}
+          {% if has_tax_10 %}
+            <tr style="box-sizing: border-box; break-inside: avoid; page-break-inside: avoid;">
+              <th style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; font-weight: 400; text-align: left; font-size: 9.6px !important;">
+                10%対象
+              </th>
+              <td style="box-sizing: border-box; padding: 5px 8px; border-bottom: 1px solid #d8d0c7; text-align: right; white-space: nowrap; font-size: 9.6px !important;">
+                {{ sansui_tax_10_total_display }}（うち消費税 {{ sansui_tax_10_tax_display }}）
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+      {% if has_tax_8 %}
+        <div
+          class="sansui-tax-note"
+          style="box-sizing: border-box; margin-top: 0; margin-bottom: 14px; text-align: right; color: #5f554d; font-size: 8.8px !important;"
+        >
+          ※印は軽減税率（8%）対象
+        </div>
+      {% endif %}
+
+      <div
+        class="sansui-footer-area"
+        style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; margin: 14px 0 0; padding: 0; overflow: hidden; background: #ffffff; break-inside: avoid; page-break-inside: avoid;"
+      >
+        <div
+          class="sansui-footer"
+          style="box-sizing: border-box; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; width: 100%; max-width: 100%; margin: 0; padding: 12px 0 10px; overflow: hidden; border-top: 1px solid #b8aa9d; border-bottom: 1px solid #b8aa9d; break-inside: avoid; page-break-inside: avoid;"
+        >
+          <div style="box-sizing: border-box; flex: 0 1 40%; min-width: 0;">
+            <div
+              class="sansui-brand-kicker"
+              style="box-sizing: border-box; color: #8b6f57; font-size: 9px !important; letter-spacing: .18em;"
+            >
+              東京深川 チャーシュー専門店
+            </div>
+            <div
+              class="sansui-brand-en"
+              style="box-sizing: border-box; margin-top: 2px; font-size: 10px !important; letter-spacing: .25em;"
+            >
+              MEATPORK SANSUI
+            </div>
+            <div
+              class="sansui-brand-ja"
+              style="box-sizing: border-box; margin-top: 2px; font-size: 13.6px; letter-spacing: .13em;"
+            >
+              ミートポーク山水
+            </div>
+          </div>
+          <div
+            class="sansui-company"
+            style="box-sizing: border-box; flex: 1 1 60%; min-width: 0; max-width: 60%; overflow-wrap: anywhere; font-size: 10px !important; line-height: 1.45; text-align: right;"
+          >
+            <div class="sansui-company-name" style="box-sizing: border-box; font-weight: 700;">
+              株式会社マウンテンサイド
+            </div>
+            <div style="box-sizing: border-box;">〒135-0012 東京都江東区海辺5-9</div>
+            <div style="box-sizing: border-box;">適格請求書発行事業者登録番号 T7010901039674</div>
+          </div>
+        </div>
+        <div
+          class="sansui-tagline"
+          style="box-sizing: border-box; padding-top: 9px; color: #8b6f57; font-size: 9px !important; letter-spacing: .27em; text-align: center;"
+        >
+          MEATPORK SANSUI — TOKYO FUKAGAWA
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div
+    id="{{ pageId }}"
+    class="content-container preview-container sansui-document"
+    style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0; padding: 0; overflow: hidden; color: #302a25; background: #ffffff; font-family: &quot;Shippori Mincho&quot;, &quot;Yu Mincho&quot;, &quot;Hiragino Mincho ProN&quot;, &quot;Hiragino Mincho Pro&quot;, &quot;Noto Serif JP&quot;, serif; font-size: 10.4px !important; line-height: 1.55;"
+  >
+    <div
+      class="main-content sansui-sheet"
+      style="box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 12mm 14mm 10mm; overflow: hidden; background: #ffffff; font-size: 10.4px !important;"
+    >
+      <header
+        class="sansui-header"
+        style="box-sizing: border-box; position: relative; padding: 20px 0 18px; border-top: 1.5px solid #514940; border-bottom: 1px solid #cfc5ba; text-align: center;"
+      >
+        {% if sansui_status_text != blank %}
+          <div
+            class="sansui-status"
+            style="box-sizing: border-box; position: absolute; top: 18px; right: 0; min-width: 92px; padding: 4px 9px; border: 1px solid #9c826b; color: #6f5846; font-size: 8.8px !important; letter-spacing: .08em; text-align: center;"
+          >
+            {{ sansui_status_text | strip | escape }}
+          </div>
+        {% endif %}
+        <h1
+          class="sansui-title"
+          style="box-sizing: border-box; margin: 0; font-size: 30px; font-weight: 500; letter-spacing: .42em; line-height: 1.2;"
+        >
+          領収書
+        </h1>
+        <p
+          class="sansui-subtitle"
+          style="box-sizing: border-box; margin: 7px 0 0; color: #8b6f57; font-size: 9px !important; letter-spacing: .34em;"
+        >
+          RECEIPT
+        </p>
+      </header>
+      <div
+        class="sansui-meta"
+        style="box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 34px; padding: 7px 0 6px; border-bottom: 1px solid #cfc5ba; font-size: 9.6px !important;"
+      >
+        <span style="box-sizing: border-box;">注文番号&nbsp; {{ orderNumber | default: fullOrderName | escape }}</span>
+        <span style="box-sizing: border-box;"
+          >注文日&nbsp; {{ order.orderDate | date: '%Y/%m/%d', reversedTimezoneOffsetMinutes -}}
+        </span>
+      </div>
+      <section
+        class="sansui-receipt-gate"
+        style="box-sizing: border-box; max-width: 520px; margin: 34mm auto 0; padding: 28px 24px; border-top: 1px solid #9b8067; border-bottom: 1px solid #9b8067; background: #faf8f5; text-align: center;"
+      >
+        <h2 class="sansui-receipt-gate-title" style="box-sizing: border-box; margin: 0 0 12px; font-size: 14.4px;">
+          領収書はまだ発行できません
+        </h2>
+        <p class="sansui-receipt-gate-text" style="box-sizing: border-box; margin: 0; line-height: 1.8;">
+          お支払い完了後に発行できます。<br style="box-sizing: border-box;">
+          お支払い状況をご確認ください。
+        </p>
+      </section>
+    </div>
+  </div>
+{% endif %}

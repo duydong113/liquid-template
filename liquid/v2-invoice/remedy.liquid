@@ -76,7 +76,34 @@
 {% assign title = label.invoiceTitle %}
 {% assign documentNumberText = label.invoiceNumberText %}
 {% assign totalWeight = invoice.totalWeight %}
-{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
+{% assign totalQuantityOrdered = 0 %}
+{% for item in lineItems %}
+  {% assign check_name = item.name | downcase %}
+  {% assign check_sku = item.sku | downcase %}
+  {% if check_name contains 'package protection'
+    or check_sku contains 'nvdprotection'
+    or check_name contains 'navidium'
+    or check_name contains 'california crv'
+    or check_name contains 'crv'
+    or check_name contains 'redemption value'
+    or check_sku contains 'crv'
+  %}
+    {% continue %}
+  {% endif %}
+  {% assign is_fee_item = false %}
+  {% for attribute in item.customAttributes %}
+    {% assign attr_key_lower = attribute.key | downcase %}
+    {% if attr_key_lower contains '_legacy_product_as_fee' %}
+      {% assign is_fee_item = true %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+  {% if is_fee_item %}
+    {% continue %}
+  {% endif %}
+  {% assign item_qty_num = item.qty | plus: 0 %}
+  {% assign totalQuantityOrdered = totalQuantityOrdered | plus: item_qty_num %}
+{% endfor %}
 {% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
 {% assign templateAlignment = templateSettings.template_static_config.alignment.invoice %}
 {% assign pageId = documentId %}
@@ -414,7 +441,7 @@
     word-wrap: break-word;
     overflow-wrap: break-word;
   }
-  
+
   #{{ pageId }} .total-label-header {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
@@ -1579,6 +1606,29 @@
         </thead>
         <tbody>
           {% for item in lineItems %}
+            {% assign item_name_lower = item.name | downcase %}
+            {% assign item_sku_lower = item.sku | downcase %}
+            {% if item_name_lower contains 'package protection'
+              or item_sku_lower contains 'nvdprotection'
+              or item_name_lower contains 'navidium'
+              or item_name_lower contains 'california crv'
+              or item_name_lower contains 'crv'
+              or item_name_lower contains 'redemption value'
+              or item_sku_lower contains 'crv'
+            %}
+              {% continue %}
+            {% endif %}
+            {% assign is_fee_item = false %}
+            {% for attribute in item.customAttributes %}
+              {% assign attr_key_lower = attribute.key | downcase %}
+              {% if attr_key_lower contains '_legacy_product_as_fee' %}
+                {% assign is_fee_item = true %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+            {% if is_fee_item %}
+              {% continue %}
+            {% endif %}
             {% assign itemMetafield1 = '' %}
             {% assign itemMetafield2 = '' %}
 
@@ -1781,7 +1831,11 @@
               {% endif %}
             </tr>
             {% assign barcode_clean = item.barcode | strip %}
-            {% if templateSettings.product_config.isShowProductBarcode and barcode_clean != empty and barcode_clean != "" and barcode_clean != nil %}
+            {% if templateSettings.product_config.isShowProductBarcode
+              and barcode_clean != empty
+              and barcode_clean != ''
+              and barcode_clean != null
+            %}
               <tr class="product-barcode-img-container {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
                 <td colspan="{{ column_count }}" class="barcode-cell">
                   <p class="text-start barcode-img">

@@ -1,0 +1,1113 @@
+{% # ========================================================================= %}
+{% # ASSIGN VARIABLES & CONFIGURATION %}
+{% # ========================================================================= %}
+
+{% # Document & Page ID %}
+{% assign pageId = documentId | default: 'serlex-document' %}
+
+{% # Timezone offset %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% # Barcode Colors %}
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign colorOrderCode = templateSettings.style_config | ms_get_field: valueOrderColor %}
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+{% assign colorProductCode = templateSettings.style_config | ms_get_field: valueProductColor %}
+
+{% # Customer Info Formatted String %}
+{% assign customerInfo = '' %}
+{% if customer.name and customer.name != '' %}
+  {% assign customerInfo = customer.name %}
+{% endif %}
+{% if customer.email and customer.email != '' %}
+  {% if customerInfo != '' %}
+    {% assign customerInfo = customerInfo | append: ' | ' %}
+  {% endif %}
+  {% assign customerInfo = customerInfo | append: customer.email %}
+{% endif %}
+{% if customer.phone and customer.phone != '' %}
+  {% if customerInfo != '' %}
+    {% assign customerInfo = customerInfo | append: ' | ' %}
+  {% endif %}
+  {% assign customerInfo = customerInfo | append: customer.phone %}
+{% endif %}
+{% assign customerInfo = customerInfo | strip %}
+{% assign firstCharacterCustomer = customerInfo | slice: 0 %}
+{% if firstCharacterCustomer == '|' %}
+  {% assign customerInfo = customerInfo | remove_first: '|' | strip %}
+{% endif %}
+
+{% # Order Metafields %}
+{% assign orderMetafield1 = order.metafield.metafield1 %}
+{% assign orderMetafield2 = order.metafield.metafield2 %}
+{% if orderMetafield1 != '' and orderMetafield2 != '' %}
+  {% assign orderMetafield = orderMetafield1 | append: ' ' | append: orderMetafield2 %}
+{% elsif orderMetafield1 != '' %}
+  {% assign orderMetafield = orderMetafield1 %}
+{% elsif orderMetafield2 != '' %}
+  {% assign orderMetafield = orderMetafield2 %}
+{% else %}
+  {% assign orderMetafield = '' %}
+{% endif %}
+
+{% # Totals & Amounts %}
+{% assign disc = raw_disc | plus: 0 %}
+{% assign subtotal = total.subtotal.value %}
+{% assign shipping = total.shipping.value %}
+{% assign discount = total.discount.value %}
+{% assign vat_amount = total.tax.value %}
+{% assign grand_total = total.grandTotal.value %}
+
+<div id="{{ pageId }}" class="container preview-container">
+  <table class="report-table-wrapper">
+    <!-- Fixed / Repeating Page Header -->
+    <thead class="report-header">
+      <tr>
+        <th class="report-header-cell">
+          <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
+            <header>
+              <div class="container-fluid">
+                <div class="row justify-content-between">
+                  <!-- Left Column with custom Serlex logo -->
+                  <div class="col-8 text-start p-0 d-flex align-items-center">
+                    <img
+                      src="https://www.serlex.ie/cdn/shop/files/thumbnail_Serlex_logo-removebg-preview_350x.png?v=1623537740"
+                      alt="Serlex Logo"
+                      style="max-height: 80px; width: auto;"
+                    />
+                  </div>
+
+                  <!-- Right Column -->
+                  <div class="col-4 text-end p-0 store-info">
+                    <div class="d-inline-block">
+                      {% if logoUrl and logoUrl != empty %}
+                        <img src="{{ logoUrl }}" alt="logo" class="logo-img" />
+                      {% endif %}
+                      <div class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
+                        <p class="email-zip">{{ shop.shopOwnerName }}</p>
+                        <p class="address">
+                          {{ shop.billingAddress.address1 }}, {{ shop.billingAddress.city }},
+                          {{ shop.billingAddress.province }}, {{ shop.billingAddress.country }}
+                          {{ shop.billingAddress.zip }}
+                        </p>
+                        <p class="email-zip">{{ shop.contactEmail }}</p>
+                        <p class="email-zip">{{ shop.billingAddress.phone }}</p>
+                        <p class="vat-number">VAT Number: IE9850251V</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </header>
+          </div>
+        </th>
+      </tr>
+    </thead>
+
+    <!-- Page Body Content (Flows and paginates smoothly) -->
+    <tbody class="report-body">
+      <tr>
+        <td class="report-body-cell">
+          {% if customerInfo and customerInfo != '' %}
+            <div class="customer-container {{ templateSettings.template_static_config.colorSettings.customerContainer }}">
+              <span class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
+                {{- label.customerSectionText -}}
+              </span>
+              <p class="{{ templateSettings.template_static_config.colorSettings.customerInfo }} customer-info">
+                {{ customerInfo }}
+              </p>
+            </div>
+          {% endif %}
+
+          <div class="row infor-overview">
+            <div class="col-4 mx-auto text-start column-container">
+
+              <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title order-overview-section">
+                {{ 'Invoice' }}
+              </h3>
+
+              <p class="order-number">Invoice/{{ order.name }}</p>
+              <p class="order-date-format">
+                {{ label.orderDateText }}: {{ order.orderDate | date: '%d-%m-%Y', reversedTimezoneOffsetMinutes }}
+              </p>
+            </div>
+            <div class="col-4 mx-auto text-center column-container">
+              <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title shipping-section">
+                {{ label.shippingAddress.title }}
+              </h3>
+              <p class="customer-name">{{ shippingAddress.customerName }}</p>
+              <p class="company-name">{{ shippingAddress.company }}</p>
+              <p class="phone">{{ shippingAddress.phone }}</p>
+              <p class="email">{{ shippingAddress.email }}</p>
+              <p class="address">{{ shippingAddress.address }}</p>
+            </div>
+          </div>
+
+          <div class="order-list-container">
+            <div class="order-items-table-container">
+              <table class="table table-items table-order-items">
+                <thead>
+                  <tr class="table-header">
+                    <th class="item-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                      <div class="text-left-value-container">
+                        <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                          {{ label.itemsLabel }}
+                        </p>
+                      </div>
+                    </th>
+
+                    <th class="qty-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                      <div class="text-center-value-container">
+                        <p class="text-center title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                          {{ label.lineItems.qtyLabel }}
+                        </p>
+                      </div>
+                    </th>
+
+                    <th class="price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                      <div class="text-right-value-container">
+                        <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                          {{ label.lineItems.priceLabel }}
+                        </p>
+                      </div>
+                    </th>
+                    <th class="discount-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                      <div class="text-right-value-container">
+                        <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                          {{ label.lineItems.discountLabel }}
+                        </p>
+                      </div>
+                    </th>
+
+                    <th class="total-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                      <div class="text-right-value-container">
+                        <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                          {{ label.lineItems.totalLabel }}
+                        </p>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in lineItems %}
+                    <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+                      <td class="column-product-info">
+                        <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
+                          {{ item.name }}
+                        </p>
+                        <p class="text-start sku-value">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
+                        <p class="text-start variant-value">{{ item.variantName }}</p>
+                      </td>
+                      <td>
+                        <div class="text-center-value-container">
+                          <p class="text-center qty-value">{{ item.qty }}</p>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="text-right-value-container">
+                          <p class="text-end price-value">{{ item.price }}</p>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="text-right-value-container">
+                          <p class="text-end discount-value">{{ item.discount }}</p>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="text-right-value-container">
+                          <p class="text-end price-row-total-value">{{ item.rowTotal }}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="row">
+              <div class="col-6 mx-auto text-start half-line-row">
+                <p class="{{ templateSettings.template_static_config.colorSettings.footerNotes }} footer-notes">
+                  {{ label.thankYouText }}
+                </p>
+                <p class="{{ templateSettings.template_static_config.colorSettings.additionalFooterNotesDetail }} additional-footer-notes">
+                  {{ label.additionalFooterNotesDetail }}
+                </p>
+              </div>
+              <div class="col-6 mx-auto text-end half-line-row">
+                <table class="table table-items table-total-items break-inside-avoid {{ templateSettings.template_static_config.colorSettings.tableTotalItems }}">
+                  <tbody>
+                    <!-- Subtotal -->
+                    <tr class="{{ total.subtotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <p class="text-start total-label {{ total.subtotal.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                          {{ label.subtotalText }}
+                        </p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <p
+                          class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                        ></p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <div class="text-right-value-container">
+                          <p class="text-end total-value {{ total.subtotal.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                            {{ total.subtotal.value }}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Discount -->
+                    <tr class="{{ total.discount.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <td
+                        class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}"
+                        colspan="2"
+                      >
+                        <p class="text-start total-label {{ total.discount.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                          {{ label.discountText }}
+                        </p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <div class="text-right-value-container">
+                          <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                            {{ total.discount.value }}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Shipping -->
+                    <tr class="{{ total.shipping.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <td
+                        class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}"
+                        colspan="2"
+                      >
+                        <p class="text-start total-label {{ total.shipping.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                          <span>{{ label.shippingText }}</span>
+                        </p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <div class="text-right-value-container">
+                          <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                            {{ total.shipping.value }}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- VAT 23% -->
+                    <tr class="{{ total.tax.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <p class="text-start total-label {{ total.tax.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                          {{ label.taxText | default: 'VAT' }}
+                        </p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <p
+                          class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                        ></p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                        <div class="text-right-value-container">
+                          <p class="text-end total-value {{ total.tax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                            {{ total.tax.value }}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Grand Total -->
+                    <tr class="{{ total.grandTotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                        <p class="text-start total-label {{ total.grandTotal.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                          {{ label.grandTotalText }}
+                        </p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                        <p
+                          class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightLabel }}"
+                        ></p>
+                      </td>
+                      <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                        <div class="text-right-value-container">
+                          <p class="text-end total-value {{ total.grandTotal.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                            {{ total.grandTotal.value }}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Footer Brand Logos (only once, after the paginated table) -->
+          <div class="footer-brand-logos">
+            <table>
+              <tr>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/karcher_logo_230x85.jpg?v=1613731627"
+                    alt="Karcher"
+                  >
+                </td>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/download_c92771f5-f987-4a1f-b544-05982698b692_230x85.png?v=1613778124"
+                    alt="Nilfisk"
+                  >
+                </td>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/unger-logo_5d4922b2-35c7-4016-8069-bfc2c7ce8675_230x85.jpg?v=1613777164"
+                    alt="Unger"
+                  >
+                </td>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/moerman-logo_230x85.png?v=1613777951"
+                    alt="Moerman"
+                  >
+                </td>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/1280px-Honda_logo.svg_0840c706-a330-498e-9b2f-535725364d4a_230x85.png?v=1613777341"
+                    alt="Honda"
+                  >
+                </td>
+                <td>
+                  <img
+                    src="https://www.serlex.ie/cdn/shop/files/11ce7f8e9cbbd827a1c26f2c0ce30d881248f368322cf3bedfccdcc5d679fccb_230x85.jpg?v=1613777989"
+                    alt="Loncin"
+                  >
+                </td>
+              </tr>
+            </table>
+          </div>
+</div>
+
+<style>
+  #{{ pageId }} .total-weight-container,
+  #{{ pageId }} .total-quantity-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #{{ pageId }} .total-weight-label,
+  #{{ pageId }} .total-quantity-label {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .content-footer-container {
+    margin-top: 10px;
+  }
+
+  #{{ pageId }} .content-footer-container p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: {{ templateSettings.style_config.color }} !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .line-item-row:not(:has(+ .product-barcode-img-container)) {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td {
+    padding: 0 !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td p {
+    margin: 0 0 16px 0;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .barcode-img {
+    margin-top: 16px;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .barcode-img svg {
+    width: 20%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
+
+<style>
+  #{{ pageId }} .order-barcode-img svg > g {
+    fill: {{ colorOrderCode }} !important;
+  }
+
+  #{{ pageId }} .order-barcode-img svg > path:last-of-type {
+    stroke: {{ colorOrderCode }} !important;
+  }
+
+  #{{ pageId }} .barcode-img svg > g {
+    fill: {{ colorProductCode }} !important;
+  }
+</style>
+
+<style>
+  #{{ pageId }} {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+  }
+
+  #{{ pageId }} * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #{{ pageId }} .container,
+  #{{ pageId }} .container-fluid {
+    width: 100% !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+  }
+
+  #{{ pageId }} .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  #{{ pageId }} .d-flex {
+    display: flex !important;
+  }
+
+  #{{ pageId }} .justify-content-between {
+    justify-content: space-between !important;
+  }
+
+  #{{ pageId }} .align-items-center {
+    align-items: center !important;
+  }
+
+  #{{ pageId }} .col-8 {
+    flex: 0 0 66.666667% !important;
+    max-width: 66.666667% !important;
+    width: 66.666667% !important;
+    box-sizing: border-box !important;
+  }
+
+  #{{ pageId }} .col-4 {
+    flex: 0 0 33.333333% !important;
+    max-width: 33.333333% !important;
+    width: 33.333333% !important;
+    box-sizing: border-box !important;
+  }
+
+  #{{ pageId }} .col-6 {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+    width: 50% !important;
+    box-sizing: border-box !important;
+  }
+
+  #{{ pageId }} .text-start {
+    text-align: left !important;
+  }
+
+  #{{ pageId }} .text-end {
+    text-align: right !important;
+  }
+
+  #{{ pageId }} .text-center {
+    text-align: center !important;
+  }
+
+  #{{ pageId }} .p-0 {
+    padding: 0 !important;
+  }
+
+  #{{ pageId }} .infor-overview {
+    display: flex !important;
+    justify-content: space-between !important;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .logo-img {
+    width: {{ logoWidth }}px;
+  }
+
+  #{{ pageId }} .custom-image-img {
+    width: {{ customImageWidth }}px;
+  }
+
+  #{{ pageId }} .signature-img {
+    max-width: 112px;
+  }
+
+  #{{ pageId }} .report-table-wrapper {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  #{{ pageId }} .report-header-cell,
+  #{{ pageId }} .report-body-cell {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .report-header {
+    display: table-header-group;
+  }
+
+  #{{ pageId }} .report-body {
+    display: table-row-group;
+  }
+
+  #{{ pageId }} .title-type {
+    font-family: {{ templateSettings.style_config.titleFont }};
+    font-size: {{ templateSettings.style_config.titleSize }}px;
+    letter-spacing: {{ templateSettings.style_config.titleLetterSpacing }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+    text-transform: uppercase;
+    height: {{ templateSettings.style_config.titleLineHeight }}px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 300px;
+    max-width: 300px;
+  }
+
+  #{{ pageId }} .section-title {
+    font-family: {{ templateSettings.style_config.headingFont }};
+    font-size: {{ templateSettings.style_config.headingSize }}px;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    text-transform: uppercase;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .color1 {
+    color: {{ templateSettings.style_config.color3 }} !important;
+    border-color: {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .color2 {
+    color: {{ templateSettings.style_config.color2 }} !important;
+    border-color: {{ templateSettings.style_config.color2 }} !important;
+  }
+
+  #{{ pageId }} .color3 {
+    color: {{ templateSettings.style_config.color3 }} !important;
+    border-color: {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .color4 {
+    color: {{ templateSettings.style_config.color4 }} !important;
+    border-color: {{ templateSettings.style_config.color4 }} !important;
+  }
+
+  #{{ pageId }} .color5 {
+    color: {{ templateSettings.style_config.color5 }} !important;
+    border-color: {{ templateSettings.style_config.color5 }} !important;
+  }
+
+  #{{ pageId }} .colorWhite {
+    color: {{ templateSettings.style_config.colorWhite }} !important;
+  }
+
+  #{{ pageId }} .item-detail {
+    padding-left: 20px !important;
+  }
+
+  #{{ pageId }} .table tr, #{{ pageId }} .table td {
+    border: none !important;
+  }
+
+  #{{ pageId }} .order-list-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    margin-bottom: 16px;
+    margin-top: 16px;
+  }
+
+  #{{ pageId }} .order-list-container .table th {
+    background-color: {{ templateSettings.style_config.colorwhite }};
+    border-bottom: 3px solid {{ templateSettings.style_config.color3 }};
+  }
+
+  #{{ pageId }} .social-block a {
+    text-decoration: none;
+  }
+
+  #{{ pageId }} .social-block a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #{{ pageId }} .social-block a svg path {
+    fill: {{ templateSettings.style_config.color4 }} !important;
+  }
+
+  #{{ pageId }} .store-info-section {
+    margin-bottom: 0;
+    text-transform: uppercase;
+  }
+
+  #{{ pageId }} .store-info p {
+    max-width: 100%;
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .store-info p:last-child {
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid !important;
+    border-color: {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} p {
+    color: {{ templateSettings.style_config.color1 }} !important;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .column-container p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .notes-container {
+    margin-bottom: 57px;
+  }
+
+  #{{ pageId }} .notes-container .section-title.note {
+    margin-bottom: 0;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+  }
+
+  #{{ pageId }} .notes-container .text-notes {
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .footer-notes {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin: 7px 0;
+  }
+
+  #{{ pageId }} .additional-footer-notes {
+    font-weight: 400;
+    margin-bottom: 7px;
+  }
+
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 120px;
+    font-size: 10px;
+  }
+
+  #{{ pageId }} .title-column-text {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  #{{ pageId }} .total-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label .label-additional {
+    color: {{ templateSettings.style_config.color3 }};
+    font-weight: 300;
+  }
+
+  #{{ pageId }} .table-total-items .shipping-label-row span {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label.item-detail {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .total-value {
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .grandTotal-label-row td,
+  #{{ pageId }} .netPayment-label-row td,
+  #{{ pageId }} .balance-label-row td,
+  #{{ pageId }} .totalRefund-label-row td {
+    background-color: {{ templateSettings.style_config.colorwhite }};
+    border-bottom: 3px solid {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .table .refundSubtotal-label-row td {
+    border-top: 1px solid {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .grandTotal-label,
+  #{{ pageId }} .netPayment-label,
+  #{{ pageId }} .balance-label,
+  #{{ pageId }} .totalRefund-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .grandTotal-value,
+  #{{ pageId }} .netPayment-value,
+  #{{ pageId }} .balance-value,
+  #{{ pageId }} .totalRefund-value {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .order-barcode-img {
+    width: auto;
+    height: auto;
+  }
+
+  #{{ pageId }} .order-barcode-img svg {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .table-order-items {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 0px;
+  }
+
+  #{{ pageId }} .table-order-items thead tr th p,
+  #{{ pageId }} .table-order-items tbody tr td p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  #{{ pageId }} .order-list-container .table th div p,
+  #{{ pageId }} .order-list-container .table td div p {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .grandTotal-label-row.color1 td {
+    background-color: {{ templateSettings.style_config.color1 }};
+    border-bottom: 3px solid {{ templateSettings.style_config.color3 }};
+  }
+
+  #{{ pageId }} .text-left-value-container {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  #{{ pageId }} .text-center-value-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  #{{ pageId }} .text-right-value-container {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #{{ pageId }} .customer-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    position: relative;
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .infor-overview {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .signature-image {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    height: 109px;
+  }
+
+  #{{ pageId }} .signature-img {
+    width: 168px;
+    height: 100%;
+  }
+
+  #{{ pageId }}.preview-container,
+  .preview-container {
+    position: relative !important;
+    padding: 24px !important;
+    max-width: 100% !important;
+    min-height: calc(297mm - 48px) !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  #{{ pageId }} .report-table-wrapper,
+  .preview-container .report-table-wrapper {
+    width: 100% !important;
+    margin-bottom: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  #{{ pageId }} .bonus-info-order-list {
+    padding-bottom: 16px;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid {{ templateSettings.style_config.color3 }} !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .section-header-container {
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  #{{ pageId }} .table.table-total-items .subtotal-label-row td,
+  #{{ pageId }} .table.table-total-items .totalExcludeTax-label-row td {
+    border-bottom: 1px solid {{ templateSettings.style_config.color3 }} !important;
+  }
+
+  #{{ pageId }} .table.table-total-items td {
+    padding: .25rem .5rem;
+  }
+
+  #{{ pageId }} .table-total-items {
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    table-layout: fixed;
+  }
+
+  #{{ pageId }} .table-order-items td.image-title-column {
+    width: 32px;
+    height: 32px;
+  }
+
+  #{{ pageId }} .table-order-items td.image-title-column .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .table-order-items td,
+  #{{ pageId }} .table-order-items .line-item-row td {
+    padding: 1rem .5rem;
+  }
+
+  #{{ pageId }} .table.table-order-items .line-item-row:last-child,
+  #{{ pageId }} .table.table-order-items .product-barcode-img-container:last-child {
+    border: none !important;
+  }
+
+  #{{ pageId }} .half-line-row > * {
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .half-line-row.text-end {
+    width: 50%;
+    max-width: 50%;
+    overflow: hidden;
+  }
+
+  #{{  pageId }} .table.table-order-items thead tr th {
+    padding: 5px 2px 5px 2px;
+    height: min-content;
+  }
+
+  #{{  pageId }} .table.table-order-items tbody tr td {
+    padding: 16px 2px 16px 2px;
+  }
+
+  #{{ pageId }} .manually-refund {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: bold;
+    padding: 8px 0;
+    line-height: 1;
+    margin-bottom: 16px;
+    font-size: {{ templateSettings.style_config.headingSize }}px;
+    color: {{ templateSettings.style_config.colorWhite }};
+    background-color: {{ templateSettings.style_config.color3 }};
+    border-bottom: 3px solid {{ templateSettings.style_config.color4 }};
+    border-right: 3px solid {{ templateSettings.style_config.color4 }};
+  }
+
+  #{{ pageId }} .footer-brand-logos,
+  .preview-container .footer-brand-logos {
+    margin-top: auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 8px 0 !important;
+    text-align: center !important;
+    background: #ffffff !important;
+  }
+
+  #{{ pageId }} .footer-brand-logos table {
+    width: 100%;
+    margin: 0 auto;
+    border-collapse: collapse;
+  }
+
+  #{{ pageId }} .footer-brand-logos td {
+    padding: 4px 6px;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  #{{ pageId }} .footer-brand-logos img {
+    max-width: 95px;
+    max-height: 40px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: inline-block;
+  }
+
+  @media print {
+    @page {
+      size: auto;
+      margin: 10mm 8mm 12mm 8mm;
+    }
+
+    #{{ pageId }}.preview-container {
+      padding: 0 !important;
+      min-height: 100vh !important;
+      height: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+    }
+
+    #{{ pageId }} .report-table-wrapper {
+      margin-bottom: auto !important;
+      flex: none !important;
+    }
+
+    #{{ pageId }} .trademark {
+      display: none;
+    }
+
+    #{{ pageId }} .footer-brand-logos {
+      margin-top: auto !important;
+      flex-shrink: 0 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 6px 0 0 0 !important;
+      background: #ffffff !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: avoid !important;
+      page-break-after: avoid !important;
+    }
+
+    #{{ pageId }} .report-table-wrapper > thead {
+      display: table-header-group;
+    }
+
+    #{{ pageId }} .report-table-wrapper > tbody {
+      display: table-row-group;
+    }
+
+    #{{ pageId }} .section-header-container,
+    #{{ pageId }} .line-item-row,
+    #{{ pageId }} .half-line-row,
+    #{{ pageId }} .table-total-items {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+  }
+</style>

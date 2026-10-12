@@ -243,6 +243,9 @@
   {% assign column_count = column_count | plus: 1 %}
 {% endif %}
 
+{% comment %} Two additional columns: VAT-inclusive selling price in store's main currency & conversion rate {% endcomment %}
+{% assign column_count = column_count | plus: 2 %}
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Preload Bootstrap CSS from CDN -->
@@ -282,6 +285,121 @@
 {% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
 {% assign templateAlignment = templateSettings.template_static_config.alignment.invoice %}
 {% assign pageId = documentId %}
+
+{% # Currency & Conversion Rate Configuration %}
+{% assign storeCurrencyCode = shop.currency | default: custom.shop.currencyCode | default: custom.currencyCode %}
+{% if storeCurrencyCode == blank and custom.transactions and custom.transactions.size > 0 %}
+  {% for tx in custom.transactions %}
+    {% if tx.amountSet.shopMoney.currencyCode != blank %}
+      {% assign storeCurrencyCode = tx.amountSet.shopMoney.currencyCode %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if storeCurrencyCode == blank and custom.lineItems.nodes and custom.lineItems.nodes.size > 0 %}
+  {% for li in custom.lineItems.nodes %}
+    {% if li.discountedUnitPriceSet.shopMoney.currencyCode != blank %}
+      {% assign storeCurrencyCode = li.discountedUnitPriceSet.shopMoney.currencyCode %}
+      {% break %}
+    {% elsif li.originalUnitPriceSet.shopMoney.currencyCode != blank %}
+      {% assign storeCurrencyCode = li.originalUnitPriceSet.shopMoney.currencyCode %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% assign storeCurrencyCode = storeCurrencyCode | default: 'EUR' %}
+
+{% assign orderCurrencyCode = displayCurrencyCode | default: order.currency | default: order.currencyCode %}
+{% if orderCurrencyCode == blank and custom.transactions and custom.transactions.size > 0 %}
+  {% for tx in custom.transactions %}
+    {% if tx.amountSet.presentmentMoney.currencyCode != blank %}
+      {% assign orderCurrencyCode = tx.amountSet.presentmentMoney.currencyCode %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if orderCurrencyCode == blank %}
+  {% if total.grandTotal.value contains 'CHF' or total.subtotal.value contains 'CHF' %}
+    {% assign orderCurrencyCode = 'CHF' %}
+  {% elsif total.grandTotal.value contains 'PLN' or total.subtotal.value contains 'PLN' or total.grandTotal.value contains 'zł' or total.subtotal.value contains 'zł' %}
+    {% assign orderCurrencyCode = 'PLN' %}
+  {% elsif total.grandTotal.value contains 'EUR' or total.subtotal.value contains 'EUR' or total.grandTotal.value contains '€' or total.subtotal.value contains '€' %}
+    {% assign orderCurrencyCode = 'EUR' %}
+  {% else %}
+    {% assign orderCurrencyCode = 'PLN' %}
+  {% endif %}
+{% endif %}
+
+{% assign detectedConversionRate = 0.0 %}
+
+{% comment %} 1. Try from custom.transactions (Shopify Payments / Gateway transaction amountSet) {% endcomment %}
+{% if custom.transactions and custom.transactions.size > 0 %}
+  {% for tx in custom.transactions %}
+    {% assign p_amt = tx.amountSet.presentmentMoney.amount | plus: 0.0 %}
+    {% assign s_amt = tx.amountSet.shopMoney.amount | plus: 0.0 %}
+    {% if s_amt > 0.0001 and p_amt > 0.0001 %}
+      {% assign detectedConversionRate = p_amt | divided_by: s_amt %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% comment %} 2. Try from custom.lineItems.nodes {% endcomment %}
+{% if detectedConversionRate <= 0.0001 %}
+  {% if custom.lineItems.nodes and custom.lineItems.nodes.size > 0 %}
+    {% for li in custom.lineItems.nodes %}
+      {% assign li_p = li.discountedUnitPriceSet.presentmentMoney.amount | default: li.originalUnitPriceSet.presentmentMoney.amount | plus: 0.0 %}
+      {% assign li_s = li.discountedUnitPriceSet.shopMoney.amount | default: li.originalUnitPriceSet.shopMoney.amount | plus: 0.0 %}
+      {% if li_s > 0.0001 and li_p > 0.0001 %}
+        {% assign detectedConversionRate = li_p | divided_by: li_s %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+{% comment %} 3. Try from totalPriceSet {% endcomment %}
+{% if detectedConversionRate <= 0.0001 %}
+  {% if custom.totalPriceSet.presentmentMoney.amount and custom.totalPriceSet.shopMoney.amount %}
+    {% assign tot_p = custom.totalPriceSet.presentmentMoney.amount | plus: 0.0 %}
+    {% assign tot_s = custom.totalPriceSet.shopMoney.amount | plus: 0.0 %}
+    {% if tot_s > 0.0001 and tot_p > 0.0001 %}
+      {% assign detectedConversionRate = tot_p | divided_by: tot_s %}
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{% comment %} 4. Fallback if rate is still 0 or empty {% endcomment %}
+{% if detectedConversionRate <= 0.0001 %}
+  {% assign detectedConversionRate = 1.0 %}
+{% endif %}
+
+{% assign rateRounded = detectedConversionRate | round: 4 %}
+{% assign rateFormatted = rateRounded | replace: '.', ',' %}
+{% if rateFormatted contains ',' %}
+  {% assign rateParts = rateFormatted | split: ',' %}
+  {% assign rateDecPart = rateParts[1] %}
+  {% if rateDecPart.size == 1 %}
+    {% assign rateFormatted = rateFormatted | append: '000' %}
+  {% elsif rateDecPart.size == 2 %}
+    {% assign rateFormatted = rateFormatted | append: '00' %}
+  {% elsif rateDecPart.size == 3 %}
+    {% assign rateFormatted = rateFormatted | append: '0' %}
+  {% endif %}
+{% else %}
+  {% assign rateFormatted = rateFormatted | append: ',0000' %}
+{% endif %}
+
+{% if label.itemsLabel == 'Articles' or label.invoiceTitle == 'FACTURE' or label.invoiceTitle == 'Facture' %}
+  {% assign storePriceColumnTitle = 'Prix de vente TTC (' | append: storeCurrencyCode | append: ')' %}
+  {% assign conversionRateColumnTitle = 'Taux de conversion' %}
+{% elsif label.itemsLabel contains 'Produkt' or label.itemsLabel contains 'Pozycj' or label.itemsLabel contains 'Artykuł' or label.invoiceTitle contains 'Faktura' %}
+  {% assign storePriceColumnTitle = 'Cena sprzedaży brutto (' | append: storeCurrencyCode | append: ')' %}
+  {% assign conversionRateColumnTitle = 'Kurs wymiany' %}
+{% else %}
+  {% assign storePriceColumnTitle = 'Prix de vente TTC (' | append: storeCurrencyCode | append: ')' %}
+  {% assign conversionRateColumnTitle = 'Taux de conversion' %}
+{% endif %}
 
 {% assign subtotal_formatted = total.subtotal.value | replace: "'", ' ' | replace: '- ', '-' -%}
 {%- if subtotal_formatted contains '.' or subtotal_formatted contains ',' -%}
@@ -2243,6 +2361,20 @@
                   </p>
                 </div>
               </th>
+              <th class="store-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ storePriceColumnTitle }}
+                  </p>
+                </div>
+              </th>
+              <th class="conversion-rate-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ conversionRateColumnTitle }}
+                  </p>
+                </div>
+              </th>
               {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
                 <th class="fulfillmentLocation-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
                   <div class="text-left-value-container">
@@ -2451,6 +2583,56 @@
                       {% endfor %}
                     {% endif %}
                   {% endif %}
+                </td>
+                {% assign customNode = blank %}
+                {% if custom.lineItems.nodes %}
+                  {% assign customNode = custom.lineItems.nodes[forloop.index0] %}
+                {% endif %}
+
+                {% assign itemShopPriceNum = 0.0 %}
+                {% if customNode.discountedUnitPriceSet.shopMoney.amount != blank %}
+                  {% assign itemShopPriceNum = customNode.discountedUnitPriceSet.shopMoney.amount | plus: 0.0 %}
+                {% elsif customNode.originalUnitPriceSet.shopMoney.amount != blank %}
+                  {% assign itemShopPriceNum = customNode.originalUnitPriceSet.shopMoney.amount | plus: 0.0 %}
+                {% endif %}
+
+                {% if itemShopPriceNum <= 0.0001 %}
+                  {% assign rawPriceClean = item.price | remove: "'" | remove: ' ' | remove: 'CHF' | remove: 'EUR' | remove: '€' | remove: 'PLN' | remove: 'zł' | remove: '$US' | replace: ',', '.' | strip | plus: 0.0 %}
+                  {% if rawPriceClean <= 0.0001 %}
+                    {% assign rawPriceClean = item.unitPrice | remove: "'" | remove: ' ' | remove: 'CHF' | remove: 'EUR' | remove: '€' | remove: 'PLN' | remove: 'zł' | remove: '$US' | replace: ',', '.' | strip | plus: 0.0 %}
+                  {% endif %}
+                  {% if detectedConversionRate > 0.0001 %}
+                    {% assign itemShopPriceNum = rawPriceClean | divided_by: detectedConversionRate %}
+                  {% else %}
+                    {% assign itemShopPriceNum = rawPriceClean %}
+                  {% endif %}
+                {% endif %}
+
+                {% assign itemShopPriceFormatted = itemShopPriceNum | ms_format_currency: currency: storeCurrencyCode, fractionDigits: 2, locale: locale %}
+                {% if itemShopPriceFormatted == blank or itemShopPriceFormatted == '' %}
+                  {% assign itemShopPriceRounded = itemShopPriceNum | round: 2 %}
+                  {% assign itemPriceStr = itemShopPriceRounded | append: '' %}
+                  {% if itemPriceStr contains '.' %}
+                    {% assign ipParts = itemPriceStr | split: '.' %}
+                    {% assign ipDec = ipParts[1] %}
+                    {% if ipDec.size == 1 %}
+                      {% assign ipDec = ipDec | append: '0' %}
+                    {% endif %}
+                    {% assign itemShopPriceFormatted = ipParts[0] | append: ',' | append: ipDec | append: ' ' | append: storeCurrencyCode %}
+                  {% else %}
+                    {% assign itemShopPriceFormatted = itemPriceStr | append: ',00 ' | append: storeCurrencyCode %}
+                  {% endif %}
+                {% endif %}
+
+                <td class="column-store-price">
+                  <div class="text-right-value-container">
+                    <p class="text-end store-price-value">{{ itemShopPriceFormatted }}</p>
+                  </div>
+                </td>
+                <td class="column-conversion-rate">
+                  <div class="text-right-value-container">
+                    <p class="text-end conversion-rate-value">{{ rateFormatted }}</p>
+                  </div>
                 </td>
                 {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
                   <td>
@@ -2772,49 +2954,121 @@
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {% assign success_transactions = custom.transactions | where: 'status', 'SUCCESS' %}
+                                    <tbody>
+              {% assign all_txns = custom.transactions | default: order.transactions %}
+              {% assign success_transactions = all_txns | where: 'status', 'SUCCESS' %}
+              {% if success_transactions == blank or success_transactions.size == 0 %}
+                {% assign success_transactions = all_txns | where: 'status', 'success' %}
+              {% endif %}
+              {% if success_transactions == blank or success_transactions.size == 0 %}
+                {% assign success_transactions = all_txns %}
+              {% endif %}
               {% assign row_index = 0 %}
+              {% assign processed_txn_keys = '' %}
+              {% assign has_refund = false %}
 
               {% for item in success_transactions %}
-                {% assign count = 0 %}
-
-                {% for other in success_transactions %}
-                  {% if other.paymentId == item.paymentId %}
-                    {% assign count = count | plus: 1 %}
-                  {% endif %}
-                {% endfor %}
-
-                {% if count == 1 %}
-                  {% assign row_index = row_index | plus: 1 %}
-
-                  <tr class="line-item-row">
-                    <td class="transaction-number">
-                      <p>{{ row_index }}</p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>
-                        {{ item.createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
-                      </p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>{{ item.formattedGateway }}</p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>
-                        {{
-                          item.amountSet.presentmentMoney.amount
-                          | plus: 0
-                          | ms_format_currency:
-                            currency: displayCurrencyCode,
-                            fractionDigits: fractionDigits,
-                            locale: locale
-                        }}
-                      </p>
-                    </td>
-                  </tr>
+                {% assign item_kind_down = item.kind | downcase %}
+                {% if item_kind_down == 'void' %}
+                  {% continue %}
                 {% endif %}
+
+                {% assign current_key = item.id | default: forloop.index %}
+                {% if processed_txn_keys contains current_key %}
+                  {% continue %}
+                {% endif %}
+                {% assign processed_txn_keys = processed_txn_keys | append: current_key | append: ',' %}
+
+                {% assign is_refund = false %}
+                {% if item_kind_down == 'refund' or item_kind_down contains 'refund' %}
+                  {% assign is_refund = true %}
+                  {% assign has_refund = true %}
+                {% endif %}
+                {% assign item_amount_raw = item.amountSet.presentmentMoney.amount | default: item.amount.value | default: item.amount | append: '' %}
+                {% if item_amount_raw contains '-' %}
+                  {% assign is_refund = true %}
+                  {% assign has_refund = true %}
+                {% endif %}
+
+                {% assign row_index = row_index | plus: 1 %}
+
+                <tr class="line-item-row">
+                  <td class="transaction-number">
+                    <p>{{ row_index }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{
+                        item.createdAt
+                        | default: item.processedAt
+                        | default: order.createdAt
+                        | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                      }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>{{ item.formattedGateway | default: item.gateway_display_name | default: item.gateway }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {% if item.amountSet.presentmentMoney.amount %}
+                        {% assign formatted_txn_amt = item.amountSet.presentmentMoney.amount | plus: 0 | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale %}
+                        {% if is_refund %}
+                          -{{ formatted_txn_amt | remove: '-' | strip }}
+                        {% else %}
+                          {{ formatted_txn_amt }}
+                        {% endif %}
+                      {% elsif item.amount.value %}
+                        {% if is_refund %}
+                          -{{ item.amount.value | remove: '-' | strip }}
+                        {% else %}
+                          {{ item.amount.value }}
+                        {% endif %}
+                      {% else %}
+                        {% if is_refund %}
+                          -{{ item.amount | remove: '-' | strip }}
+                        {% else %}
+                          {{ item.amount }}
+                        {% endif %}
+                      {% endif %}
+                    </p>
+                  </td>
+                </tr>
               {% endfor %}
+
+              {% assign refund_amount_num = total.refund.valueNumber | plus: 0 | abs %}
+              {% if has_refund == false and refund_amount_num > 0 %}
+                {% assign row_index = row_index | plus: 1 %}
+                {% assign refund_date = order.cancelledAt | default: order.updatedAt | default: order.createdAt %}
+                <tr class="line-item-row">
+                  <td class="transaction-number">
+                    <p>{{ row_index }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{ refund_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{
+                        success_transactions.first.formattedGateway
+                        | default: success_transactions.first.gateway
+                        | default: 'Shopify Payments'
+                      }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {% if refund_formatted contains '-' %}
+                        {{ refund_formatted }}
+                      {% else %}
+                        -{{ refund_formatted }}
+                      {% endif %}
+                    </p>
+                  </td>
+                </tr>
+              {% endif %}
             </tbody>
           </table>
         </div>
@@ -3103,21 +3357,21 @@
 {% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
   {% case displayFinancialStatus %}
     {% when 'PAID' %}
-      {% assign current_status_label = label.paidLabel %}
+      {% assign current_status_label = 'Zapłacono' %}
     {% when 'PARTIALLY_PAID' %}
-      {% assign current_status_label = label.partiallyPaidLabel %}
+      {% assign current_status_label = 'Częściowo opłacono' %}
     {% when 'PARTIALLY_REFUNDED' %}
-      {% assign current_status_label = label.partiallyRefundedLabel %}
+      {% assign current_status_label = 'Częściowo zwrócono' %}
     {% when 'REFUNDED' %}
-      {% assign current_status_label = label.refundedLabel %}
+      {% assign current_status_label = 'Zwrócono' %}
     {% when 'AUTHORIZED' %}
-      {% assign current_status_label = label.authorizedLabel %}
+      {% assign current_status_label = 'Autoryzowano' %}
     {% when 'EXPIRED' %}
-      {% assign current_status_label = label.expiredLabel %}
+      {% assign current_status_label = 'Wygasło' %}
     {% when 'PENDING' %}
-      {% assign current_status_label = label.pendingLabel %}
+      {% assign current_status_label = 'Płatność oczekująca' %}
     {% when 'VOIDED' %}
-      {% assign current_status_label = label.voidedLabel %}
+      {% assign current_status_label = 'Anulowano' %}
   {% endcase %}
   {% if current_status_label %}
     <div class="paid-box">{{ current_status_label }}</div>

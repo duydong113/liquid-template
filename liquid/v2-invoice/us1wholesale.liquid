@@ -33,6 +33,10 @@
 {% if templateSettings.product_config.isShowProductCompareAtPrice %}
   {% assign column_count = column_count | plus: 1 %}
 {% endif %}
+{% assign isShowProductSuggestedPrice = true %}
+{% if isShowProductSuggestedPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1098,6 +1102,13 @@
           </div>
         </th>
       {% endif %}
+      {% if isShowProductSuggestedPrice %}
+        <th class="suggested-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+          <div class="text-right-value-container">
+            <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">{{ label.lineItems.suggestedPriceLabel | default: 'RETAIL PRICE' }}</p>
+          </div>
+        </th>
+      {% endif %}
       {% if templateSettings.product_config.isShowProductCompareAtPrice  %}
         <th class="unit-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
           <div class="text-right-value-container">
@@ -1224,6 +1235,86 @@
             {% endif %}
           {% endif %}
 
+          {% assign samplePrice = item.unitPrice | default: item.price | default: order.total | default: total.subtotal.value | default: '$0.00' %}
+          {% assign currencySymbol = samplePrice
+            | replace: '0', ''
+            | replace: '1', ''
+            | replace: '2', ''
+            | replace: '3', ''
+            | replace: '4', ''
+            | replace: '5', ''
+            | replace: '6', ''
+            | replace: '7', ''
+            | replace: '8', ''
+            | replace: '9', ''
+            | replace: '.', ''
+            | replace: ',', ''
+            | replace: ' ', ''
+            | strip
+          %}
+          {% assign first_char = samplePrice | slice: 0, 1 %}
+          {% if currencySymbol == blank %}
+            {% assign currencySymbol = '$' %}
+            {% assign first_char = '$' %}
+          {% endif %}
+
+          {% assign raw_unit_num = item.unitPrice | remove: currencySymbol | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: 'kr' | remove: ',' | strip | plus: 0.0 %}
+          {% if raw_unit_num <= 0.0 and item.price != blank %}
+            {% assign item_qty_val = item.qty | default: 1 | plus: 0.0 %}
+            {% if item_qty_val <= 0.0 %}{% assign item_qty_val = 1.0 %}{% endif %}
+            {% assign raw_line_num = item.price | remove: currencySymbol | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: 'kr' | remove: ',' | strip | plus: 0.0 %}
+            {% assign raw_unit_num = raw_line_num | divided_by: item_qty_val %}
+          {% endif %}
+
+          {% if raw_unit_num > 0.0 %}
+            {% assign suggested_num = raw_unit_num | times: 0.33 | round: 2 %}
+            {% assign parts = suggested_num | split: '.' %}
+            {% assign integer_part = parts[0] | default: '0' %}
+            {% assign decimal_part = parts[1] | default: '00' %}
+            {% if decimal_part.size == 1 %}
+              {% assign decimal_part = decimal_part | append: '0' %}
+            {% elsif decimal_part.size == 0 %}
+              {% assign decimal_part = '00' %}
+            {% elsif decimal_part.size > 2 %}
+              {% assign decimal_part = decimal_part | slice: 0, 2 %}
+            {% endif %}
+
+            {% assign val_str = integer_part | abs | append: "" %}
+            {% assign val_size = val_str | size %}
+            {% if val_size <= 3 %}
+              {% assign int_formatted = val_str %}
+            {% elsif val_size == 4 %}
+              {% assign f1 = val_str | slice: 0, 1 %}
+              {% assign f2 = val_str | slice: 1, 3 %}
+              {% assign int_formatted = f1 | append: "," | append: f2 %}
+            {% elsif val_size == 5 %}
+              {% assign f1 = val_str | slice: 0, 2 %}
+              {% assign f2 = val_str | slice: 2, 3 %}
+              {% assign int_formatted = f1 | append: "," | append: f2 %}
+            {% elsif val_size == 6 %}
+              {% assign f1 = val_str | slice: 0, 3 %}
+              {% assign f2 = val_str | slice: 3, 3 %}
+              {% assign int_formatted = f1 | append: "," | append: f2 %}
+            {% elsif val_size == 7 %}
+              {% assign f1 = val_str | slice: 0, 1 %}
+              {% assign f2 = val_str | slice: 1, 3 %}
+              {% assign f3 = val_str | slice: 4, 3 %}
+              {% assign int_formatted = f1 | append: "," | append: f2 | append: "," | append: f3 %}
+            {% else %}
+              {% assign int_formatted = val_str %}
+            {% endif %}
+
+            {% if first_char == currencySymbol and currencySymbol != blank %}
+              {% assign formattedSuggestedPrice = currencySymbol | append: int_formatted | append: '.' | append: decimal_part %}
+            {% elsif currencySymbol != blank %}
+              {% assign formattedSuggestedPrice = int_formatted | append: '.' | append: decimal_part | append: ' ' | append: currencySymbol %}
+            {% else %}
+              {% assign formattedSuggestedPrice = '$' | append: int_formatted | append: '.' | append: decimal_part %}
+            {% endif %}
+          {% else %}
+            {% assign formattedSuggestedPrice = '-' %}
+          {% endif %}
+
           <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
             {% if templateSettings.product_config.isShowProductImage  %}
               {% if item.image %}
@@ -1318,6 +1409,13 @@
               <td>
                 <div class="text-right-value-container">
                   <p class="text-end unit-price-value">{{ item.unitPrice }}</p>
+                </div>
+              </td>
+            {% endif %}
+            {% if isShowProductSuggestedPrice %}
+              <td>
+                <div class="text-right-value-container">
+                  <p class="text-end suggested-price-value">{{ formattedSuggestedPrice }}</p>
                 </div>
               </td>
             {% endif %}
@@ -1429,6 +1527,86 @@
           {% endif %}
         {% endif %}
 
+        {% assign samplePrice = item.unitPrice | default: item.price | default: order.total | default: total.subtotal.value | default: '$0.00' %}
+        {% assign currencySymbol = samplePrice
+          | replace: '0', ''
+          | replace: '1', ''
+          | replace: '2', ''
+          | replace: '3', ''
+          | replace: '4', ''
+          | replace: '5', ''
+          | replace: '6', ''
+          | replace: '7', ''
+          | replace: '8', ''
+          | replace: '9', ''
+          | replace: '.', ''
+          | replace: ',', ''
+          | replace: ' ', ''
+          | strip
+        %}
+        {% assign first_char = samplePrice | slice: 0, 1 %}
+        {% if currencySymbol == blank %}
+          {% assign currencySymbol = '$' %}
+          {% assign first_char = '$' %}
+        {% endif %}
+
+        {% assign raw_unit_num = item.unitPrice | remove: currencySymbol | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: 'kr' | remove: ',' | strip | plus: 0.0 %}
+        {% if raw_unit_num <= 0.0 and item.price != blank %}
+          {% assign item_qty_val = item.qty | default: 1 | plus: 0.0 %}
+          {% if item_qty_val <= 0.0 %}{% assign item_qty_val = 1.0 %}{% endif %}
+          {% assign raw_line_num = item.price | remove: currencySymbol | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: 'kr' | remove: ',' | strip | plus: 0.0 %}
+          {% assign raw_unit_num = raw_line_num | divided_by: item_qty_val %}
+        {% endif %}
+
+        {% if raw_unit_num > 0.0 %}
+          {% assign suggested_num = raw_unit_num | times: 0.33 | round: 2 %}
+          {% assign parts = suggested_num | split: '.' %}
+          {% assign integer_part = parts[0] | default: '0' %}
+          {% assign decimal_part = parts[1] | default: '00' %}
+          {% if decimal_part.size == 1 %}
+            {% assign decimal_part = decimal_part | append: '0' %}
+          {% elsif decimal_part.size == 0 %}
+            {% assign decimal_part = '00' %}
+          {% elsif decimal_part.size > 2 %}
+            {% assign decimal_part = decimal_part | slice: 0, 2 %}
+          {% endif %}
+
+          {% assign val_str = integer_part | abs | append: "" %}
+          {% assign val_size = val_str | size %}
+          {% if val_size <= 3 %}
+            {% assign int_formatted = val_str %}
+          {% elsif val_size == 4 %}
+            {% assign f1 = val_str | slice: 0, 1 %}
+            {% assign f2 = val_str | slice: 1, 3 %}
+            {% assign int_formatted = f1 | append: "," | append: f2 %}
+          {% elsif val_size == 5 %}
+            {% assign f1 = val_str | slice: 0, 2 %}
+            {% assign f2 = val_str | slice: 2, 3 %}
+            {% assign int_formatted = f1 | append: "," | append: f2 %}
+          {% elsif val_size == 6 %}
+            {% assign f1 = val_str | slice: 0, 3 %}
+            {% assign f2 = val_str | slice: 3, 3 %}
+            {% assign int_formatted = f1 | append: "," | append: f2 %}
+          {% elsif val_size == 7 %}
+            {% assign f1 = val_str | slice: 0, 1 %}
+            {% assign f2 = val_str | slice: 1, 3 %}
+            {% assign f3 = val_str | slice: 4, 3 %}
+            {% assign int_formatted = f1 | append: "," | append: f2 | append: "," | append: f3 %}
+          {% else %}
+            {% assign int_formatted = val_str %}
+          {% endif %}
+
+          {% if first_char == currencySymbol and currencySymbol != blank %}
+            {% assign formattedSuggestedPrice = currencySymbol | append: int_formatted | append: '.' | append: decimal_part %}
+          {% elsif currencySymbol != blank %}
+            {% assign formattedSuggestedPrice = int_formatted | append: '.' | append: decimal_part | append: ' ' | append: currencySymbol %}
+          {% else %}
+            {% assign formattedSuggestedPrice = '$' | append: int_formatted | append: '.' | append: decimal_part %}
+          {% endif %}
+        {% else %}
+          {% assign formattedSuggestedPrice = '-' %}
+        {% endif %}
+
         <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
           {% if templateSettings.product_config.isShowProductImage  %}
             {% if item.image %}
@@ -1523,6 +1701,13 @@
             <td>
               <div class="text-right-value-container">
                 <p class="text-end unit-price-value">{{ item.unitPrice }}</p>
+              </div>
+            </td>
+          {% endif %}
+          {% if isShowProductSuggestedPrice %}
+            <td>
+              <div class="text-right-value-container">
+                <p class="text-end suggested-price-value">{{ formattedSuggestedPrice }}</p>
               </div>
             </td>
           {% endif %}

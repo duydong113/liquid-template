@@ -21,12 +21,55 @@
   href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&family=Archivo+Narrow&&family=Albert+Sans&display=swap"
   rel="stylesheet"
 >
-{% assign column_count = 2 %}
+{% assign column_count = 3 %}
 {% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
 {% assign dateTimeFormat = settingDateTimeFormat | default: '%m/%d/%Y %H:%M:%S' %}
 {% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
 
-{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% comment %} === Language and Market Detection === {% endcomment %}
+{% assign raw_lang = custom.customerLocale
+  | default: order.customerLocale
+  | default: order.customer_locale
+  | default: locale
+  | downcase
+%}
+{% assign ship_country = shippingAddress.countryCode
+  | default: paymentInfo.countryCode
+  | default: shippingAddress.country
+  | upcase
+%}
+{% assign currency_check = displayCurrencyCode | default: order.currencyCode | upcase %}
+
+{% assign doc_language = 'nl' %}
+{% if raw_lang contains 'de' or ship_country == 'DE' or ship_country == 'AT' %}
+  {% assign doc_language = 'de' %}
+{% elsif raw_lang contains 'en'
+  or ship_country == 'GB'
+  or ship_country == 'US'
+  or ship_country == 'CA'
+  or ship_country == 'AU'
+  or ship_country == 'NZ'
+  or ship_country == 'IE'
+  or currency_check == 'GBP'
+%}
+  {% assign doc_language = 'en' %}
+{% elsif raw_lang contains 'nl' or ship_country == 'NL' %}
+  {% assign doc_language = 'nl' %}
+{% endif %}
+
+{% comment %} === Dynamic Logo per Market / Language === {% endcomment %}
+{% assign default_template_logo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% assign logo_nl = default_template_logo %}
+{% assign logo_de = 'https://cdn.shopify.com/s/files/1/0936/0172/6799/files/Bandsagen_logo.jpg?v=1789631822' %}
+{% assign logo_en = 'https://cdn.shopify.com/s/files/1/0936/0172/6799/files/custom-bandsaws-logo-met-echte-letters.png?v=1789631789' %}
+
+{% if doc_language == 'de' and logo_de != blank %}
+  {% assign templateLogo = logo_de %}
+{% elsif doc_language == 'en' and logo_en != blank %}
+  {% assign templateLogo = logo_en %}
+{% else %}
+  {% assign templateLogo = logo_nl %}
+{% endif %}
 
 {% if templateSettings.other_config.symbolData == 'order_number' %}
   {% assign documentSymbolContent = order.name %}
@@ -44,13 +87,14 @@
   {% assign colorProductCode = templateSettings.style_config.color.simple | ms_get_field: valueProductColor %}
 {% endif %}
 
-{% assign lineItems = packingSlip.lineItems | default: lineItems %}
-{% assign title = label.packingSlipTitle | default: 'PAKBON' %}
-{% assign documentNumberText = label.packingSlipNumberText | default: 'Pakbonnummer' %}
-{% assign totalWeight = packingSlip.totalWeight | default: totalWeight %}
-{% assign totalQuantityOrdered = packingSlip.totalQuantityOrdered | default: totalQuantityOrdered %}
+{% assign total = orderTotal %}
+{% assign lineItems = invoice.lineItems %}
+{% assign title = label.invoiceTitle %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = invoice.totalWeight %}
+{% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
 {% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
-{% assign templateAlignment = templateSettings.template_static_config.alignment.packingSlip %}
+{% assign templateAlignment = templateSettings.template_static_config.alignment.invoice %}
 {% assign pageId = documentId %}
 
 {% if templateSettings.heading_config.logoSize %}
@@ -229,6 +273,30 @@
      position: relative;
      padding: 24px;
      max-width: 100% !important;
+  }
+
+  .paid-box {
+    display: flex;
+    max-width: 200px;
+    transform: translate(-50%, -50%) rotate(-14.885deg);
+    padding: 10px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    border: 2px solid rgba(255, 41, 41, 0.60);
+    color: rgba(255, 41, 41, 0.60);
+    text-align: center;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 30px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 30px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
   }
 
   #{{ pageId }} .title-type {
@@ -438,6 +506,30 @@
     max-width: 100%;
   }
 
+  #{{ pageId }} .grandTotal-label,
+  #{{ pageId }} .netPayment-label,
+  #{{ pageId }} .balance-label,
+  #{{ pageId }} .totalRefund-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .grandTotal-value,
+  #{{ pageId }} .netPayment-value,
+  #{{ pageId }} .balance-value,
+  #{{ pageId }} .totalRefund-value {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
   #{{ pageId }} .product-name-value {
     font-weight: 700;
   }
@@ -537,6 +629,10 @@
     grid-area: 1 / 3 / 2 / 4;
   }
 
+  #{{ pageId }} .table .refundSubtotal-label-row {
+    border-top: 1px solid !important;
+  }
+
   #{{ pageId }} .table-order-items .table-header {
     border-bottom: 1px solid !important;
   }
@@ -595,6 +691,18 @@
     max-width: {{ 100 | divided_by: column_count }}%;
   }
 
+  #{{ pageId }} .manually-refund {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: bold;
+    padding: 8px 0;
+    line-height: 1;
+    margin-bottom: 16px;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    border-top: 1px solid var(--color3) !important;
+    border-bottom: 1px solid var(--color3) !important;
+  }
+
   #{{ pageId }} .header-logo-column {
     grid-area: 1 / 1 / 3 / 2;
   }
@@ -616,26 +724,57 @@
     justify-content: end;
   }
 
-  #{{ pageId }} .shop-info-labels p,
   #{{ pageId }} .shop-info-values p {
-    margin: 0 0 4px 0;
+    margin: 0 0 3px 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: #222 !important;
   }
 
   #{{ pageId }} .invoice-order-section {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-bottom: 16px;
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+
+  #{{ pageId }} .invoice-order-section .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #000 !important;
+  }
+
+  #{{ pageId }} .invoice-order-section p {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+    color: #222 !important;
+  }
+
+  #{{ pageId }} .infor-overview {
+    margin-bottom: 24px;
   }
 
   #{{ pageId }} .address-section-title {
+    font-size: 13px;
     font-weight: 700;
     margin-bottom: 8px;
+    text-transform: uppercase;
+    color: #000 !important;
+  }
+
+  #{{ pageId }} .infor-overview p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 0;
+    color: #222 !important;
   }
 
   #{{ pageId }} .metaalunie-footer {
-    margin-top: 24px;
+    margin-top: 32px;
     text-align: center;
+    font-size: 11px;
   }
 
   #{{ pageId }} .metaalunie-footer .shop-domain-link {
@@ -644,31 +783,128 @@
 
   #{{ pageId }} .metaalunie-footer p {
     margin: 0;
+    font-size: 11px;
+    color: #333 !important;
   }
 
   #{{ pageId }} .table-header {
-    background-color: #000;
-    color: #fff;
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
   }
 
   #{{ pageId }} .table-header th {
-    padding: 8px;
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+    padding: 8px 12px;
+    border: none !important;
   }
 
   #{{ pageId }} .table-header .title-column-text {
-    color: #fff !important;
+    color: #ffffff !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
   }
 
-  /* Specific column widths for Packing Slip */
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid #1a1a1a !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .table.table-order-items tbody tr td {
+    padding: 14px 4px;
+  }
+
+  #{{ pageId }} .product-info-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  #{{ pageId }} .product-thumbnail-box {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border: 1px solid #e0e0e0;
+    background-color: #f7f7f7;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .product-thumbnail-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .product-details-box {
+    flex: 1;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111 !important;
+    margin-bottom: 2px;
+  }
+
+  #{{ pageId }} .variant-value,
+  #{{ pageId }} .sku-value {
+    font-size: 11px;
+    color: #555 !important;
+    margin: 0 0 3px 0;
+  }
+
+  #{{ pageId }} .part-of-line {
+    font-size: 11px;
+    color: #555 !important;
+    margin: 0 0 3px 0;
+  }
+
+  #{{ pageId }} .item-custom-properties {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #333 !important;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+    row-gap: 3px;
+  }
+
+  #{{ pageId }} .item-custom-properties .property-item {
+    display: inline-block;
+  }
+
+  #{{ pageId }} .item-custom-properties .property-label {
+    font-weight: 600;
+    color: #111 !important;
+  }
+
   #{{ pageId }} .table-order-items th.item-title-column,
   #{{ pageId }} .table-order-items td.column-product-info {
-    width: 80% !important;
-    max-width: 80% !important;
+    width: 72% !important;
+    max-width: 72% !important;
   }
+
   #{{ pageId }} .table-order-items th.qty-title-column,
   #{{ pageId }} .table-order-items td.qty-column {
-    width: 20% !important;
-    max-width: 20% !important;
+    width: 12% !important;
+    max-width: 12% !important;
+    text-align: center;
+    white-space: nowrap !important;
+  }
+
+  #{{ pageId }} .table-order-items th.total-column,
+  #{{ pageId }} .table-order-items td.total-cell {
+    width: 16% !important;
+    max-width: 16% !important;
+    text-align: right;
+    white-space: nowrap !important;
   }
 </style>
 
@@ -680,6 +916,117 @@
   | default: generalSettings.registrationNumber
   | strip
 %}
+
+{% assign order_day = order.orderDate | default: order.createdAt | date: '%e' | strip %}
+{% assign order_month_num = order.orderDate | default: order.createdAt | date: '%m' %}
+{% assign order_year = order.orderDate | default: order.createdAt | date: '%Y' %}
+
+{% case order_month_num %}
+  {% when '01' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Januar' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'January' -%}
+    {%- else -%}
+      {%- assign month_name = 'januari' -%}
+    {%- endif %}
+  {% when '02' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Februar' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'February' -%}
+    {%- else -%}
+      {%- assign month_name = 'februari' -%}
+    {%- endif %}
+  {% when '03' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'März' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'March' -%}
+    {%- else -%}
+      {%- assign month_name = 'maart' -%}
+    {%- endif %}
+  {% when '04' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'April' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'April' -%}
+    {%- else -%}
+      {%- assign month_name = 'april' -%}
+    {%- endif %}
+  {% when '05' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Mai' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'May' -%}
+    {%- else -%}
+      {%- assign month_name = 'mei' -%}
+    {%- endif %}
+  {% when '06' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Juni' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'June' -%}
+    {%- else -%}
+      {%- assign month_name = 'juni' -%}
+    {%- endif %}
+  {% when '07' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Juli' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'July' -%}
+    {%- else -%}
+      {%- assign month_name = 'juli' -%}
+    {%- endif %}
+  {% when '08' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'August' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'August' -%}
+    {%- else -%}
+      {%- assign month_name = 'augustus' -%}
+    {%- endif %}
+  {% when '09' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'September' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'September' -%}
+    {%- else -%}
+      {%- assign month_name = 'september' -%}
+    {%- endif %}
+  {% when '10' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Oktober' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'October' -%}
+    {%- else -%}
+      {%- assign month_name = 'oktober' -%}
+    {%- endif %}
+  {% when '11' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'November' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'November' -%}
+    {%- else -%}
+      {%- assign month_name = 'november' -%}
+    {%- endif %}
+  {% when '12' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Dezember' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'December' -%}
+    {%- else -%}
+      {%- assign month_name = 'december' -%}
+    {%- endif %}
+{% endcase %}
+
+{% capture formatted_order_date %}
+  {% if doc_language == 'de' %}
+    {{ order_day }}. {{ month_name }} {{ order_year }}
+  {% else %}
+    {{ order_day }} {{ month_name }} {{ order_year }}
+  {% endif %}
+{% endcapture %}
 
 <div id="{{ pageId }}" class="container preview-container">
   <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
@@ -701,38 +1048,97 @@
         </div>
         <div class="header-shop-info text-end">
           <div class="shop-info-values">
-            <p>Lintzagenopmaat.nl</p>
-            <p>Beusichemse Broeksteeg 1</p>
-            <p>4112 PJ Beusichem</p>
-            <p>The Netherlands</p>
-            <p>+31 345 501 501</p>
-            <p>info@lintzagenopmaat.nl</p>
-            <p>VAT: NL860766044B01</p>
-            <p>Chamber of Commerce: 76710084</p>
+            {% if doc_language == 'de' %}
+              <p>bandsägen-nachmaß.de</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>Niederlande</p>
+              <p>+31 345 501 501</p>
+              <p>info@bandsaegen-nachmass.de</p>
+              <p>USt-IdNr.: NL860766044B01</p>
+              <p>KVK: 76710084</p>
+            {% elsif doc_language == 'en' %}
+              <p>custombandsaws.com</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>The Netherlands</p>
+              <p>+31 345 501 501</p>
+              <p>info@custombandsaws.com</p>
+              <p>VAT: NL860766044B01</p>
+              <p>CoC: 76710084</p>
+            {% else %}
+              <p>lintzagenopmaat.nl</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>Nederland</p>
+              <p>+31 345 501 501</p>
+              <p>info@lintzagenopmaat.nl</p>
+              <p>BTW: NL860766044B01</p>
+              <p>KVK: 76710084</p>
+            {% endif %}
           </div>
         </div>
       </div>
     </header>
   </div>
 
+  {% if documentType == 'invoice' %}
+    {% assign customDocumentNumber = customInvoiceNumber %}
+  {% elsif documentType == 'refund' %}
+    {% assign customDocumentNumber = refund.customRefundNumber %}
+  {% endif %}
+
+  {% assign invoice_num = customDocumentNumber | default: order.orderNumber | default: order.name | remove: '#' %}
+  {% assign order_num = order.name %}
+
   <div class="invoice-order-section">
     <div>
-      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">PAKBON</h3>
+      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
+        {% if doc_language == 'de' %}RECHNUNG{% elsif doc_language == 'en' %}INVOICE{% else %}FACTUUR{% endif %}
+      </h3>
       <p>
-        <b class="total-label">Pakbonnummer:</b> {{ templateSettings.order_config.prefixDocumentNumber -}}
-        {{- order.name -}}
-        {{- templateSettings.order_config.suffixDocumentNumber }}
+        {% if doc_language == 'de' -%}
+          Rechnungsnummer:
+        {%- elsif doc_language == 'en' -%}
+          Invoice number:
+        {%- else -%}
+          Factuurnummer:
+        {%- endif %}
+        {{ invoice_num }}
       </p>
-      <p><b class="total-label">Pakbondatum:</b> {{ order.createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</p>
-      <p><b class="total-label">Ordernummer:</b> {{ order.name }}</p>
-      <p><b class="total-label">Orderdatum:</b> {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</p>
+      <p>
+        {% if doc_language == 'de' -%}
+          Bestellnummer:
+        {%- elsif doc_language == 'en' -%}
+          Order number:
+        {%- else -%}
+          Ordernummer:
+        {%- endif %}
+        {{ order_num }}
+      </p>
+      <p>
+        {% if doc_language == 'de' -%}
+          Bestelldatum:
+        {%- elsif doc_language == 'en' -%}
+          Order date:
+        {%- else -%}
+          Orderdatum:
+        {%- endif %}
+        {{ formatted_order_date | strip }}
+      </p>
     </div>
   </div>
 
   <div class="row infor-overview">
     <div class="col-6 column-container">
       <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title">
-        AFLEVERADRES
+        {% if doc_language == 'de' -%}
+          LIEFERADRESSE
+        {%- elsif doc_language == 'en' -%}
+          DELIVERY ADDRESS
+        {%- else -%}
+          AFLEVERADRES
+        {%- endif %}
       </p>
       {% assign hasShippingAddress = false %}
       {% if shippingAddress.customerName != blank
@@ -742,57 +1148,112 @@
         {% assign hasShippingAddress = true %}
       {% endif %}
       {% if hasShippingAddress %}
-        <p class="customer-name">{{ shippingAddress.customerName }}</p>
-        <p class="company-name">{{ shippingAddress.company }}</p>
+        {% if shippingAddress.customerName != blank %}
+          <p class="customer-name">{{ shippingAddress.customerName }}</p>
+        {% endif %}
+        {% if shippingAddress.company != blank %}
+          <p class="company-name">{{ shippingAddress.company }}</p>
+        {% endif %}
         {% if shippingAddress.address1 != blank %}
           <p class="address">{{ shippingAddress.address1 }}</p>
         {% endif %}
         {% if shippingAddress.address2 != blank %}
           <p class="address">{{ shippingAddress.address2 }}</p>
         {% endif %}
-        <p>
-          {% assign province = shippingAddress.province %}
-          {% assign zip = shippingAddress.zip %}
-
-          {{ province -}}
-          {%- if province != blank and zip != blank %}, {% endif -%}
-          {{- zip }}
-        </p>
-        <p class="phone">{{ shippingAddress.phone }}</p>
+        {% if shippingAddress.zip != blank or shippingAddress.city != blank %}
+          <p class="zip-city">
+            {{ shippingAddress.zip }}
+            {{ shippingAddress.city }}
+          </p>
+        {% endif %}
+        {% if shippingAddress.country != blank %}
+          <p class="country">{{ shippingAddress.country }}</p>
+        {% endif %}
+        {% if shippingAddress.phone != blank %}
+          <p class="phone">{{ shippingAddress.phone }}</p>
+        {% endif %}
       {% else %}
-        <p>Geen bezorgadres</p>
+        <p>
+          {% if doc_language == 'de' -%}
+            Keine Lieferadresse
+          {%- elsif doc_language == 'en' -%}
+            No shipping address
+          {%- else -%}
+            Geen bezorgadres
+          {%- endif %}
+        </p>
       {% endif %}
     </div>
     <div class="col-6 column-container">
       <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title">
-        FACTUURADRES
+        {% if doc_language == 'de' -%}
+          RECHNUNGSADRESSE
+        {%- elsif doc_language == 'en' -%}
+          BILLING ADDRESS
+        {%- else -%}
+          FACTUURADRES
+        {%- endif %}
       </p>
       {% assign hasBillingAddress = false %}
       {% if paymentInfo.customerName != blank or paymentInfo.company != blank or paymentInfo.address != blank %}
         {% assign hasBillingAddress = true %}
       {% endif %}
       {% if hasBillingAddress %}
-        <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
-        <p class="company-label">{{ paymentInfo.company }}</p>
+        {% if paymentInfo.customerName != blank %}
+          <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
+        {% endif %}
+        {% if paymentInfo.company != blank %}
+          <p class="company-label">{{ paymentInfo.company }}</p>
+        {% endif %}
         {% if paymentInfo.address1 != blank %}
           <p class="address-label">{{ paymentInfo.address1 }}</p>
         {% endif %}
         {% if paymentInfo.address2 != blank %}
           <p class="address-label">{{ paymentInfo.address2 }}</p>
         {% endif %}
-        <p>
-          {% assign paymentProvince = paymentInfo.province %}
-          {% assign paymentZip = paymentInfo.zip %}
-
-          {{ paymentProvince -}}
-          {%- if paymentProvince != blank and paymentZip != blank %}, {% endif -%}
-          {{- paymentZip }}
-        </p>
+        {% if paymentInfo.zip != blank or paymentInfo.city != blank %}
+          <p class="zip-city-label">
+            {{ paymentInfo.zip }}
+            {{ paymentInfo.city }}
+          </p>
+        {% endif %}
+        {% if paymentInfo.country != blank %}
+          <p class="country-label">{{ paymentInfo.country }}</p>
+        {% endif %}
+        {% if paymentInfo.phone != blank %}
+          <p class="phone-label">{{ paymentInfo.phone }}</p>
+        {% endif %}
       {% else %}
-        <p>Geen factuuradres</p>
+        <p>
+          {% if doc_language == 'de' -%}
+            Keine Rechnungsadresse
+          {%- elsif doc_language == 'en' -%}
+            No billing address
+          {%- else -%}
+            Geen factuuradres
+          {%- endif %}
+        </p>
       {% endif %}
     </div>
   </div>
+
+  {% assign order_note_content = order.notes | default: order.note | default: packingSlip.notes | default: packingSlip.note | default: invoice.notes | default: invoice.note | strip %}
+  {% if order_note_content != blank %}
+    <div class="notes-container notes-above-items" style="margin-bottom: 20px;">
+      <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title" style="font-weight: 700; margin-bottom: 6px;">
+        {% if doc_language == 'de' -%}
+          Anmerkungen
+        {%- elsif doc_language == 'en' -%}
+          Notes
+        {%- else -%}
+          Opmerkingen
+        {%- endif %}
+      </p>
+      <p class="text-notes" style="font-size: 12px; line-height: 1.45; color: #222 !important; white-space: pre-wrap;">
+        {{ order_note_content }}
+      </p>
+    </div>
+  {% endif %}
 
   <div class="order-list-container">
     <div class="order-items-table-container">
@@ -802,14 +1263,27 @@
             <th class="item-title-column">
               <div class="text-left-value-container">
                 <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
-                  ARTIKELEN
+                  {% if doc_language == 'de' -%}
+                    ARTIKEL
+                  {%- elsif doc_language == 'en' -%}
+                    ITEMS
+                  {%- else -%}
+                    ARTIKELEN
+                  {%- endif %}
                 </p>
               </div>
             </th>
             <th class="qty-title-column">
+              <div class="text-center-value-container">
+                <p class="text-center title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                  {% if doc_language == 'de' %}ANZAHL{% elsif doc_language == 'en' %}QUANTITY{% else %}AANTAL{% endif %}
+                </p>
+              </div>
+            </th>
+            <th class="total-column">
               <div class="text-right-value-container">
                 <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
-                  AANTAL
+                  {% if doc_language == 'de' %}BETRAG{% elsif doc_language == 'en' %}AMOUNT{% else %}BEDRAG{% endif %}
                 </p>
               </div>
             </th>
@@ -817,18 +1291,325 @@
         </thead>
         <tbody>
           {% for item in lineItems %}
-             {% if line_item.title == 'Customization Charge' %}
-      {% continue %}
-    {% endif %}
+            {% if item.title == 'Customization Charge'
+              or item.name == 'Customization Charge'
+              or line_item.title == 'Customization Charge'
+            %}
+              {% continue %}
+            {% endif %}
             <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
               <td class="column-product-info">
-                <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
-                  {{ item.name }}
-                </p>
+                <div class="product-info-wrap">
+                  {% assign item_image = item.image
+                    | default: item.imageUrl
+                    | default: item.product.featured_image
+                    | default: item.featured_image
+                  %}
+                  {% if item_image != blank %}
+                    <div class="product-thumbnail-box">
+                      <img src="{{ item_image }}" alt="{{ item.name }}" />
+                    </div>
+                  {% endif %}
+                  <div class="product-details-box">
+                    <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
+                      {{ item.name }}
+                    </p>
+                    {% assign item_variant = item.variantName
+                      | default: item.variantTitle
+                      | default: item.variant_title
+                      | default: item.variant.title
+                      | default: item.variant
+                    %}
+                    {% if item_variant != blank
+                      and item_variant != 'Default Title'
+                      and item_variant != 'default title'
+                      and item_variant != item.name
+                    %}
+                      <p class="text-start variant-value">{{ item_variant }}</p>
+                    {% endif %}
+                    {% if templateSettings.product_config.isShowSku and item.sku != blank %}
+                      <p class="text-start sku-value">
+                        {{ label.lineItems.skuLabel | default: 'SKU' }}: {{ item.sku }}
+                      </p>
+                    {% endif %}
+                    {% assign item_properties = item.customAttributes | default: item.properties %}
+                    {% assign part_of_val = item.bundle_parent.title
+                      | default: item.bundle_parent.name
+                      | default: item.bundleParent.title
+                      | default: item.bundleParent.name
+                      | default: item.parent.title
+                      | default: item.parent.name
+                      | default: item.bundle_parent_title
+                      | default: item.bundle_parent_name
+                      | default: item.parent_title
+                      | default: item.parent_name
+                      | default: item.bundle.title
+                      | default: item.bundle.name
+                      | default: item.bundleTitle
+                    %}
+                    {% if part_of_val == blank and item.bundle_parent != blank and item.bundle_parent.title == blank %}
+                      {% assign part_of_val = item.bundle_parent %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.bundleParent != blank and item.bundleParent.title == blank %}
+                      {% assign part_of_val = item.bundleParent %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.parent != blank and item.parent.title == blank %}
+                      {% assign part_of_val = item.parent %}
+                    {% endif %}
+                    {% if part_of_val == blank %}
+                      {% for p in item_properties %}
+                        {% assign p_key_low = p.key | default: p.name | downcase | strip %}
+                        {% if p_key_low contains 'onderdeel van'
+                          or p_key_low contains 'part of'
+                          or p_key_low contains 'teil von'
+                        %}
+                          {% assign part_of_val = p.value %}
+                          {% break %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.product.title != blank and item.product.title != item.name %}
+                      {% assign part_of_val = item.product.title %}
+                    {% endif %}
+                    {% if item.customAttributes == 'Attribute example' %}
+                      <p class="part-of-line">
+                        {% if doc_language == 'de' -%}
+                          Teil von:
+                        {%- elsif doc_language == 'en' -%}
+                          Part of:
+                        {%- else -%}
+                          Onderdeel van:
+                        {%- endif %}
+                        Koolstofstaal
+                      </p>
+                      <div class="item-custom-properties">
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Länge
+                            {%- elsif doc_language == 'en' -%}
+                              Length
+                            {%- else -%}
+                              Lengte
+                            {%- endif -%}
+                            :</span
+                          >
+                          1810 mm</span
+                        >
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Breite
+                            {%- elsif doc_language == 'en' -%}
+                              Width
+                            {%- else -%}
+                              Breedte
+                            {%- endif -%}
+                            :</span
+                          >
+                          16 mm</span
+                        >
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Dicke
+                            {%- elsif doc_language == 'en' -%}
+                              Thickness
+                            {%- else -%}
+                              Materiaaldikte
+                            {%- endif -%}
+                            :</span
+                          >
+                          0.50</span
+                        >
+                        <span class="property-item"><span class="property-label">TPI:</span> 6 TPI</span>
+                      </div>
+                    {% else %}
+                      {% if part_of_val != blank %}
+                        <p class="part-of-line">
+                          {% if doc_language == 'de' -%}
+                            Teil von:
+                          {%- elsif doc_language == 'en' -%}
+                            Part of:
+                          {%- else -%}
+                            Onderdeel van:
+                          {%- endif %}
+                          {{ part_of_val }}
+                        </p>
+                      {% endif %}
+                      {% if item_properties and item_properties.size > 0 %}
+                        {% assign prop_length_val = '' %}
+                        {% assign prop_width_val = '' %}
+                        {% assign prop_thick_val = '' %}
+                        {% assign prop_thick_is_material = false %}
+                        {% assign prop_tpi_val = '' %}
+
+                        {% for prop in item_properties %}
+                          {% assign prop_key = prop.key | default: prop.name | strip %}
+                          {% assign prop_value = prop.value | strip %}
+                          {% assign first_char = prop_key | slice: 0 %}
+                          {% if first_char == '_' or prop_value == blank %}
+                            {% continue %}
+                          {% endif %}
+
+                          {% assign key_lower = prop_key | downcase %}
+                          {% if key_lower contains 'onderdeel van'
+                            or key_lower contains 'part of'
+                            or key_lower contains 'teil von'
+                            or key_lower contains 'btw'
+                            or key_lower contains 'vat'
+                            or key_lower contains 'mwst'
+                            or key_lower contains 'tax'
+                            or key_lower contains 'excl'
+                            or key_lower contains 'incl'
+                            or key_lower contains 'exkl'
+                            or key_lower contains 'inkl'
+                            or key_lower contains 'price'
+                            or key_lower contains 'prijs'
+                            or key_lower contains 'preis'
+                          %}
+                            {% continue %}
+                          {% endif %}
+
+                          {% if key_lower == 'length'
+                            or key_lower == 'lengte'
+                            or key_lower == 'länge'
+                            or key_lower == 'lange'
+                          %}
+                            {% assign prop_length_val = prop_value %}
+                          {% elsif key_lower == 'width' or key_lower == 'breedte' or key_lower == 'breite' %}
+                            {% assign prop_width_val = prop_value %}
+                          {% elsif key_lower contains 'thick'
+                            or key_lower contains 'dikte'
+                            or key_lower contains 'dicke'
+                            or key_lower contains 'materiaaldikte'
+                          %}
+                            {% assign prop_thick_val = prop_value %}
+                            {% if key_lower contains 'materiaal' %}
+                              {% assign prop_thick_is_material = true %}
+                            {% endif %}
+                          {% elsif key_lower contains 'tpi' or key_lower contains 'teeth per inch' %}
+                            {% assign prop_tpi_val = prop_value %}
+                          {% endif %}
+                        {% endfor %}
+
+                        <div class="item-custom-properties">
+                          {% if prop_length_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Länge
+                                {%- elsif doc_language == 'en' -%}
+                                  Length
+                                {%- else -%}
+                                  Lengte
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_length_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_width_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Breite
+                                {%- elsif doc_language == 'en' -%}
+                                  Width
+                                {%- else -%}
+                                  Breedte
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_width_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_thick_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Dicke
+                                {%- elsif doc_language == 'en' -%}
+                                  Thickness
+                                {%- else -%}
+                                  {%- if prop_thick_is_material -%}
+                                    Materiaaldikte
+                                  {%- else -%}
+                                    Dikte
+                                  {%- endif -%}
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_thick_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_tpi_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">TPI:</span> {{ prop_tpi_val }}
+                            </span>
+                          {% endif %}
+
+                          {% for prop in item_properties %}
+                            {% assign prop_key = prop.key | default: prop.name | strip %}
+                            {% assign prop_value = prop.value | strip %}
+                            {% assign first_char = prop_key | slice: 0 %}
+                            {% if first_char == '_' or prop_value == blank %}
+                              {% continue %}
+                            {% endif %}
+
+                            {% assign key_lower = prop_key | downcase %}
+                            {% if key_lower contains 'onderdeel van'
+                              or key_lower contains 'part of'
+                              or key_lower contains 'teil von'
+                              or key_lower contains 'btw'
+                              or key_lower contains 'vat'
+                              or key_lower contains 'mwst'
+                              or key_lower contains 'tax'
+                              or key_lower contains 'excl'
+                              or key_lower contains 'incl'
+                              or key_lower contains 'exkl'
+                              or key_lower contains 'inkl'
+                              or key_lower contains 'price'
+                              or key_lower contains 'prijs'
+                              or key_lower contains 'preis'
+                              or key_lower == 'length'
+                              or key_lower == 'lengte'
+                              or key_lower == 'länge'
+                              or key_lower == 'lange'
+                              or key_lower == 'width'
+                              or key_lower == 'breedte'
+                              or key_lower == 'breite'
+                              or key_lower contains 'thick'
+                              or key_lower contains 'dikte'
+                              or key_lower contains 'dicke'
+                              or key_lower contains 'materiaaldikte'
+                              or key_lower contains 'tpi'
+                              or key_lower contains 'teeth per inch'
+                            %}
+                              {% continue %}
+                            {% endif %}
+
+                            <span class="property-item">
+                              <span class="property-label">{{ prop_key }}:</span> {{ prop_value }}
+                            </span>
+                          {% endfor %}
+                        </div>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </div>
               </td>
               <td class="qty-column">
+                <div class="text-center-value-container">
+                  <p class="text-center qty-value">{{ item.qty }}</p>
+                </div>
+              </td>
+              <td class="total-column total-cell">
                 <div class="text-right-value-container">
-                  <p class="text-end qty-value">{{ item.qty }}</p>
+                  <p class="text-end price-row-total-value">{{ item.rowTotal }}</p>
                 </div>
               </td>
             </tr>
@@ -861,28 +1642,32 @@
     </div>
   </div>
   <div class="row footer-and-total-container">
-    <div class="col-6 mx-auto text-start half-line-row">
-     
-    </div>
+    <div class="col-6 mx-auto text-start half-line-row"></div>
     <div class="col-6 mx-auto text-end half-line-row">
       <div class="d-flex gap-1 justify-content-end">
         <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
-          Totaal aantal artikelen:
+          Bedrag excl. BTW:
         </span>
         <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-          {{ totalQuantityOrdered }}
+          {{ total.totalExcludeTax.value | default: total.subtotal.value }}
         </span>
       </div>
-      {% if totalWeight and totalWeight != 0 and totalWeight != blank %}
-        <div class="d-flex gap-1 justify-content-end">
-          <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
-            Totaal gewicht:
-          </span>
-          <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-            {{ totalWeight }}
-          </span>
-        </div>
-      {% endif %}
+      <div class="d-flex gap-1 justify-content-end">
+        <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+          Verzendkosten excl. BTW:
+        </span>
+        <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+          {{ total.shipping.value }}
+        </span>
+      </div>
+      <div class="d-flex gap-1 justify-content-end">
+        <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+          Totaalbedrag incl. BTW:
+        </span>
+        <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+          {{ total.grandTotal.value }}
+        </span>
+      </div>
     </div>
   </div>
 
@@ -907,8 +1692,16 @@
 
   <div class="metaalunie-footer content-footer-container">
     <p>
-      <span class="shop-domain-link">{{ storeDomain }}</span>
-      werkt volgens de Metaalunie voorwaarden.
+      {% if doc_language == 'de' %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'bandsägen-nachmaß.de' }}</span> arbeitet nach den
+        Bedingungen der Metaalunie.
+      {% elsif doc_language == 'en' %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'custombandsaws.com' }}</span> operates under the
+        Metaalunie conditions.
+      {% else %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'Lintzagenopmaat.nl' }}</span> werkt volgens de
+        Metaalunie voorwaarden.
+      {% endif %}
     </p>
   </div>
 
@@ -916,3 +1709,26 @@
     <p class="text-center trademark">{{ label.createByMagestore }}</p>
   {% endif %}
 </div>
+{% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
+  {% case displayFinancialStatus %}
+    {% when 'PAID' %}
+      {% assign current_status_label = label.paidLabel %}
+    {% when 'PARTIALLY_PAID' %}
+      {% assign current_status_label = label.partiallyPaidLabel %}
+    {% when 'PARTIALLY_REFUNDED' %}
+      {% assign current_status_label = label.partiallyRefundedLabel %}
+    {% when 'REFUNDED' %}
+      {% assign current_status_label = label.refundedLabel %}
+    {% when 'AUTHORIZED' %}
+      {% assign current_status_label = label.authorizedLabel %}
+    {% when 'EXPIRED' %}
+      {% assign current_status_label = label.expiredLabel %}
+    {% when 'PENDING' %}
+      {% assign current_status_label = label.pendingLabel %}
+    {% when 'VOIDED' %}
+      {% assign current_status_label = label.voidedLabel %}
+  {% endcase %}
+  {% if current_status_label %}
+    <div class="paid-box">{{ current_status_label }}</div>
+  {% endif %}
+{% endif %}

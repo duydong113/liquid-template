@@ -991,11 +991,12 @@
       {% assign customerInfo = customerInfo | append: customer.addressPostcode %}
     {% endif %}
 
-    {% if customer.taxNumber and templateSettings.customer_config.isShowTaxNumber %}
+    {% assign customerVatNumber = custom.customer.taxSettings.taxId | default: customer.taxNumber %}
+    {% if customerVatNumber != blank %}
       {% if customerInfo != '' %}
         {% assign customerInfo = customerInfo | append: ' | ' %}
       {% endif %}
-      {% assign customerInfo = customerInfo | append: customer.taxNumber %}
+      {% assign customerInfo = customerInfo | append: 'VAT number: ' | append: customerVatNumber %}
     {% endif %}
 
     {% assign customerInfo = customerInfo | strip %}
@@ -1260,10 +1261,6 @@
           {% endif %}
           {% if templateSettings.shipping_config.isShowShippingAddress %}
             <p class="address">{{ shippingAddress.address }}</p>
-          {% endif %}
-          {% assign customerVatNumber = custom.customer.taxSettings.taxId | default: customer.taxNumber %}
-          {% if customerVatNumber != blank %}
-            <p class="vat-number-label">VAT number: {{ customerVatNumber }}</p>
           {% endif %}
         </div>
       {% endif %}

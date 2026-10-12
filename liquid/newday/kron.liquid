@@ -147,12 +147,154 @@
             </p>
           {% endif %}
 
-          {% # Date & Time %}
+          {% # ========== Date & Time Logic (following edx.liquid pattern) ========== %}
+          {% assign order_date = order.orderDate | default: order.createdAt | default: order.created_at | default: order.processedAt %}
+          {% assign order_created_date = firstCreated[documentType] | default: order.created_at | default: order.createdAt | default: order_date %}
+          {% if documentType == 'refund' %}
+            {% assign order_created_date = refund.firstCreated | default: refund.createdAt | default: order_created_date %}
+          {% endif %}
+
+          {% assign extracted_delivery_date = '' %}
+          {% assign extracted_fulfillment_date = '' %}
+
+          {% # Step 1: Iterate custom.fulfillments directly (no .nodes/.size guard) %}
+          {% for f in custom.fulfillments %}
+            {% if extracted_fulfillment_date == blank %}
+              {% if f.createdAt != blank %}
+                {% assign extracted_fulfillment_date = f.createdAt %}
+              {% elsif f.created_at != blank %}
+                {% assign extracted_fulfillment_date = f.created_at %}
+              {% elsif f.updatedAt != blank %}
+                {% assign extracted_fulfillment_date = f.updatedAt %}
+              {% endif %}
+            {% endif %}
+            {% if extracted_delivery_date == blank %}
+              {% if f.deliveredAt != blank %}
+                {% assign extracted_delivery_date = f.deliveredAt %}
+              {% elsif f.delivered_at != blank %}
+                {% assign extracted_delivery_date = f.delivered_at %}
+              {% else %}
+                {% assign f_disp = f.displayStatus | downcase %}
+                {% if f_disp == 'delivered' %}
+                  {% assign extracted_delivery_date = f.updatedAt | default: f.createdAt %}
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+
+          {% # Step 2: Standard fulfillments — check .nodes FIRST %}
+          {% if extracted_fulfillment_date == blank or extracted_delivery_date == blank %}
+            {% if fulfillments.nodes and fulfillments.nodes.size > 0 %}
+              {% for f in fulfillments.nodes %}
+                {% if extracted_fulfillment_date == blank %}
+                  {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+                  {% if f_date != blank %}
+                    {% assign extracted_fulfillment_date = f_date %}
+                  {% endif %}
+                {% endif %}
+                {% if extracted_delivery_date == blank %}
+                  {% assign f_delivered = f.deliveredAt | default: f.delivered_at %}
+                  {% if f_delivered != blank %}
+                    {% assign extracted_delivery_date = f_delivered %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% elsif fulfillments and fulfillments.size > 0 %}
+              {% for f in fulfillments %}
+                {% if extracted_fulfillment_date == blank %}
+                  {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+                  {% if f_date != blank %}
+                    {% assign extracted_fulfillment_date = f_date %}
+                  {% endif %}
+                {% endif %}
+                {% if extracted_delivery_date == blank %}
+                  {% assign f_delivered = f.deliveredAt | default: f.delivered_at %}
+                  {% if f_delivered != blank %}
+                    {% assign extracted_delivery_date = f_delivered %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+
+          {% # Step 3: order.fulfillments fallback %}
+          {% if extracted_fulfillment_date == blank or extracted_delivery_date == blank %}
+            {% if order.fulfillments.nodes and order.fulfillments.nodes.size > 0 %}
+              {% for f in order.fulfillments.nodes %}
+                {% if extracted_fulfillment_date == blank %}
+                  {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+                  {% if f_date != blank %}
+                    {% assign extracted_fulfillment_date = f_date %}
+                  {% endif %}
+                {% endif %}
+                {% if extracted_delivery_date == blank %}
+                  {% assign f_delivered = f.deliveredAt | default: f.delivered_at %}
+                  {% if f_delivered != blank %}
+                    {% assign extracted_delivery_date = f_delivered %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% elsif order.fulfillments and order.fulfillments.size > 0 %}
+              {% for f in order.fulfillments %}
+                {% if extracted_fulfillment_date == blank %}
+                  {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+                  {% if f_date != blank %}
+                    {% assign extracted_fulfillment_date = f_date %}
+                  {% endif %}
+                {% endif %}
+                {% if extracted_delivery_date == blank %}
+                  {% assign f_delivered = f.deliveredAt | default: f.delivered_at %}
+                  {% if f_delivered != blank %}
+                    {% assign extracted_delivery_date = f_delivered %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+
+          {% # Step 4: Direct order attributes fallback %}
+          {% if extracted_fulfillment_date == blank %}
+            {% assign extracted_fulfillment_date = order.fulfilledAt | default: order.fulfilled_at | default: order.fulfillmentDate | default: order.fulfillment_date %}
+          {% endif %}
+          {% if extracted_delivery_date == blank %}
+            {% assign extracted_delivery_date = order.deliveredAt | default: order.delivered_at | default: order.deliveryDate | default: order.delivery_date %}
+          {% endif %}
+
+          {% # ========== Final Rules ========== %}
+
+          {% # Rule 1: Bestelldatum = Order Date %}
+          {% assign final_order_date = order_date %}
+
+          {% # Rule 2: Leistungsdatum = Fulfillment execution date (fallback: order date) %}
+          {% assign performance_date = extracted_fulfillment_date | default: final_order_date %}
+          {% assign formatted_performance_date = performance_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+          {% if formatted_performance_date == blank %}
+            {% assign formatted_performance_date = performance_date | date: dateTimeFormat %}
+          {% endif %}
+          {% if formatted_performance_date == blank %}
+            {% assign formatted_performance_date = performance_date %}
+          {% endif %}
+
+          {% # Rule 3: Rechnungsdatum = Delivery date if delivered, else app invoice creation date %}
+          {% assign app_invoice_created_date = firstCreated[documentType] | default: order_created_date | default: final_order_date %}
+          {% if documentType == 'refund' %}
+            {% assign app_invoice_created_date = refund.firstCreated | default: refund.createdAt | default: app_invoice_created_date %}
+          {% endif %}
+          {% assign invoice_date = extracted_delivery_date | default: app_invoice_created_date %}
+          {% assign createdAt = invoice_date %}
+
+          {% # Invoice Date Label %}
+          {% assign invoice_date_label = invoiceDateLabel | default: invoiceDateTextLabel | default: 'Rechnungsdatum' %}
+          {% assign raw_created_label = createdAtTextLabel | strip | downcase %}
+          {% if createdAtTextLabel != blank and raw_created_label != 'created on' and raw_created_label != 'created on:' and raw_created_label != 'created at' and raw_created_label != 'created at:' and raw_created_label != 'erstellt am' and raw_created_label != 'erstellt am:' and raw_created_label != 'date' and raw_created_label != 'datum' %}
+            {% assign invoice_date_label = createdAtTextLabel %}
+          {% endif %}
+
           {% if isShowOrderDate %}
             <p>
-              <span class="title-info">{{ orderDateTextLabel }}: </span
+              <span class="title-info">{{ orderDateTextLabel | default: 'Bestelldatum' }}: </span
               ><span class="info-value">
-                {{- order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+                {{- final_order_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
               </span>
             </p>
           {% endif %}
@@ -162,72 +304,18 @@
               ><span class="info-value">{{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
             </p>
           {% endif %}
-          {% if isShowCreatedAt %}
-            {% assign createdAt = firstCreated[documentType] | default: order.created_at | default: order.createdAt | default: order.orderDate | default: order.processedAt %}
-            {% if documentType == 'refund' %}
-              {% assign createdAt = refund.firstCreated | default: createdAt %}
-            {% endif %}
-            {% assign raw_fulfillment_date = nil %}
-            {% if custom.fulfillments and custom.fulfillments.size > 0 %}
-              {% for f in custom.fulfillments %}
-                {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at | default: f.deliveredAt | default: f.delivered_at | default: f.inTransitAt | default: f.in_transit_at | default: f.fulfillmentDate | default: f.fulfillment_date | default: f.shippedAt | default: f.shipped_at %}
-                {% if f_date != blank %}
-                  {% assign raw_fulfillment_date = f_date %}
-                  {% break %}
-                {% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank and fulfillments and fulfillments.size > 0 %}
-              {% for f in fulfillments %}
-                {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at | default: f.deliveredAt | default: f.delivered_at | default: f.inTransitAt | default: f.in_transit_at | default: f.fulfillmentDate | default: f.fulfillment_date | default: f.shippedAt | default: f.shipped_at %}
-                {% if f_date != blank %}
-                  {% assign raw_fulfillment_date = f_date %}
-                  {% break %}
-                {% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank and order.fulfillments and order.fulfillments.size > 0 %}
-              {% for f in order.fulfillments %}
-                {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at | default: f.deliveredAt | default: f.delivered_at | default: f.inTransitAt | default: f.in_transit_at | default: f.fulfillmentDate | default: f.fulfillment_date | default: f.shippedAt | default: f.shipped_at %}
-                {% if f_date != blank %}
-                  {% assign raw_fulfillment_date = f_date %}
-                  {% break %}
-                {% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank %}
-              {% assign items_to_check = order.lineItems | default: lineItems | default: custom.lineItems %}
-              {% for item in items_to_check %}
-                {% if item.fulfillment %}
-                  {% assign f_date = item.fulfillment.createdAt | default: item.fulfillment.created_at | default: item.fulfillment.updatedAt | default: item.fulfillment.updated_at %}
-                  {% if f_date != blank %}
-                    {% assign raw_fulfillment_date = f_date %}
-                    {% break %}
-                  {% endif %}
-                {% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank %}
-              {% assign raw_fulfillment_date = order.fulfillmentDate | default: order.fulfillment_date | default: order.fulfilledAt | default: order.fulfilled_at %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank %}
-              {% assign f_status = order.fulfillmentStatus | default: order.fulfillment_status | default: order.displayFulfillmentStatus | downcase %}
-              {% if f_status contains 'fulfill' or f_status contains 'shipped' or f_status contains 'complete' %}
-                {% assign raw_fulfillment_date = order.updatedAt | default: order.updated_at | default: createdAt %}
-              {% endif %}
-            {% endif %}
-            {% if raw_fulfillment_date == blank %}
-              {% assign raw_fulfillment_date = createdAt %}
-            {% endif %}
-            <p>
-              <span class="title-info">Rechnungsdatum: </span
-              ><span class="info-value">{{ createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
-            </p>
+          <p>
+            <span class="title-info">{{ invoice_date_label }}: </span
+            ><span class="info-value">{{ invoice_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
+          </p>
+          {% if formatted_performance_date != blank %}
             <p>
               <span class="title-info">Leistungsdatum: </span
-              ><span class="info-value">{{ raw_fulfillment_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
+              ><span class="info-value">{{ formatted_performance_date }}</span>
             </p>
           {% endif %}
+
+
           {% if isShowFulfillBy %}
             <p>
               <span class="title-info">{{ fulfillByTextLabel }}: </span

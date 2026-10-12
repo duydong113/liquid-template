@@ -1193,9 +1193,79 @@
         <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title payment-info">
           {{ label.paymentInfo.title }}
         </h3>
+        {%- comment -%} Customer VAT Number via Custom Query {%- endcomment -%}
+        {%- assign customerVatNumber = '' -%}
+        {%- if custom.customer.taxSettings.taxId != blank -%}
+          {%- assign customerVatNumber = custom.customer.taxSettings.taxId -%}
+        {%- elsif custom.customer.taxSettings[0].taxId != blank -%}
+          {%- assign customerVatNumber = custom.customer.taxSettings[0].taxId -%}
+        {%- elsif custom.customer.taxSettings.first.taxId != blank -%}
+          {%- assign customerVatNumber = custom.customer.taxSettings.first.taxId -%}
+        {%- endif -%}
+
+        {%- if customerVatNumber == blank and custom.customer.metafields.nodes -%}
+          {%- for mf in custom.customer.metafields.nodes -%}
+            {%- assign mf_k = mf.key | downcase -%}
+            {%- if mf_k contains 'vat' or mf_k contains 'nip' or mf_k contains 'tax' -%}
+              {%- if mf.value != blank -%}
+                {%- assign customerVatNumber = mf.value -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+
+        {%- if customerVatNumber == blank and custom.metafields.nodes -%}
+          {%- for mf in custom.metafields.nodes -%}
+            {%- assign mf_k = mf.key | downcase -%}
+            {%- if mf_k contains 'vat' or mf_k contains 'nip' or mf_k contains 'tax' -%}
+              {%- if mf.value != blank -%}
+                {%- assign customerVatNumber = mf.value -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+
+        {%- if customerVatNumber == blank -%}
+          {%- assign customerVatNumber = custom.customer.vat_number.value
+            | default: custom.customer.vat_number
+            | default: custom.customer.vat_number_optional.value
+            | default: custom.customer.vat_number_optional
+            | default: custom.customer.vat.value
+            | default: custom.customer.vat
+            | default: customQuery.customer.taxSettings.taxId
+            | default: customQuery.customer.taxSettings[0].taxId
+            | default: custom_query.customer.taxSettings.taxId
+            | default: customer.taxNumber
+            | default: customer.tax_number
+            | default: order.customer.taxNumber
+            | default: order.customer.tax_number
+            | default: customer.metafields.custom.vat_number.value
+            | default: customer.metafields.custom.vat_number
+            | default: customer.metafields.custom.vat_number_optional.value
+            | default: customer.metafields.custom.vat_number_optional
+            | default: customer.metafields.custom.vat.value
+            | default: customer.metafields.custom.vat
+          -%}
+        {%- endif -%}
+
         {% if templateSettings.payment_config.isShowPaymentAddress %}
           <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
           <p class="company-label">{{ paymentInfo.company }}</p>
+          {% if customerVatNumber != blank %}
+            {% assign vat_clean = customerVatNumber | strip %}
+            {% assign vat_lower = vat_clean | downcase %}
+            <p class="vat-number-label">
+              {%- if vat_lower contains 'vat number' or vat_lower contains 'vat_number' -%}
+                {{ vat_clean }}
+              {%- elsif vat_lower contains 'vat:' or vat_lower contains 'nip:' -%}
+                VAT Number: {{ vat_clean | remove_first: 'VAT:' | remove_first: 'vat:' | remove_first: 'NIP:' | remove_first: 'nip:' | strip }}
+              {%- else -%}
+                VAT Number: {{ vat_clean }}
+              {%- endif -%}
+            </p>
+          {% endif %}
           <p class="address-label">{{ paymentInfo.address }}</p>
         {% endif %}
         {% if templateSettings.payment_config.isShowPaymentMethod %}

@@ -531,6 +531,8 @@
   #{{ pageId }} .text-right-value-container {
     display: flex;
     justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
   }
 
   #{{ pageId }} .customer-container {
@@ -729,13 +731,74 @@
   }
 
   #{{ pageId }} .table.table-order-items thead tr th {
-    padding: 5px 2px 5px 2px;
+    padding: 5px 4px 5px 4px;
     height: min-content;
-    max-width: {{ 100 | divided_by: column_count }}%;
   }
   #{{ pageId }} .table.table-order-items tbody tr td {
-    padding: 16px 2px 0px 2px;
-    max-width: {{ 100 | divided_by: column_count }}%;
+    padding: 16px 4px 0px 4px;
+  }
+  {% if templateSettings.product_config.isShowProductDiscount %}
+    #{{ pageId }} .table-order-items th.item-title-column,
+    #{{ pageId }} .table-order-items td.column-product-info {
+      width: 26%;
+    }
+    #{{ pageId }} .table-order-items th.qty-title-column {
+      width: 5%;
+    }
+    #{{ pageId }} .table-order-items th.price-title-column,
+    #{{ pageId }} .table-order-items th.unit-price-title-column {
+      width: 14%;
+    }
+    #{{ pageId }} .table-order-items th.discount-title-column {
+      width: 12%;
+    }
+    #{{ pageId }} .table-order-items th.tax-amount-title-column,
+    #{{ pageId }} .table-order-items th.tax-title-column {
+      width: 14%;
+    }
+    #{{ pageId }} .table-order-items th.price-excl-column {
+      width: 14%;
+    }
+    #{{ pageId }} .table-order-items th.total-column {
+      width: 15%;
+    }
+  {% else %}
+    #{{ pageId }} .table-order-items th.item-title-column,
+    #{{ pageId }} .table-order-items td.column-product-info {
+      width: 32%;
+    }
+    #{{ pageId }} .table-order-items th.qty-title-column {
+      width: 6%;
+    }
+    #{{ pageId }} .table-order-items th.price-title-column,
+    #{{ pageId }} .table-order-items th.unit-price-title-column {
+      width: 15%;
+    }
+    #{{ pageId }} .table-order-items th.discount-title-column {
+      width: 12%;
+    }
+    #{{ pageId }} .table-order-items th.tax-amount-title-column,
+    #{{ pageId }} .table-order-items th.tax-title-column {
+      width: 15%;
+    }
+    #{{ pageId }} .table-order-items th.price-excl-column {
+      width: 16%;
+    }
+    #{{ pageId }} .table-order-items th.total-column {
+      width: 16%;
+    }
+  {% endif %}
+  #{{ pageId }} .table-order-items thead tr th .title-column-text {
+    white-space: nowrap !important;
+  }
+  #{{ pageId }} .table-order-items tbody tr td .discount-value,
+  #{{ pageId }} .table-order-items tbody tr td .price-value,
+  #{{ pageId }} .table-order-items tbody tr td .tax-amount-value,
+  #{{ pageId }} .table-order-items tbody tr td .price-excl-tax-value,
+  #{{ pageId }} .table-order-items tbody tr td .price-row-total-value,
+  #{{ pageId }} .table-order-items tbody tr td .unit-price-value,
+  #{{ pageId }} .table-order-items tbody tr td .qty-value {
+    white-space: nowrap !important;
   }
 
   #{{ pageId }} .manually-refund {
@@ -1079,7 +1142,28 @@
             {{ label.orderOverviewText }}
           </h3>
           {% if templateSettings.order_config.isShowOrderAmount %}
-            <p class="order-amount">{{ label.amountText }}: {{ order.total }}</p>
+            {% assign orderTotalClean = order.total | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign ot_parts = orderTotalClean | split: '.' %}
+            {% assign ot_int_str = ot_parts[0] %}
+            {% assign ot_dec_str = ot_parts[1] | default: '00' %}
+            {% assign ot_len = ot_int_str | size %}
+            {% if ot_len <= 3 %}
+              {% assign formatted_ot = ot_int_str %}
+            {% elsif ot_len <= 6 %}
+              {% assign rem = ot_len | minus: 3 %}
+              {% assign p1 = ot_int_str | slice: 0, rem %}
+              {% assign p2 = ot_int_str | slice: rem, 3 %}
+              {% assign formatted_ot = p1 | append: ',' | append: p2 %}
+            {% elsif ot_len <= 9 %}
+              {% assign rem = ot_len | minus: 6 %}
+              {% assign p1 = ot_int_str | slice: 0, rem %}
+              {% assign p2 = ot_int_str | slice: rem, 3 %}
+              {% assign p3 = ot_int_str | slice: -3, 3 %}
+              {% assign formatted_ot = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign formatted_ot = ot_int_str %}
+            {% endif %}
+            <p class="order-amount">{{ label.amountText }}: ₹ {{ formatted_ot }}.{{ ot_dec_str }}</p>
           {% endif %}
           {% if templateSettings.order_config.isShowDocumentNumber %}
             <p
@@ -1393,10 +1477,7 @@
             </tr>
           </thead>
           <tbody>
-            {% assign samplePrice = lineItems[0].price
-              | default: order.total
-              | default: total.subtotal.value
-            %}
+            {% assign samplePrice = lineItems[0].price | default: order.total | default: total.subtotal.value %}
             {% assign currencySymbol = samplePrice
               | replace: '0', ''
               | replace: '1', ''
@@ -1433,6 +1514,12 @@
                 | strip
                 | plus: 0
               %}
+              {% assign itemRowTotalClean = item.rowTotal
+                | replace: currencySymbol, ''
+                | replace: ',', ''
+                | strip
+                | plus: 0
+              %}
               {% assign itemDiscountClean = item.discount
                 | replace: currencySymbol, ''
                 | replace: ',', ''
@@ -1440,23 +1527,27 @@
                 | strip
                 | plus: 0
               %}
-              {% if totalDiscountClean > 0 and totalSubtotalClean > 0 %}
-                {% assign lineDisc = itemPriceClean
-                  | times: totalDiscountClean
-                  | divided_by: totalSubtotalClean
-                %}
+              {% if itemRowTotalClean > 0 and itemRowTotalClean < itemPriceClean %}
+                {% assign itemPreOrderDisc = itemRowTotalClean %}
+              {% elsif itemDiscountClean > 0 %}
+                {% assign itemPreOrderDisc = itemPriceClean | minus: itemDiscountClean %}
               {% else %}
-                {% assign lineDisc = itemDiscountClean %}
+                {% assign itemPreOrderDisc = itemPriceClean %}
               {% endif %}
-              {% assign lineGrossPost = itemPriceClean | minus: lineDisc %}
+
+              {% if totalDiscountClean > 0 and totalSubtotalClean > 0 %}
+                {% assign orderDiscForLine = itemPreOrderDisc | times: totalDiscountClean | divided_by: totalSubtotalClean %}
+              {% else %}
+                {% assign orderDiscForLine = 0 %}
+              {% endif %}
+              {% assign lineDisc = itemDiscountClean | plus: orderDiscForLine %}
+              {% assign lineGrossPost = itemPreOrderDisc | minus: orderDiscForLine %}
 
               {% assign line_tax_rate = 0 %}
               {% if item.taxItems and item.taxItems.size > 0 %}
                 {% for t_item in item.taxItems %}
                   {% assign t_pct = t_item.percentage | replace: '%', '' | strip | plus: 0 %}
-                  {% if t_pct > line_tax_rate %}
-                    {% assign line_tax_rate = t_pct %}
-                  {% endif %}
+                  {% assign line_tax_rate = line_tax_rate | plus: t_pct %}
                 {% endfor %}
               {% endif %}
               {% if line_tax_rate == 0 and item.taxPercent != blank %}
@@ -1505,6 +1596,8 @@
                 {% assign lineNetExclNum = lineGrossPost %}
               {% endif %}
 
+              {% assign first_char = samplePrice | slice: 0, 1 %}
+
               {% comment %} Format lineTaxAmount {% endcomment %}
               {% assign tax_int_part = lineTaxAmountNum | floor %}
               {% assign tax_dec_part = lineTaxAmountNum | minus: tax_int_part | times: 100 | round %}
@@ -1517,21 +1610,20 @@
               {% assign tax_int_len = tax_int_str | size %}
               {% if tax_int_len <= 3 %}
                 {% assign formatted_tax_int = tax_int_str %}
-              {% elsif tax_int_len <= 5 %}
+              {% elsif tax_int_len <= 6 %}
                 {% assign rem = tax_int_len | minus: 3 %}
                 {% assign p1 = tax_int_str | slice: 0, rem %}
                 {% assign p2 = tax_int_str | slice: rem, 3 %}
                 {% assign formatted_tax_int = p1 | append: ',' | append: p2 %}
-              {% elsif tax_int_len <= 7 %}
-                {% assign rem = tax_int_len | minus: 5 %}
+              {% elsif tax_int_len <= 9 %}
+                {% assign rem = tax_int_len | minus: 6 %}
                 {% assign p1 = tax_int_str | slice: 0, rem %}
-                {% assign p2 = tax_int_str | slice: rem, 2 %}
+                {% assign p2 = tax_int_str | slice: rem, 3 %}
                 {% assign p3 = tax_int_str | slice: -3, 3 %}
                 {% assign formatted_tax_int = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
               {% else %}
                 {% assign formatted_tax_int = tax_int_str %}
               {% endif %}
-              {% assign first_char = samplePrice | slice: 0, 1 %}
               {% if first_char == currencySymbol %}
                 {% assign calcTaxAmountFormatted = currencySymbol
                   | append: formatted_tax_int
@@ -1559,15 +1651,15 @@
               {% assign net_int_len = net_int_str | size %}
               {% if net_int_len <= 3 %}
                 {% assign formatted_net_int = net_int_str %}
-              {% elsif net_int_len <= 5 %}
+              {% elsif net_int_len <= 6 %}
                 {% assign rem = net_int_len | minus: 3 %}
                 {% assign p1 = net_int_str | slice: 0, rem %}
                 {% assign p2 = net_int_str | slice: rem, 3 %}
                 {% assign formatted_net_int = p1 | append: ',' | append: p2 %}
-              {% elsif net_int_len <= 7 %}
-                {% assign rem = net_int_len | minus: 5 %}
+              {% elsif net_int_len <= 9 %}
+                {% assign rem = net_int_len | minus: 6 %}
                 {% assign p1 = net_int_str | slice: 0, rem %}
-                {% assign p2 = net_int_str | slice: rem, 2 %}
+                {% assign p2 = net_int_str | slice: rem, 3 %}
                 {% assign p3 = net_int_str | slice: -3, 3 %}
                 {% assign formatted_net_int = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
               {% else %}
@@ -1583,6 +1675,140 @@
                 {% assign calcPriceExclTax = formatted_net_int
                   | append: '.'
                   | append: net_dec_str
+                  | append: ' '
+                  | append: currencySymbol
+                %}
+              {% endif %}
+
+              {% comment %} Format lineGrossPost (Total after discount) {% endcomment %}
+              {% assign post_int_part = lineGrossPost | floor %}
+              {% assign post_dec_part = lineGrossPost | minus: post_int_part | times: 100 | round %}
+              {% if post_dec_part < 10 %}
+                {% assign post_dec_str = '0' | append: post_dec_part %}
+              {% else %}
+                {% assign post_dec_str = post_dec_part %}
+              {% endif %}
+              {% assign post_int_str = post_int_part | append: '' %}
+              {% assign post_int_len = post_int_str | size %}
+              {% if post_int_len <= 3 %}
+                {% assign formatted_post_int = post_int_str %}
+              {% elsif post_int_len <= 6 %}
+                {% assign rem = post_int_len | minus: 3 %}
+                {% assign p1 = post_int_str | slice: 0, rem %}
+                {% assign p2 = post_int_str | slice: rem, 3 %}
+                {% assign formatted_post_int = p1 | append: ',' | append: p2 %}
+              {% elsif post_int_len <= 9 %}
+                {% assign rem = post_int_len | minus: 6 %}
+                {% assign p1 = post_int_str | slice: 0, rem %}
+                {% assign p2 = post_int_str | slice: rem, 3 %}
+                {% assign p3 = post_int_str | slice: -3, 3 %}
+                {% assign formatted_post_int = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+              {% else %}
+                {% assign formatted_post_int = post_int_str %}
+              {% endif %}
+              {% if first_char == currencySymbol %}
+                {% assign calcLineTotalFormatted = currencySymbol
+                  | append: formatted_post_int
+                  | append: '.'
+                  | append: post_dec_str
+                %}
+              {% else %}
+                {% assign calcLineTotalFormatted = formatted_post_int
+                  | append: '.'
+                  | append: post_dec_str
+                  | append: ' '
+                  | append: currencySymbol
+                %}
+              {% endif %}
+
+              {% comment %} Format lineDisc (Total discount on line) {% endcomment %}
+              {% assign disc_int_part = lineDisc | floor %}
+              {% assign disc_dec_part = lineDisc | minus: disc_int_part | times: 100 | round %}
+              {% if disc_dec_part < 10 %}
+                {% assign disc_dec_str = '0' | append: disc_dec_part %}
+              {% else %}
+                {% assign disc_dec_str = disc_dec_part %}
+              {% endif %}
+              {% assign disc_int_str = disc_int_part | append: '' %}
+              {% assign disc_int_len = disc_int_str | size %}
+              {% if disc_int_len <= 3 %}
+                {% assign formatted_disc_int = disc_int_str %}
+              {% elsif disc_int_len <= 6 %}
+                {% assign rem = disc_int_len | minus: 3 %}
+                {% assign p1 = disc_int_str | slice: 0, rem %}
+                {% assign p2 = disc_int_str | slice: rem, 3 %}
+                {% assign formatted_disc_int = p1 | append: ',' | append: p2 %}
+              {% elsif disc_int_len <= 9 %}
+                {% assign rem = disc_int_len | minus: 6 %}
+                {% assign p1 = disc_int_str | slice: 0, rem %}
+                {% assign p2 = disc_int_str | slice: rem, 3 %}
+                {% assign p3 = disc_int_str | slice: -3, 3 %}
+                {% assign formatted_disc_int = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+              {% else %}
+                {% assign formatted_disc_int = disc_int_str %}
+              {% endif %}
+              {% if first_char == currencySymbol %}
+                {% assign calcDiscountFormatted = '-'
+                  | append: currencySymbol
+                  | append: formatted_disc_int
+                  | append: '.'
+                  | append: disc_dec_str
+                %}
+              {% else %}
+                {% assign calcDiscountFormatted = '-'
+                  | append: formatted_disc_int
+                  | append: '.'
+                  | append: disc_dec_str
+                  | append: ' '
+                  | append: currencySymbol
+                %}
+              {% endif %}
+              {% comment %} Format itemPreOrderDisc (Price after item-level discount) {% endcomment %}
+              {% assign pod_int_part = itemPreOrderDisc | floor %}
+              {% assign pod_dec_part = itemPreOrderDisc | minus: pod_int_part | times: 100 | round %}
+              {% if pod_dec_part < 10 %}
+                {% assign pod_dec_str = '0' | append: pod_dec_part %}
+              {% else %}
+                {% assign pod_dec_str = pod_dec_part %}
+              {% endif %}
+              {% assign pod_int_str = pod_int_part | append: '' %}
+              {% assign pod_int_len = pod_int_str | size %}
+              {% if pod_int_len <= 3 %}
+                {% assign formatted_pod_int = pod_int_str %}
+              {% elsif pod_int_len <= 6 %}
+                {% assign rem = pod_int_len | minus: 3 %}
+                {% assign p1 = pod_int_str | slice: 0, rem %}
+                {% assign p2 = pod_int_str | slice: rem, 3 %}
+                {% assign formatted_pod_int = p1 | append: ',' | append: p2 %}
+              {% elsif pod_int_len <= 9 %}
+                {% assign rem = pod_int_len | minus: 6 %}
+                {% assign p1 = pod_int_str | slice: 0, rem %}
+                {% assign p2 = pod_int_str | slice: rem, 3 %}
+                {% assign p3 = pod_int_str | slice: -3, 3 %}
+                {% assign formatted_pod_int = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+              {% else %}
+                {% assign formatted_pod_int = pod_int_str %}
+              {% endif %}
+              {% assign second_char = samplePrice | slice: 1, 1 %}
+              {% if first_char == currencySymbol %}
+                {% if second_char == ' ' %}
+                  {% assign calcItemPreOrderDiscFormatted = currencySymbol
+                    | append: ' '
+                    | append: formatted_pod_int
+                    | append: '.'
+                    | append: pod_dec_str
+                  %}
+                {% else %}
+                  {% assign calcItemPreOrderDiscFormatted = currencySymbol
+                    | append: formatted_pod_int
+                    | append: '.'
+                    | append: pod_dec_str
+                  %}
+                {% endif %}
+              {% else %}
+                {% assign calcItemPreOrderDiscFormatted = formatted_pod_int
+                  | append: '.'
+                  | append: pod_dec_str
                   | append: ' '
                   | append: currencySymbol
                 %}
@@ -1786,7 +2012,12 @@
                 {% if templateSettings.product_config.isShowProductPrice %}
                   <td>
                     <div class="text-right-value-container">
-                      <p class="text-end price-value">{{ item.price }}</p>
+                      {% if itemDiscountClean > 0 and itemPreOrderDisc < itemPriceClean %}
+                        <p class="text-end price-value">{{ calcItemPreOrderDiscFormatted }}</p>
+                        <p class="text-end price-value strikethrough" style="text-decoration: line-through; opacity: 0.7;">{{ item.price }}</p>
+                      {% else %}
+                        <p class="text-end price-value">{{ item.price }}</p>
+                      {% endif %}
                     </div>
                   </td>
                 {% endif %}
@@ -1802,7 +2033,13 @@
                             </p>
                           {% endfor %}
                         {% else %}
-                          <p class="text-end discount-value">{{ item.discount }}</p>
+                          <p class="text-end discount-value">
+                            {% if totalDiscountClean > 0 or itemDiscountClean > 0 %}
+                              {{ calcDiscountFormatted }}
+                            {% else %}
+                              {{ item.discount }}
+                            {% endif %}
+                          </p>
                         {% endif %}
                       </div>
                     </div>
@@ -1832,7 +2069,13 @@
                 {% if templateSettings.product_config.isShowProductTotal %}
                   <td>
                     <div class="text-right-value-container">
-                      <p class="text-end price-row-total-value">{{ item.rowTotal }}</p>
+                      <p class="text-end price-row-total-value">
+                        {% if totalDiscountClean > 0 or itemDiscountClean > 0 %}
+                          {{ calcLineTotalFormatted }}
+                        {% else %}
+                          {{ item.rowTotal }}
+                        {% endif %}
+                      </p>
                     </div>
                   </td>
                 {% endif %}
@@ -2161,6 +2404,122 @@
       <div class="col-6 mx-auto text-end half-line-row">
         <table class="table table-items table-total-items break-inside-avoid {{ templateSettings.template_static_config.colorSettings.tableTotalItems }}">
           <tbody>
+            {% comment %} Reformat summary amounts using standard 3-digit comma grouping {% endcomment %}
+            {% assign subtotalRaw = total.subtotal.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign st_parts = subtotalRaw | split: '.' %}
+            {% assign st_int = st_parts[0] %}
+            {% assign st_dec = st_parts[1] | default: '00' %}
+            {% assign st_len = st_int | size %}
+            {% if st_len <= 3 %}
+              {% assign fmt_st = st_int %}
+            {% elsif st_len <= 6 %}
+              {% assign rem = st_len | minus: 3 %}
+              {% assign p1 = st_int | slice: 0, rem %}
+              {% assign p2 = st_int | slice: rem, 3 %}
+              {% assign fmt_st = p1 | append: ',' | append: p2 %}
+            {% elsif st_len <= 9 %}
+              {% assign rem = st_len | minus: 6 %}
+              {% assign p1 = st_int | slice: 0, rem %}
+              {% assign p2 = st_int | slice: rem, 3 %}
+              {% assign p3 = st_int | slice: -3, 3 %}
+              {% assign fmt_st = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign fmt_st = st_int %}
+            {% endif %}
+            {% assign formattedSubtotal = '₹ ' | append: fmt_st | append: '.' | append: st_dec %}
+
+            {% assign discountRaw = total.discount.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | replace: '-', '' | strip %}
+            {% assign disc_s_parts = discountRaw | split: '.' %}
+            {% assign disc_s_int = disc_s_parts[0] %}
+            {% assign disc_s_dec = disc_s_parts[1] | default: '00' %}
+            {% assign disc_s_len = disc_s_int | size %}
+            {% if disc_s_len <= 3 %}
+              {% assign fmt_disc_s = disc_s_int %}
+            {% elsif disc_s_len <= 6 %}
+              {% assign rem = disc_s_len | minus: 3 %}
+              {% assign p1 = disc_s_int | slice: 0, rem %}
+              {% assign p2 = disc_s_int | slice: rem, 3 %}
+              {% assign fmt_disc_s = p1 | append: ',' | append: p2 %}
+            {% elsif disc_s_len <= 9 %}
+              {% assign rem = disc_s_len | minus: 6 %}
+              {% assign p1 = disc_s_int | slice: 0, rem %}
+              {% assign p2 = disc_s_int | slice: rem, 3 %}
+              {% assign p3 = disc_s_int | slice: -3, 3 %}
+              {% assign fmt_disc_s = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign fmt_disc_s = disc_s_int %}
+            {% endif %}
+            {% assign formattedDiscount = '- ₹ ' | append: fmt_disc_s | append: '.' | append: disc_s_dec %}
+
+            {% assign totalExclRaw = total.totalExcludeTax.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign tex_parts = totalExclRaw | split: '.' %}
+            {% assign tex_int = tex_parts[0] %}
+            {% assign tex_dec = tex_parts[1] | default: '00' %}
+            {% assign tex_len = tex_int | size %}
+            {% if tex_len <= 3 %}
+              {% assign fmt_tex = tex_int %}
+            {% elsif tex_len <= 6 %}
+              {% assign rem = tex_len | minus: 3 %}
+              {% assign p1 = tex_int | slice: 0, rem %}
+              {% assign p2 = tex_int | slice: rem, 3 %}
+              {% assign fmt_tex = p1 | append: ',' | append: p2 %}
+            {% elsif tex_len <= 9 %}
+              {% assign rem = tex_len | minus: 6 %}
+              {% assign p1 = tex_int | slice: 0, rem %}
+              {% assign p2 = tex_int | slice: rem, 3 %}
+              {% assign p3 = tex_int | slice: -3, 3 %}
+              {% assign fmt_tex = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign fmt_tex = tex_int %}
+            {% endif %}
+            {% assign formattedTotalExcludeTax = '₹ ' | append: fmt_tex | append: '.' | append: tex_dec %}
+
+            {% assign taxRaw = total.tax.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign tax_s_parts = taxRaw | split: '.' %}
+            {% assign tax_s_int = tax_s_parts[0] %}
+            {% assign tax_s_dec = tax_s_parts[1] | default: '00' %}
+            {% assign tax_s_len = tax_s_int | size %}
+            {% if tax_s_len <= 3 %}
+              {% assign fmt_tax_s = tax_s_int %}
+            {% elsif tax_s_len <= 6 %}
+              {% assign rem = tax_s_len | minus: 3 %}
+              {% assign p1 = tax_s_int | slice: 0, rem %}
+              {% assign p2 = tax_s_int | slice: rem, 3 %}
+              {% assign fmt_tax_s = p1 | append: ',' | append: p2 %}
+            {% elsif tax_s_len <= 9 %}
+              {% assign rem = tax_s_len | minus: 6 %}
+              {% assign p1 = tax_s_int | slice: 0, rem %}
+              {% assign p2 = tax_s_int | slice: rem, 3 %}
+              {% assign p3 = tax_s_int | slice: -3, 3 %}
+              {% assign fmt_tax_s = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign fmt_tax_s = tax_s_int %}
+            {% endif %}
+            {% assign formattedTax = '₹ ' | append: fmt_tax_s | append: '.' | append: tax_s_dec %}
+
+            {% assign grandTotalRaw = total.grandTotal.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign gt_parts = grandTotalRaw | split: '.' %}
+            {% assign gt_int = gt_parts[0] %}
+            {% assign gt_dec = gt_parts[1] | default: '00' %}
+            {% assign gt_len = gt_int | size %}
+            {% if gt_len <= 3 %}
+              {% assign fmt_gt = gt_int %}
+            {% elsif gt_len <= 6 %}
+              {% assign rem = gt_len | minus: 3 %}
+              {% assign p1 = gt_int | slice: 0, rem %}
+              {% assign p2 = gt_int | slice: rem, 3 %}
+              {% assign fmt_gt = p1 | append: ',' | append: p2 %}
+            {% elsif gt_len <= 9 %}
+              {% assign rem = gt_len | minus: 6 %}
+              {% assign p1 = gt_int | slice: 0, rem %}
+              {% assign p2 = gt_int | slice: rem, 3 %}
+              {% assign p3 = gt_int | slice: -3, 3 %}
+              {% assign fmt_gt = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+            {% else %}
+              {% assign fmt_gt = gt_int %}
+            {% endif %}
+            {% assign formattedGrandTotal = '₹ ' | append: fmt_gt | append: '.' | append: gt_dec %}
+
             {% if templateSettings.grand_total_config.isShowSubtotal %}
               <tr class="{{ total.subtotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
@@ -2176,7 +2535,7 @@
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                   <div class="text-right-value-container">
                     <p class="text-end total-value {{ total.subtotal.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ total.subtotal.value }}
+                      {{ formattedSubtotal }}
                     </p>
                   </div>
                 </td>
@@ -2192,7 +2551,7 @@
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                   <div class="text-right-value-container">
                     <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ total.discount.value }}
+                      {{ formattedDiscount }}
                     </p>
                   </div>
                 </td>
@@ -2278,7 +2637,7 @@
                 <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                   <div class="text-right-value-container">
                     <p class="text-end total-value {{ total.totalExcludeTax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      {{ total.totalExcludeTax.value }}
+                      {{ formattedTotalExcludeTax }}
                     </p>
                   </div>
                 </td>
@@ -2316,13 +2675,35 @@
                   <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                     <div class="text-right-value-container">
                       <p class="text-end total-value {{ total.tax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                        {{ total.tax.value }}
+                        {{ formattedTax }}
                       </p>
                     </div>
                   </td>
                 </tr>
                 {% if templateSettings.grand_total_config.isShowGroupTaxLines and total.tax.details %}
                   {% for itemDetail in total.tax.details %}
+                    {% assign itemDetailRaw = itemDetail.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+                    {% assign id_parts = itemDetailRaw | split: '.' %}
+                    {% assign id_int = id_parts[0] %}
+                    {% assign id_dec = id_parts[1] | default: '00' %}
+                    {% assign id_len = id_int | size %}
+                    {% if id_len <= 3 %}
+                      {% assign fmt_id = id_int %}
+                    {% elsif id_len <= 6 %}
+                      {% assign rem = id_len | minus: 3 %}
+                      {% assign p1 = id_int | slice: 0, rem %}
+                      {% assign p2 = id_int | slice: rem, 3 %}
+                      {% assign fmt_id = p1 | append: ',' | append: p2 %}
+                    {% elsif id_len <= 9 %}
+                      {% assign rem = id_len | minus: 6 %}
+                      {% assign p1 = id_int | slice: 0, rem %}
+                      {% assign p2 = id_int | slice: rem, 3 %}
+                      {% assign p3 = id_int | slice: -3, 3 %}
+                      {% assign fmt_id = p1 | append: ',' | append: p2 | append: ',' | append: p3 %}
+                    {% else %}
+                      {% assign fmt_id = id_int %}
+                    {% endif %}
+                    {% assign formattedItemDetailValue = '₹ ' | append: fmt_id | append: '.' | append: id_dec %}
                     <tr class="{{ item.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                       <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                         <p class="text-start total-label item-detail {{ item.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
@@ -2337,7 +2718,7 @@
                       <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                         <div class="text-right-value-container">
                           <p class="text-end total-value {{ item.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                            {{ itemDetail.value }}
+                            {{ formattedItemDetailValue }}
                           </p>
                         </div>
                       </td>
@@ -2368,7 +2749,7 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.grandTotal.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
-                    {{ total.grandTotal.value }}
+                    {{ formattedGrandTotal }}
                   </p>
                 </div>
               </td>

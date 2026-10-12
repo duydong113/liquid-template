@@ -1,0 +1,1688 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Preload Bootstrap CSS from CDN -->
+<link
+  rel="preload"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  as="style"
+  onload="this.rel='stylesheet'"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+>
+<!-- Fallback stylesheet: CDN with fallback to local -->
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+  onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;"
+>
+<link
+  href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&family=Archivo+Narrow&&family=Albert+Sans&display=swap"
+  rel="stylesheet"
+>
+{% assign column_count = 2 %}
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%m/%d/%Y %H:%M:%S' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% comment %} === Language and Market Detection === {% endcomment %}
+{% assign raw_lang = custom.customerLocale
+  | default: order.customerLocale
+  | default: order.customer_locale
+  | default: locale
+  | downcase
+%}
+{% assign ship_country = shippingAddress.countryCode
+  | default: paymentInfo.countryCode
+  | default: shippingAddress.country
+  | upcase
+%}
+{% assign currency_check = displayCurrencyCode | default: order.currencyCode | upcase %}
+
+{% assign doc_language = 'nl' %}
+{% if raw_lang contains 'de' or ship_country == 'DE' or ship_country == 'AT' %}
+  {% assign doc_language = 'de' %}
+{% elsif raw_lang contains 'en'
+  or ship_country == 'GB'
+  or ship_country == 'US'
+  or ship_country == 'CA'
+  or ship_country == 'AU'
+  or ship_country == 'NZ'
+  or ship_country == 'IE'
+  or currency_check == 'GBP'
+%}
+  {% assign doc_language = 'en' %}
+{% elsif raw_lang contains 'nl' or ship_country == 'NL' %}
+  {% assign doc_language = 'nl' %}
+{% endif %}
+
+{% comment %} === Dynamic Logo per Market / Language === {% endcomment %}
+{% assign default_template_logo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+{% assign logo_nl = default_template_logo %}
+{% assign logo_de = 'https://cdn.shopify.com/s/files/1/0936/0172/6799/files/Bandsagen_logo.jpg?v=1789631822' %}
+{% assign logo_en = 'https://cdn.shopify.com/s/files/1/0936/0172/6799/files/custom-bandsaws-logo-met-echte-letters.png?v=1789631789' %}
+
+{% if doc_language == 'de' and logo_de != blank %}
+  {% assign templateLogo = logo_de %}
+{% elsif doc_language == 'en' and logo_en != blank %}
+  {% assign templateLogo = logo_en %}
+{% else %}
+  {% assign templateLogo = logo_nl %}
+{% endif %}
+
+{% if templateSettings.other_config.symbolData == 'order_number' %}
+  {% assign documentSymbolContent = order.name %}
+{% else %}
+  {% assign documentSymbolContent = templateSettings.other_config.barcodeDataText | default: order.name %}
+{% endif %}
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+
+{% if templateSettings.style_config.colorStyle contains 'colorful' %}
+  {% assign colorOrderCode = templateSettings.style_config.color.colorful | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.colorful | ms_get_field: valueProductColor %}
+{% else %}
+  {% assign colorOrderCode = templateSettings.style_config.color.simple | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.simple | ms_get_field: valueProductColor %}
+{% endif %}
+
+{% assign lineItems = packingSlip.lineItems | default: lineItems %}
+{% assign title = label.packingSlipTitle | default: 'PAKBON' %}
+{% assign documentNumberText = label.packingSlipNumberText | default: 'Pakbonnummer' %}
+{% assign totalWeight = packingSlip.totalWeight | default: totalWeight %}
+{% assign totalQuantityOrdered = packingSlip.totalQuantityOrdered | default: totalQuantityOrdered %}
+{% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
+{% assign templateAlignment = templateSettings.template_static_config.alignment.packingSlip %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth
+    | times: templateSettings.heading_config.logoSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+{% assign customImageWidth = templateSettings.template_static_config.customImageWidth
+  | times: templateSettings.other_config.customImageSize
+  | divided_by: 100
+%}
+
+<style>
+  @media print {
+    #{{ pageId }} .trademark {
+      display: none;
+    }
+  }
+
+  {% if templateSettings.style_config.colorStyle contains "colorful" %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.colorful.color1 }};
+      --color2: {{ templateSettings.style_config.color.colorful.color2 }};
+      --color3: {{ templateSettings.style_config.color.colorful.color3 }};
+      --color4: {{ templateSettings.style_config.color.colorful.color4 }};
+      --color5: {{ templateSettings.style_config.color.colorful.color5 }};
+      --color6: {{ templateSettings.style_config.color.colorful.color6 }};
+      --color7: {{ templateSettings.style_config.color.colorful.color7 }};
+    }
+  {% else %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.simple.color1 }};
+      --color2: {{ templateSettings.style_config.color.simple.color2 }};
+      --color3: {{ templateSettings.style_config.color.simple.color3 }};
+      --color4: {{ templateSettings.style_config.color.simple.color4 }};
+      --color5: {{ templateSettings.style_config.color.simple.color5 }};
+      --color6: {{ templateSettings.style_config.color.simple.color6 }};
+      --color7: {{ templateSettings.style_config.color.simple.color7 }};
+    }
+  {% endif %}
+
+  #{{ pageId }} .total-weight-container,
+  #{{ pageId }} .total-quantity-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #{{ pageId }} .total-weight-label,
+  #{{ pageId }} .total-quantity-label {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .content-footer-container {
+    margin-top: 10px;
+  }
+
+  #{{ pageId }} .content-footer-container p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: var(--color1) !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td {
+    padding: 0 !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td p {
+    margin: 0 0 16px 0;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .barcode-img {
+    margin-top: 16px;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .barcode-img svg {
+    width: 20%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #{{ pageId }} .order-barcode-img {
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .order-barcode-img svg {
+    max-width: 60%;
+    height: 100%;
+    object-fit: cover;
+    color: #00000000 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(1) {
+    fill: #FFDAA7 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(2) {
+    fill: #BA8973 !important;
+  }
+
+  #{{ pageId }} .strikethrough {
+    text-decoration: line-through;
+  }
+
+  #{{ pageId }} .tracking-url {
+    text-decoration: underline !important;
+    cursor: pointer;
+  }
+
+  #{{ pageId }} .tracking-info {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .description-value {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<style>
+  #{{ pageId }} {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .break-inside-avoid {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .logo-img {
+    width: {{ logoWidth }}px;
+  }
+
+  #{{ pageId }} .custom-image-img {
+    width: {{ customImageWidth }}px;
+  }
+
+  #{{ pageId }} .signature-img {
+    max-width: 100%;
+    width: auto;
+    height: 101px;
+  }
+
+  #{{ pageId }}.preview-container {
+     position: relative;
+     padding: 24px;
+     max-width: 100% !important;
+  }
+
+  #{{ pageId }} .title-type {
+    text-align: center;
+    font-family: {{ templateSettings.style_config.titleFont }};
+    font-size: {{ templateSettings.style_config.titleSize }}px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    text-transform: uppercase;
+    margin: 0;
+    padding: 0;
+    word-wrap: break-word;
+    align-self: center;
+  }
+
+  #{{ pageId }} .section-title {
+    font-family: {{ templateSettings.style_config.headingFont }};
+    font-size: {{ templateSettings.style_config.headingSize }}px;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .color1 {
+    color: var(--color1) !important;
+    border-color: var(--color1) !important;
+  }
+
+  #{{ pageId }} .color2 {
+    color: var(--color2) !important;
+    border-color: var(--color2) !important;
+  }
+
+  #{{ pageId }} .color3 {
+    color: var(--color3) !important;
+    border-color: var(--color3) !important;
+  }
+
+  #{{ pageId }} .color4 {
+    color: var(--color4) !important;
+    border-color: var(--color4) !important;
+  }
+
+  #{{ pageId }} .color5 {
+    color: var(--color5) !important;
+    border-color: var(--color5) !important;
+  }
+
+  #{{ pageId }} .color6 {
+    color: var(--color6) !important;
+    border-color: var(--color6) !important;
+  }
+
+  #{{ pageId }} .item-detail {
+    padding-left: 20px !important;
+  }
+
+  #{{ pageId }} .table tr, #{{ pageId }} .table td {
+    border: none !important;
+  }
+
+  #{{ pageId }} .box-no {
+    float: right;
+    width: auto;
+    display: flex;
+  }
+
+  #{{ pageId }} .order-list-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .order-name-title {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 11px;
+  }
+
+  #{{ pageId }} .social-block a {
+    text-decoration: none;
+  }
+
+  #{{ pageId }} .social-block a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #{{ pageId }} .social-block a svg path {
+    fill: var(--color4) !important;
+  }
+
+  #{{ pageId }} .store-info-section {
+    margin-bottom: 0;
+    margin-top: 16px;
+  }
+
+  #{{ pageId }} .store-info {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+
+  #{{ pageId }} .store-info p {
+    max-width: 100%;
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} p,
+  #{{ pageId }} span {
+    color: var(--color1) !important;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .column-container p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .notes-container {
+    margin-bottom: 57px;
+  }
+
+  #{{ pageId }} .notes-container .section-title.note {
+    margin-bottom: 0;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+  }
+
+  #{{ pageId }} .notes-container .text-notes {
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .footer-notes {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin: 7px 0;
+  }
+
+  #{{ pageId }} .additional-footer-notes {
+    font-weight: 400;
+    margin-bottom: 7px;
+  }
+
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 120px;
+    font-size: 10px;
+  }
+
+  #{{ pageId }} .title-column-text {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  #{{ pageId }} .total-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label .label-additional {
+    font-weight: 300;
+  }
+
+  #{{ pageId }} .table-total-items {
+    table-layout: fixed;
+  }
+
+  #{{ pageId }} .table-total-items .shipping-label-row span {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label.item-detail {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .total-value {
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .table-order-items {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 0px;
+  }
+
+  #{{ pageId }} .table-order-items thead tr th p,
+  #{{ pageId }} .table-order-items tbody tr td p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  #{{ pageId }} .order-list-container .table th div p,
+  #{{ pageId }} .order-list-container .table td div p {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .text-left-value-container {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  #{{ pageId }} .text-center-value-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  #{{ pageId }} .text-right-value-container {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #{{ pageId }} .customer-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 2px solid !important;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .signature-image {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    height: 109px;
+  }
+
+  #{{ pageId }} .bonus-info-order-list {
+    padding-bottom: 16px;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid var(--color3) !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .section-header-container {
+    padding-bottom: 16px;
+  }
+
+
+  #{{ pageId }} .header-wrap {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, auto);
+    grid-column-gap: 12px;
+  }
+
+  #{{ pageId }} .order-number-box {
+    align-self: center;
+    grid-area: 1 / 3 / 2 / 4;
+  }
+
+  #{{ pageId }} .table-order-items .table-header {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table.table-order-items .line-item-row:last-child,
+  #{{ pageId }} .table.table-order-items .product-barcode-img-container:last-child {
+    border: none !important;
+  }
+
+
+  #{{ pageId }} .footer-and-total-container {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .footer-and-total-container > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+  #{{ pageId }} .half-line-row > * {
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .half-line-row.text-end {
+    width: 50%;
+    max-width: 50%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .table-order-items th.image-title-column,
+  #{{ pageId }} .table-order-items td.product-image {
+    width: 32px;
+    height: 32px;
+  }
+
+  #{{ pageId }} .table-order-items td.product-image .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .table.table-total-items>:not(caption)>*>* {
+    padding: 4px;
+  }
+
+  #{{ pageId }} .table.table-order-items thead tr th {
+    height: min-content;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+  #{{ pageId }} .table.table-order-items tbody tr td {
+    padding: 16px 2px 16px 2px;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+
+  #{{ pageId }} .header-logo-column {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  #{{ pageId }} .header-title-column {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+
+  #{{ pageId }} .header-shop-info {
+    grid-area: 1 / 2 / 3 / 4;
+    align-self: start;
+  }
+
+  #{{ pageId }} .shop-info-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 24px;
+    text-align: left;
+    justify-content: end;
+  }
+
+  #{{ pageId }} .shop-info-values p {
+    margin: 0 0 3px 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: #222 !important;
+  }
+
+  #{{ pageId }} .invoice-order-section {
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+
+  #{{ pageId }} .invoice-order-section .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #000 !important;
+  }
+
+  #{{ pageId }} .invoice-order-section p {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+    color: #222 !important;
+  }
+
+  #{{ pageId }} .infor-overview {
+    margin-bottom: 24px;
+  }
+
+  #{{ pageId }} .address-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    color: #000 !important;
+  }
+
+  #{{ pageId }} .infor-overview p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 0;
+    color: #222 !important;
+  }
+
+  #{{ pageId }} .metaalunie-footer {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  #{{ pageId }} .metaalunie-footer .shop-domain-link {
+    text-decoration: underline;
+  }
+
+  #{{ pageId }} .metaalunie-footer p {
+    margin: 0;
+    font-size: 11px;
+    color: #333 !important;
+  }
+
+  #{{ pageId }} .table-header {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+  }
+
+  #{{ pageId }} .table-header th {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+    padding: 8px 12px;
+    border: none !important;
+  }
+
+  #{{ pageId }} .table-header .title-column-text {
+    color: #ffffff !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid #1a1a1a !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .table.table-order-items tbody tr td {
+    padding: 14px 4px;
+  }
+
+  #{{ pageId }} .product-info-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  #{{ pageId }} .product-thumbnail-box {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border: 1px solid #e0e0e0;
+    background-color: #f7f7f7;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .product-thumbnail-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .product-details-box {
+    flex: 1;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111 !important;
+    margin-bottom: 2px;
+  }
+
+  #{{ pageId }} .variant-value,
+  #{{ pageId }} .sku-value {
+    font-size: 11px;
+    color: #555 !important;
+    margin: 0 0 3px 0;
+  }
+
+  #{{ pageId }} .part-of-line {
+    font-size: 11px;
+    color: #555 !important;
+    margin: 0 0 3px 0;
+  }
+
+  #{{ pageId }} .item-custom-properties {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #333 !important;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+    row-gap: 3px;
+  }
+
+  #{{ pageId }} .item-custom-properties .property-item {
+    display: inline-block;
+  }
+
+  #{{ pageId }} .item-custom-properties .property-label {
+    font-weight: 600;
+    color: #111 !important;
+  }
+
+  #{{ pageId }} .table-order-items th.item-title-column,
+  #{{ pageId }} .table-order-items td.column-product-info {
+    width: 85% !important;
+    max-width: 85% !important;
+  }
+
+  #{{ pageId }} .table-order-items th.qty-title-column,
+  #{{ pageId }} .table-order-items td.qty-column {
+    width: 15% !important;
+    max-width: 15% !important;
+    text-align: center;
+  }
+</style>
+
+{% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
+{% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+{% assign storeTaxNumber = templateSettings.heading_config.taxNumber | default: generalSettings.taxNumber | strip %}
+{% assign storeDomain = templateSettings.heading_config.storeDomain | default: generalSettings.storeDomain | strip %}
+{% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
+  | default: generalSettings.registrationNumber
+  | strip
+%}
+
+{% assign order_day = order.orderDate | default: order.createdAt | date: '%e' | strip %}
+{% assign order_month_num = order.orderDate | default: order.createdAt | date: '%m' %}
+{% assign order_year = order.orderDate | default: order.createdAt | date: '%Y' %}
+
+{% case order_month_num %}
+  {% when '01' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Januar' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'January' -%}
+    {%- else -%}
+      {%- assign month_name = 'januari' -%}
+    {%- endif %}
+  {% when '02' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Februar' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'February' -%}
+    {%- else -%}
+      {%- assign month_name = 'februari' -%}
+    {%- endif %}
+  {% when '03' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'März' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'March' -%}
+    {%- else -%}
+      {%- assign month_name = 'maart' -%}
+    {%- endif %}
+  {% when '04' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'April' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'April' -%}
+    {%- else -%}
+      {%- assign month_name = 'april' -%}
+    {%- endif %}
+  {% when '05' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Mai' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'May' -%}
+    {%- else -%}
+      {%- assign month_name = 'mei' -%}
+    {%- endif %}
+  {% when '06' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Juni' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'June' -%}
+    {%- else -%}
+      {%- assign month_name = 'juni' -%}
+    {%- endif %}
+  {% when '07' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Juli' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'July' -%}
+    {%- else -%}
+      {%- assign month_name = 'juli' -%}
+    {%- endif %}
+  {% when '08' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'August' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'August' -%}
+    {%- else -%}
+      {%- assign month_name = 'augustus' -%}
+    {%- endif %}
+  {% when '09' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'September' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'September' -%}
+    {%- else -%}
+      {%- assign month_name = 'september' -%}
+    {%- endif %}
+  {% when '10' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Oktober' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'October' -%}
+    {%- else -%}
+      {%- assign month_name = 'oktober' -%}
+    {%- endif %}
+  {% when '11' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'November' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'November' -%}
+    {%- else -%}
+      {%- assign month_name = 'november' -%}
+    {%- endif %}
+  {% when '12' %}
+    {% if doc_language == 'de' -%}
+      {%- assign month_name = 'Dezember' -%}
+    {%- elsif doc_language == 'en' -%}
+      {%- assign month_name = 'December' -%}
+    {%- else -%}
+      {%- assign month_name = 'december' -%}
+    {%- endif %}
+{% endcase %}
+
+{% capture formatted_order_date %}
+  {% if doc_language == 'de' %}
+    {{ order_day }}. {{ month_name }} {{ order_year }}
+  {% else %}
+    {{ order_day }} {{ month_name }} {{ order_year }}
+  {% endif %}
+{% endcapture %}
+{% assign invoice_num = customInvoiceNumber | default: order.orderNumber | default: order.name | remove: '#' %}
+{% assign order_num = order.name %}
+
+<div id="{{ pageId }}" class="container preview-container">
+  <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
+    <header>
+      <div class="container header-wrap align-items-start mx-0">
+        <div class="header-logo-column">
+          <div class="text-start mx-0 px-0">
+            {% if templateSettings.heading_config.showLogo and templateLogo != empty %}
+              {% if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              %}
+                <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+              {% else %}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        <div class="header-shop-info text-end">
+          <div class="shop-info-values">
+            {% if doc_language == 'de' %}
+              <p>bandsägen-nachmaß.de</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>Niederlande</p>
+              <p>+31 345 501 501</p>
+              <p>info@bandsaegen-nachmass.de</p>
+              <p>USt-IdNr.: NL860766044B01</p>
+              <p>KVK: 76710084</p>
+            {% elsif doc_language == 'en' %}
+              <p>custombandsaws.com</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>The Netherlands</p>
+              <p>+31 345 501 501</p>
+              <p>info@custombandsaws.com</p>
+              <p>VAT: NL860766044B01</p>
+              <p>CoC: 76710084</p>
+            {% else %}
+              <p>lintzagenopmaat.nl</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>Nederland</p>
+              <p>+31 345 501 501</p>
+              <p>info@lintzagenopmaat.nl</p>
+              <p>BTW: NL860766044B01</p>
+              <p>KVK: 76710084</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div class="invoice-order-section">
+    <div>
+      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
+        {% if doc_language == 'de' %}LIEFERSCHEIN{% elsif doc_language == 'en' %}PACKING SLIP{% else %}PAKBON{% endif %}
+      </h3>
+      <p>
+        {% if doc_language == 'de' -%}
+          Lieferscheinnummer:
+        {%- elsif doc_language == 'en' -%}
+          Packing slip number:
+        {%- else -%}
+          Pakbonnummer:
+        {%- endif %}
+        {{ templateSettings.order_config.prefixDocumentNumber -}}
+        {{- order.name -}}
+        {{- templateSettings.order_config.suffixDocumentNumber }}
+      </p>
+      <p>
+        {% if doc_language == 'de' -%}
+          Bestellnummer:
+        {%- elsif doc_language == 'en' -%}
+          Order number:
+        {%- else -%}
+          Ordernummer:
+        {%- endif %}
+        {{ order_num }}
+      </p>
+      <p>
+        {% if doc_language == 'de' -%}
+          Bestelldatum:
+        {%- elsif doc_language == 'en' -%}
+          Order date:
+        {%- else -%}
+          Orderdatum:
+        {%- endif %}
+        {{ formatted_order_date | strip }}
+      </p>
+    </div>
+  </div>
+
+  <div class="row infor-overview">
+    <div class="col-6 column-container">
+      <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title">
+        {% if doc_language == 'de' -%}
+          LIEFERADRESSE
+        {%- elsif doc_language == 'en' -%}
+          DELIVERY ADDRESS
+        {%- else -%}
+          AFLEVERADRES
+        {%- endif %}
+      </p>
+      {% assign hasShippingAddress = false %}
+      {% if shippingAddress.customerName != blank
+        or shippingAddress.company != blank
+        or shippingAddress.address != blank
+      %}
+        {% assign hasShippingAddress = true %}
+      {% endif %}
+      {% if hasShippingAddress %}
+        {% if shippingAddress.customerName != blank %}
+          <p class="customer-name">{{ shippingAddress.customerName }}</p>
+        {% endif %}
+        {% if shippingAddress.company != blank %}
+          <p class="company-name">{{ shippingAddress.company }}</p>
+        {% endif %}
+        {% if shippingAddress.address1 != blank %}
+          <p class="address">{{ shippingAddress.address1 }}</p>
+        {% endif %}
+        {% if shippingAddress.address2 != blank %}
+          <p class="address">{{ shippingAddress.address2 }}</p>
+        {% endif %}
+        {% if shippingAddress.zip != blank or shippingAddress.city != blank %}
+          <p class="zip-city">
+            {{ shippingAddress.zip }}
+            {{ shippingAddress.city }}
+          </p>
+        {% endif %}
+        {% if shippingAddress.country != blank %}
+          <p class="country">{{ shippingAddress.country }}</p>
+        {% endif %}
+        {% if shippingAddress.phone != blank %}
+          <p class="phone">{{ shippingAddress.phone }}</p>
+        {% endif %}
+      {% else %}
+        <p>
+          {% if doc_language == 'de' -%}
+            Keine Lieferadresse
+          {%- elsif doc_language == 'en' -%}
+            No shipping address
+          {%- else -%}
+            Geen bezorgadres
+          {%- endif %}
+        </p>
+      {% endif %}
+    </div>
+    <div class="col-6 column-container">
+      <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title">
+        {% if doc_language == 'de' -%}
+          RECHNUNGSADRESSE
+        {%- elsif doc_language == 'en' -%}
+          BILLING ADDRESS
+        {%- else -%}
+          FACTUURADRES
+        {%- endif %}
+      </p>
+      {% assign hasBillingAddress = false %}
+      {% if paymentInfo.customerName != blank or paymentInfo.company != blank or paymentInfo.address != blank %}
+        {% assign hasBillingAddress = true %}
+      {% endif %}
+      {% if hasBillingAddress %}
+        {% if paymentInfo.customerName != blank %}
+          <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
+        {% endif %}
+        {% if paymentInfo.company != blank %}
+          <p class="company-label">{{ paymentInfo.company }}</p>
+        {% endif %}
+        {% if paymentInfo.address1 != blank %}
+          <p class="address-label">{{ paymentInfo.address1 }}</p>
+        {% endif %}
+        {% if paymentInfo.address2 != blank %}
+          <p class="address-label">{{ paymentInfo.address2 }}</p>
+        {% endif %}
+        {% if paymentInfo.zip != blank or paymentInfo.city != blank %}
+          <p class="zip-city-label">
+            {{ paymentInfo.zip }}
+            {{ paymentInfo.city }}
+          </p>
+        {% endif %}
+        {% if paymentInfo.country != blank %}
+          <p class="country-label">{{ paymentInfo.country }}</p>
+        {% endif %}
+        {% if paymentInfo.phone != blank %}
+          <p class="phone-label">{{ paymentInfo.phone }}</p>
+        {% endif %}
+      {% else %}
+        <p>
+          {% if doc_language == 'de' -%}
+            Keine Rechnungsadresse
+          {%- elsif doc_language == 'en' -%}
+            No billing address
+          {%- else -%}
+            Geen factuuradres
+          {%- endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% assign order_note_content = order.notes | default: order.note | default: packingSlip.notes | default: packingSlip.note | strip %}
+  {% if order_note_content != blank %}
+    <div class="notes-container notes-above-items" style="margin-bottom: 20px;">
+      <p class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title" style="font-weight: 700; margin-bottom: 6px;">
+        {% if doc_language == 'de' -%}
+          Anmerkungen
+        {%- elsif doc_language == 'en' -%}
+          Notes
+        {%- else -%}
+          Opmerkingen
+        {%- endif %}
+      </p>
+      <p class="text-notes" style="font-size: 12px; line-height: 1.45; color: #222 !important; white-space: pre-wrap;">
+        {{ order_note_content }}
+      </p>
+    </div>
+  {% endif %}
+
+  <div class="order-list-container">
+    <div class="order-items-table-container">
+      <table class="table table-items table-order-items">
+        <thead>
+          <tr class="table-header {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+            <th class="item-title-column">
+              <div class="text-left-value-container">
+                <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                  {% if doc_language == 'de' -%}
+                    ARTIKEL
+                  {%- elsif doc_language == 'en' -%}
+                    ITEMS
+                  {%- else -%}
+                    ARTIKELEN
+                  {%- endif %}
+                </p>
+              </div>
+            </th>
+            <th class="qty-title-column">
+              <div class="text-center-value-container">
+                <p class="text-center title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                  {% if doc_language == 'de' %}ANZAHL{% elsif doc_language == 'en' %}QUANTITY{% else %}AANTAL{% endif %}
+                </p>
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+            {% if item.title == 'Customization Charge'
+              or item.name == 'Customization Charge'
+              or line_item.title == 'Customization Charge'
+            %}
+              {% continue %}
+            {% endif %}
+
+            {% comment %} === Translated Product Title Support === {% endcomment %}
+            {% assign item_display_name = item.name %}
+            {% if item.product and item.product.translations %}
+              {% for trans in item.product.translations %}
+                {% if trans.locale == doc_language and trans.key == 'title' and trans.value != blank %}
+                  {% assign item_display_name = trans.value %}
+                {% endif %}
+              {% endfor %}
+            {% elsif item.translations %}
+              {% for trans in item.translations %}
+                {% if trans.locale == doc_language and trans.value != blank %}
+                  {% assign item_display_name = trans.value %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if doc_language == 'nl' %}
+              {% if item_display_name contains 'Bimetal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetal', 'Bi-metaal' %}
+              {% elsif item_display_name contains 'Bimetall' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetall', 'Bi-metaal' %}
+              {% endif %}
+              {% if item_display_name contains 'Carbon steel' %}
+                {% assign item_display_name = item_display_name | replace: 'Carbon steel', 'Koolstofstaal' %}
+              {% elsif item_display_name contains 'Kohlenstoffstahl' %}
+                {% assign item_display_name = item_display_name | replace: 'Kohlenstoffstahl', 'Koolstofstaal' %}
+              {% endif %}
+            {% elsif doc_language == 'de' %}
+              {% if item_display_name contains 'Bi-metaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bi-metaal', 'Bimetall' %}
+              {% elsif item_display_name contains 'Bimetal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetal', 'Bimetall' %}
+              {% endif %}
+              {% if item_display_name contains 'Koolstofstaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Koolstofstaal', 'Kohlenstoffstahl' %}
+              {% elsif item_display_name contains 'Carbon steel' %}
+                {% assign item_display_name = item_display_name | replace: 'Carbon steel', 'Kohlenstoffstahl' %}
+              {% endif %}
+            {% elsif doc_language == 'en' %}
+              {% if item_display_name contains 'Bi-metaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bi-metaal', 'Bimetal' %}
+              {% elsif item_display_name contains 'Bimetall' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetall', 'Bimetal' %}
+              {% endif %}
+              {% if item_display_name contains 'Koolstofstaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Koolstofstaal', 'Carbon steel' %}
+              {% elsif item_display_name contains 'Kohlenstoffstahl' %}
+                {% assign item_display_name = item_display_name | replace: 'Kohlenstoffstahl', 'Carbon steel' %}
+              {% endif %}
+            {% endif %}
+
+            <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+              <td class="column-product-info">
+                <div class="product-info-wrap">
+                  {% assign item_image = item.image
+                    | default: item.imageUrl
+                    | default: item.product.featured_image
+                    | default: item.featured_image
+                  %}
+                  {% if item_image != blank %}
+                    <div class="product-thumbnail-box">
+                      <img src="{{ item_image }}" alt="{{ item_display_name }}" />
+                    </div>
+                  {% endif %}
+                  <div class="product-details-box">
+                    <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
+                      {{ item_display_name }}
+                    </p>
+                    {% assign item_variant = item.variantName
+                      | default: item.variantTitle
+                      | default: item.variant_title
+                      | default: item.variant.title
+                      | default: item.variant
+                    %}
+                    {% if item_variant != blank
+                      and item_variant != 'Default Title'
+                      and item_variant != 'default title'
+                      and item_variant != item.name
+                    %}
+                      <p class="text-start variant-value">{{ item_variant }}</p>
+                    {% endif %}
+                    {% if templateSettings.product_config.isShowSku and item.sku != blank %}
+                      <p class="text-start sku-value">
+                        {{ label.lineItems.skuLabel | default: 'SKU' }}: {{ item.sku }}
+                      </p>
+                    {% endif %}
+                    {% assign item_properties = item.customAttributes | default: item.properties %}
+                    {% assign part_of_val = item.bundle_parent.title
+                      | default: item.bundle_parent.name
+                      | default: item.bundleParent.title
+                      | default: item.bundleParent.name
+                      | default: item.parent.title
+                      | default: item.parent.name
+                      | default: item.bundle_parent_title
+                      | default: item.bundle_parent_name
+                      | default: item.parent_title
+                      | default: item.parent_name
+                      | default: item.bundle.title
+                      | default: item.bundle.name
+                      | default: item.bundleTitle
+                    %}
+                    {% if part_of_val == blank and item.bundle_parent != blank and item.bundle_parent.title == blank %}
+                      {% assign part_of_val = item.bundle_parent %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.bundleParent != blank and item.bundleParent.title == blank %}
+                      {% assign part_of_val = item.bundleParent %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.parent != blank and item.parent.title == blank %}
+                      {% assign part_of_val = item.parent %}
+                    {% endif %}
+                    {% if part_of_val == blank %}
+                      {% for p in item_properties %}
+                        {% assign p_key_low = p.key | default: p.name | downcase | strip %}
+                        {% if p_key_low contains 'onderdeel van'
+                          or p_key_low contains 'part of'
+                          or p_key_low contains 'teil von'
+                        %}
+                          {% assign part_of_val = p.value %}
+                          {% break %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                    {% if part_of_val == blank and item.product.title != blank and item.product.title != item.name %}
+                      {% assign part_of_val = item.product.title %}
+                    {% endif %}
+
+                    {% if doc_language == 'nl' %}
+                      {% assign part_of_val = part_of_val | replace: 'Carbon steel', 'Koolstofstaal' | replace: 'Kohlenstoffstahl', 'Koolstofstaal' | replace: 'Bimetal', 'Bi-metaal' | replace: 'Bimetall', 'Bi-metaal' %}
+                    {% elsif doc_language == 'de' %}
+                      {% assign part_of_val = part_of_val | replace: 'Carbon steel', 'Kohlenstoffstahl' | replace: 'Koolstofstaal', 'Kohlenstoffstahl' | replace: 'Bi-metaal', 'Bimetall' | replace: 'Bimetal', 'Bimetall' %}
+                    {% elsif doc_language == 'en' %}
+                      {% assign part_of_val = part_of_val | replace: 'Koolstofstaal', 'Carbon steel' | replace: 'Kohlenstoffstahl', 'Carbon steel' | replace: 'Bi-metaal', 'Bimetal' | replace: 'Bimetall', 'Bimetal' %}
+                    {% endif %}
+
+                    {% if item.customAttributes == 'Attribute example' %}
+                      <p class="part-of-line">
+                        {% if doc_language == 'de' -%}
+                          Teil von:
+                        {%- elsif doc_language == 'en' -%}
+                          Part of:
+                        {%- else -%}
+                          Onderdeel van:
+                        {%- endif %}
+                        {% if doc_language == 'de' %}Kohlenstoffstahl{% elsif doc_language == 'en' %}Carbon steel{% else %}Koolstofstaal{% endif %}
+                      </p>
+                      <div class="item-custom-properties">
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Länge
+                            {%- elsif doc_language == 'en' -%}
+                              Length
+                            {%- else -%}
+                              Lengte
+                            {%- endif -%}
+                            :</span
+                          >
+                          1810 mm</span
+                        >
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Breite
+                            {%- elsif doc_language == 'en' -%}
+                              Width
+                            {%- else -%}
+                              Breedte
+                            {%- endif -%}
+                            :</span
+                          >
+                          16 mm</span
+                        >
+                        <span class="property-item"
+                          ><span class="property-label">
+                            {%- if doc_language == 'de' -%}
+                              Dicke
+                            {%- elsif doc_language == 'en' -%}
+                              Thickness
+                            {%- else -%}
+                              Materiaaldikte
+                            {%- endif -%}
+                            :</span
+                          >
+                          0.50</span
+                        >
+                        <span class="property-item"><span class="property-label">TPI:</span> 6 TPI</span>
+                      </div>
+                    {% else %}
+                      {% if part_of_val != blank %}
+                        <p class="part-of-line">
+                          {% if doc_language == 'de' -%}
+                            Teil von:
+                          {%- elsif doc_language == 'en' -%}
+                            Part of:
+                          {%- else -%}
+                            Onderdeel van:
+                          {%- endif %}
+                          {{ part_of_val }}
+                        </p>
+                      {% endif %}
+                      {% if item_properties and item_properties.size > 0 %}
+                        {% assign prop_length_val = '' %}
+                        {% assign prop_width_val = '' %}
+                        {% assign prop_thick_val = '' %}
+                        {% assign prop_thick_is_material = false %}
+                        {% assign prop_tpi_val = '' %}
+
+                        {% for prop in item_properties %}
+                          {% assign prop_key = prop.key | default: prop.name | strip %}
+                          {% assign prop_value = prop.value | strip %}
+                          {% assign first_char = prop_key | slice: 0 %}
+                          {% if first_char == '_' or prop_value == blank %}
+                            {% continue %}
+                          {% endif %}
+
+                          {% assign key_lower = prop_key | downcase %}
+                          {% if key_lower contains 'onderdeel van'
+                            or key_lower contains 'part of'
+                            or key_lower contains 'teil von'
+                            or key_lower contains 'btw'
+                            or key_lower contains 'vat'
+                            or key_lower contains 'mwst'
+                            or key_lower contains 'tax'
+                            or key_lower contains 'excl'
+                            or key_lower contains 'incl'
+                            or key_lower contains 'exkl'
+                            or key_lower contains 'inkl'
+                            or key_lower contains 'price'
+                            or key_lower contains 'prijs'
+                            or key_lower contains 'preis'
+                          %}
+                            {% continue %}
+                          {% endif %}
+
+                          {% if key_lower == 'length'
+                            or key_lower == 'lengte'
+                            or key_lower == 'länge'
+                            or key_lower == 'lange'
+                          %}
+                            {% assign prop_length_val = prop_value %}
+                          {% elsif key_lower == 'width' or key_lower == 'breedte' or key_lower == 'breite' %}
+                            {% assign prop_width_val = prop_value %}
+                          {% elsif key_lower contains 'thick'
+                            or key_lower contains 'dikte'
+                            or key_lower contains 'dicke'
+                            or key_lower contains 'materiaaldikte'
+                          %}
+                            {% assign prop_thick_val = prop_value %}
+                            {% if key_lower contains 'materiaal' %}
+                              {% assign prop_thick_is_material = true %}
+                            {% endif %}
+                          {% elsif key_lower contains 'tpi' or key_lower contains 'teeth per inch' %}
+                            {% assign prop_tpi_val = prop_value %}
+                          {% endif %}
+                        {% endfor %}
+
+                        <div class="item-custom-properties">
+                          {% if prop_length_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Länge
+                                {%- elsif doc_language == 'en' -%}
+                                  Length
+                                {%- else -%}
+                                  Lengte
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_length_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_width_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Breite
+                                {%- elsif doc_language == 'en' -%}
+                                  Width
+                                {%- else -%}
+                                  Breedte
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_width_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_thick_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Dicke
+                                {%- elsif doc_language == 'en' -%}
+                                  Thickness
+                                {%- else -%}
+                                  {%- if prop_thick_is_material -%}
+                                    Materiaaldikte
+                                  {%- else -%}
+                                    Dikte
+                                  {%- endif -%}
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_thick_val }}
+                            </span>
+                          {% endif %}
+
+                          {% if prop_tpi_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">TPI:</span> {{ prop_tpi_val }}
+                            </span>
+                          {% endif %}
+
+                          {% for prop in item_properties %}
+                            {% assign prop_key = prop.key | default: prop.name | strip %}
+                            {% assign prop_value = prop.value | strip %}
+                            {% assign first_char = prop_key | slice: 0 %}
+                            {% if first_char == '_' or prop_value == blank %}
+                              {% continue %}
+                            {% endif %}
+
+                            {% assign key_lower = prop_key | downcase %}
+                            {% if key_lower contains 'onderdeel van'
+                              or key_lower contains 'part of'
+                              or key_lower contains 'teil von'
+                              or key_lower contains 'btw'
+                              or key_lower contains 'vat'
+                              or key_lower contains 'mwst'
+                              or key_lower contains 'tax'
+                              or key_lower contains 'excl'
+                              or key_lower contains 'incl'
+                              or key_lower contains 'exkl'
+                              or key_lower contains 'inkl'
+                              or key_lower contains 'price'
+                              or key_lower contains 'prijs'
+                              or key_lower contains 'preis'
+                              or key_lower == 'length'
+                              or key_lower == 'lengte'
+                              or key_lower == 'länge'
+                              or key_lower == 'lange'
+                              or key_lower == 'width'
+                              or key_lower == 'breedte'
+                              or key_lower == 'breite'
+                              or key_lower contains 'thick'
+                              or key_lower contains 'dikte'
+                              or key_lower contains 'dicke'
+                              or key_lower contains 'materiaaldikte'
+                              or key_lower contains 'tpi'
+                              or key_lower contains 'teeth per inch'
+                            %}
+                              {% continue %}
+                            {% endif %}
+
+                            <span class="property-item">
+                              <span class="property-label">{{ prop_key }}:</span> {{ prop_value }}
+                            </span>
+                          {% endfor %}
+                        </div>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+              <td class="qty-column">
+                <div class="text-center-value-container">
+                  <p class="text-center qty-value">{{ item.qty }}</p>
+                </div>
+              </td>
+            </tr>
+            {% if false and templateSettings.product_config.isShowProductBarcode and item.barcode %}
+              <tr class="product-barcode-img-container {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+                <td colspan="{{ column_count }}" class="barcode-cell">
+                  <p class="text-start barcode-img">
+                    {{
+                      item.barcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: colorProductCode,
+                        background: 'transparent',
+                        fontSize: 12,
+                        height: 30,
+                        margin: 0,
+                        marginBottom: 4,
+                        width: 1,
+                        textMargin: -1,
+                        displayValue: true
+                      | raw
+                    }}
+                  </p>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="row footer-and-total-container">
+    <div class="col-6 mx-auto text-start half-line-row"></div>
+    <div class="col-6 mx-auto text-end half-line-row">
+      <div class="d-flex gap-1 justify-content-end">
+        <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+          {% if doc_language == 'de' -%}
+            Gesamtanzahl:
+          {%- elsif doc_language == 'en' -%}
+            Total items:
+          {%- else -%}
+            Totaal aantal artikelen:
+          {%- endif %}
+        </span>
+        <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+          {{ totalQuantityOrdered }}
+        </span>
+      </div>
+      {% assign total_weight_str = totalWeight | append: '' %}
+      {% unless total_weight_str contains 'NaN' or total_weight_str contains 'nan' or totalWeight == blank or totalWeight == 0 %}
+        <div class="d-flex gap-1 justify-content-end">
+          <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+            {% if doc_language == 'de' -%}
+              Gesamtgewicht:
+            {%- elsif doc_language == 'en' -%}
+              Total weight:
+            {%- else -%}
+              Totaal gewicht:
+            {%- endif %}
+          </span>
+          <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+            {{ totalWeight }}
+          </span>
+        </div>
+      {% endunless %}
+    </div>
+  </div>
+
+  {% if templateSettings.other_config.isShowSignature %}
+    {% if templateSettings.other_config.signatureUrl != empty %}
+      <div class="signature-image">
+        {% if templateSettings.other_config.signatureUrl contains 'blob:'
+          or templateSettings.other_config.signatureUrl contains 'https://'
+          or templateSettings.other_config.signatureUrl contains 'http://'
+        %}
+          <img src="{{ templateSettings.other_config.signatureUrl }}" class="signature-img" alt="signature">
+        {% else %}
+          <img
+            src="{{ baseUrl }}{{ templateSettings.other_config.signatureUrl }}"
+            class="signature-img"
+            alt="signature"
+          >
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <div class="metaalunie-footer content-footer-container">
+    <p>
+      {% if doc_language == 'de' %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'bandsägen-nachmaß.de' }}</span> arbeitet nach den
+        Bedingungen der Metaalunie.
+      {% elsif doc_language == 'en' %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'custombandsaws.com' }}</span> operates under the
+        Metaalunie conditions.
+      {% else %}
+        <span class="shop-domain-link">{{ storeDomain | default: 'Lintzagenopmaat.nl' }}</span> werkt volgens de
+        Metaalunie voorwaarden.
+      {% endif %}
+    </p>
+  </div>
+
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <p class="text-center trademark">{{ label.createByMagestore }}</p>
+  {% endif %}
+</div>

@@ -1,0 +1,1231 @@
+{% # ===== Base Assign Logic ===== %}
+{% assign pageId = documentId %}
+
+{% # Font setting variables %}
+{% assign bodyFont = templateSettings.style_config.bodyFont | default: 'Arial, Helvetica, sans-serif' %}
+{% assign titleFont = templateSettings.style_config.titleFont | default: 'Arial, Helvetica, sans-serif' %}
+{% assign subtitleFont = templateSettings.style_config.subtitleFont | default: 'Arial, Helvetica, sans-serif' %}
+{% assign headingFont = templateSettings.style_config.headingFont | default: 'Arial, Helvetica, sans-serif' %}
+
+{% # Font and Color config %}
+{% assign bodySize = templateSettings.style_config.bodySize | default: 11 %}
+{% assign titleSize = templateSettings.style_config.titleSize | default: 22 %}
+{% assign subtitleSize = templateSettings.style_config.subtitleSize | default: 11 %}
+{% assign headingSize = templateSettings.style_config.headingSize | default: 14 %}
+
+{% assign bodyColor = templateSettings.style_config.color1 | default: '#000000' %}
+{% assign headingColor = templateSettings.style_config.color2 | default: '#000000' %}
+{% assign accentColor = templateSettings.style_config.color3 | default: '#000000' %}
+{% assign borderColor = templateSettings.style_config.color4 | default: '#000000' %}
+{% assign footerColor = templateSettings.style_config.color5 | default: '#7c7d7f' %}
+
+{% # Store config fallbacks %}
+{% assign storeName = templateSettings.store_config.storeName | default: generalSettings.storeName | default: shop.name %}
+{% assign storeAddress = templateSettings.store_config.address | default: generalSettings.address | default: shop.address %}
+{% assign storeTaxNumber = templateSettings.store_config.taxNumber | default: generalSettings.taxNumber %}
+{% assign storeRegistrationNumber = templateSettings.store_config.registrationNumber | default: generalSettings.registrationNumber %}
+
+{% # Invoice fallbacks %}
+{% assign invoiceTitle = invoiceTitle | default: label.invoiceTitle | default: 'Invoice' %}
+{% assign invoiceNumber = invoiceNumber | default: fullInvoiceName | default: order.name %}
+{% assign invoiceDate = invoiceDate | default: order.createdAt | default: order.orderDate %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&display=swap" rel="stylesheet">
+
+<div class="invoice-wrap">
+  <!--
+    =========================================
+         TITLE
+    ==========================================
+  -->
+
+  <table class="no-border">
+    <tr>
+      <td class="no-border title-left"></td>
+
+      <td class="no-border title-row">
+        <h1>
+          {{ invoiceTitle }}
+        </h1>
+
+        <div class="b2b">B2B</div>
+      </td>
+
+      <td class="no-border einvoice-label">e-Invoice</td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         IRN + QR
+    ==========================================
+  -->
+
+  <table>
+    <tr>
+      <td class="irn-content">
+        <table class="irn-table no-border">
+          <tr class="no-border">
+            <td class="no-border irn-label">IRN</td>
+
+            <td class="no-border irn-colon">:</td>
+
+            <td class="no-border irn-value">
+              {{ order.metafield.metafield1 }}
+            </td>
+          </tr>
+
+          <tr class="no-border">
+            <td class="no-border irn-label">Ack No.</td>
+
+            <td class="no-border irn-colon">:</td>
+
+            <td class="no-border irn-value">
+              {{ order.name }}
+            </td>
+          </tr>
+
+          <tr class="no-border">
+            <td class="no-border irn-label">Ack Date</td>
+
+            <td class="no-border irn-colon">:</td>
+
+            <td class="no-border irn-value">
+              {{ invoiceDate }}
+            </td>
+          </tr>
+        </table>
+      </td>
+
+      <td class="qr-cell">
+        <img
+          src="{{ generalSettings.logoUrl }}"
+          alt="QR"
+          class="invoice-qr"
+        >
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         COMPANY + INVOICE INFORMATION
+    ==========================================
+  -->
+
+  <table>
+    <tr>
+      <!--
+        =====================================
+             LEFT
+        ======================================
+      -->
+
+      <td class="company-column">
+        <div class="company-name">
+          {{ storeName }}
+        </div>
+
+        <div class="company-address">
+          {{ storeAddress }}
+        </div>
+
+        <div class="company-meta">
+          <strong> {{ label.taxNumberLabel }}: </strong>
+
+          {{ storeTaxNumber }}
+
+          <br>
+
+          State Name :
+          {{ generalSettings.province }}
+
+          <br>
+
+          <strong> {{ label.registrationNumberLabel }}: </strong>
+
+          {{ storeRegistrationNumber }}
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- CONSIGNEE -->
+
+        <div class="address-section">
+          <div class="address-title">Consignee (Ship to)</div>
+
+          <div class="customer-name">
+            {{ shippingName }}
+          </div>
+
+          <div class="address-line">
+            {{ shippingAddress1 }}
+          </div>
+
+          <div class="address-line">
+            {{ shippingAddress2 }}
+          </div>
+
+          <div class="address-line">
+            {{ shippingCity }},
+            {{ shippingProvince }}
+          </div>
+
+          <div class="address-line">
+            {{ shippingCountry }}
+            -
+            {{ shippingZip }}
+          </div>
+
+          <div class="address-line">
+            <strong>
+              {{ label.taxNumberLabel }}
+            </strong>
+
+            :
+            {{ customerTaxNumber }}
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- BUYER -->
+
+        <div class="address-section">
+          <div class="address-title">Buyer (Bill to)</div>
+
+          <div class="customer-name">
+            {{ billingCustomerName }}
+          </div>
+
+          <div class="address-line">
+            {{ address1Billing }}
+          </div>
+
+          <div class="address-line">
+            {{ address2Billing }}
+          </div>
+
+          <div class="address-line">
+            {{ paymentInfo.city }},
+            {{ paymentInfo.province }}
+          </div>
+
+          <div class="address-line">
+            {{ countryBilling }}
+            -
+            {{ paymentInfo.zip }}
+          </div>
+
+          <div class="address-line">
+            <strong>
+              {{ label.taxNumberLabel }}
+            </strong>
+
+            :
+            {{ customerTaxNumber }}
+          </div>
+        </div>
+      </td>
+
+      <!--
+        =====================================
+             RIGHT
+        ======================================
+      -->
+
+      <td class="invoice-info-column">
+        <table class="invoice-info-table">
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">
+                {{ invoiceNumberLabel }}
+              </div>
+
+              <div class="detail-value">
+                {{ invoiceNumber }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">e-Way Bill No.</div>
+
+              <div class="detail-value">
+                {{ order.metafield.metafield2 }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">Delivery Note</div>
+
+              <div class="detail-value">
+                {{ deliveryNoteNumber }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">
+                {{ orderDateLabel }}
+              </div>
+
+              <div class="detail-value">
+                {{ invoiceDate }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">Reference No. &amp; Date.</div>
+
+              <div class="detail-value">
+                {{ order.name }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">Mode/Terms of Payment</div>
+
+              <div class="detail-value">
+                {{ order.paymentTermsName }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">
+                {{ poNumberLabel }}
+              </div>
+
+              <div class="detail-value">
+                {{ purchaseOrderNumber }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">
+                {{ orderDateLabel }}
+              </div>
+
+              <div class="detail-value">
+                {{ order.orderDate }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">Dispatch Doc No.</div>
+
+              <div class="detail-value">
+                {{ deliveryNoteNumber }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">Delivery Note Date</div>
+
+              <div class="detail-value">
+                {{ order.fulfillBy }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">Dispatched through</div>
+
+              <div class="detail-value">
+                {{ order.fulfillmentName }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">Destination</div>
+
+              <div class="detail-value">
+                {{ shippingCity }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="detail-cell detail-left">
+              <div class="detail-label">Bill of Lading/LR-RR No.</div>
+
+              <div class="detail-value">
+                {{ trackingNumber }}
+              </div>
+            </td>
+
+            <td class="detail-cell">
+              <div class="detail-label">Motor Vehicle No.</div>
+
+              <div class="detail-value">
+                {{ order.metafield.metafield2 }}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td colspan="2" class="delivery-terms">
+              <div class="detail-label">Terms of Delivery</div>
+
+              <div class="detail-value">
+                {{ order.deliveryInstructions }}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!--
+      =========================================
+           ITEMS
+      ==========================================
+    -->
+
+    <tr>
+      <td colspan="2" class="items-wrapper">
+        <table class="item-table">
+          <tr>
+            <th class="item-sl">
+              Sl<br>
+              No.
+            </th>
+
+            <th class="item-description">Description of Goods</th>
+
+            <th class="item-hsn">HSN/SAC</th>
+
+            <th class="item-quantity">Quantity</th>
+
+            <th class="item-rate">Rate</th>
+
+            <th class="item-per">per</th>
+
+            <th class="item-discount">Disc. %</th>
+
+            <th class="item-amount">Amount</th>
+          </tr>
+
+          <!-- LINE ITEMS -->
+
+          <tr>
+            <td class="center">1</td>
+
+            <td class="product-description">
+              {{ invoice.lineItems -}}
+              {{- label.lineItems }}
+            </td>
+
+            <td class="center">
+              {{ label.lineItems.hsCodeLabel }}
+            </td>
+
+            <td class="right">
+              {{ totalQuantity }}
+            </td>
+
+            <td class="right">
+              {{ priceLabel }}
+            </td>
+
+            <td class="center">
+              {{ shop.weightUnit }}
+            </td>
+
+            <td class="center">
+              {{ discountValue }}
+            </td>
+
+            <td class="right">
+              {{ subtotalValue }}
+            </td>
+          </tr>
+
+          <!-- CGST -->
+
+          <tr>
+            <td class="no-top"></td>
+
+            <td class="item-tax-line no-top">C G S T</td>
+
+            <td colspan="5" class="no-top"></td>
+
+            <td class="right no-top">
+              {{ taxValue }}
+            </td>
+          </tr>
+
+          <!-- SGST -->
+
+          <tr>
+            <td class="no-top no-bottom"></td>
+
+            <td class="item-tax-line no-top no-bottom">S G S T</td>
+
+            <td colspan="5" class="no-top no-bottom"></td>
+
+            <td class="right no-top no-bottom">
+              {{ taxValue }}
+            </td>
+          </tr>
+
+          <!-- ROUND OFF -->
+
+          <tr>
+            <td class="no-top">Less :</td>
+
+            <td class="item-tax-line no-top">ROUND OFF</td>
+
+            <td colspan="5" class="no-top"></td>
+
+            <td class="right no-top">
+              {{ discountValue }}
+            </td>
+          </tr>
+
+          <!-- TOTAL -->
+
+          <tr class="total-row">
+            <td colspan="3" class="right">Total</td>
+
+            <td class="right">
+              {{ totalQuantity }}
+            </td>
+
+            <td colspan="3"></td>
+
+            <td class="right">
+              {{ grandTotalValue }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         AMOUNT IN WORDS
+    ==========================================
+  -->
+
+  <table>
+    <tr class="amount-words-row">
+      <td class="amount-words">
+        <div class="field-label">
+          {{ amountLabel }}
+        </div>
+
+        <div class="bold">
+          {{ grandTotalValue }}
+        </div>
+      </td>
+
+      <td class="eoe">E. &amp; O.E</td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         TAX SUMMARY
+    ==========================================
+  -->
+
+  <table class="tax-summary">
+    <tr>
+      <th rowspan="2">HSN/SAC</th>
+
+      <th rowspan="2">Taxable Value</th>
+
+      <th colspan="2">CGST</th>
+
+      <th colspan="2">SGST/UTGST</th>
+
+      <th rowspan="2">Total Tax Amount</th>
+    </tr>
+
+    <tr>
+      <th>Rate</th>
+
+      <th>Amount</th>
+
+      <th>Rate</th>
+
+      <th>Amount</th>
+    </tr>
+
+    <tr>
+      <td>
+        {{ label.lineItems.hsCodeLabel }}
+      </td>
+
+      <td class="right">
+        {{ taxableValue }}
+      </td>
+
+      <td>9%</td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+
+      <td>9%</td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+    </tr>
+
+    <tr class="tax-total">
+      <td>Total</td>
+
+      <td class="right">
+        {{ taxableValue }}
+      </td>
+
+      <td></td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+
+      <td></td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+
+      <td class="right">
+        {{ taxValue }}
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         TAX AMOUNT
+    ==========================================
+  -->
+
+  <table>
+    <tr>
+      <td class="tax-words">
+        <span class="field-label"> {{ taxAmountLabel }} : </span>
+
+        <span class="bold">
+          {{ taxValue }}
+        </span>
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         PAN + BANK
+    ==========================================
+  -->
+
+  <table>
+    <tr>
+      <td class="pan-column">
+        <div class="field-value">
+          <span class="field-label"> Company's PAN </span>
+
+          :
+          {{ storeTaxNumber }}
+        </div>
+      </td>
+
+      <td class="bank-column">
+        <div class="field-label bold">Company's Bank Details</div>
+
+        <table class="bank-block no-border">
+          <tr class="no-border">
+            <td class="no-border bank-label">Bank Name</td>
+
+            <td class="no-border">
+              :
+              {{ generalSettings.additionalInfo }}
+            </td>
+          </tr>
+
+          <tr class="no-border">
+            <td class="no-border bank-label">A/c No.</td>
+
+            <td class="no-border">
+              :
+              {{ order.metafield.metafield1 }}
+            </td>
+          </tr>
+
+          <tr class="no-border">
+            <td class="no-border bank-label">Branch &amp; IFSC Code</td>
+
+            <td class="no-border">
+              :
+              {{ order.metafield.metafield2 }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         DECLARATION + SIGNATURE
+    ==========================================
+  -->
+
+  <table>
+    <tr>
+      <td class="declaration">
+        <div class="bold">Declaration</div>
+
+        <div>
+          We declare that this invoice shows the actual price of the goods described and that all particulars are true
+          and correct.
+        </div>
+      </td>
+
+      <td class="signature">
+        <div class="signature-company">for {{ storeName }}</div>
+
+        <div class="signature-position">Authorised Signatory</div>
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    =========================================
+         FOOTER
+    ==========================================
+  -->
+
+  <div class="footer-note">
+    {{ footerSubcontent }}
+  </div>
+</div>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  body {
+    font-family: {{ bodyFont | default: 'Arial, Helvetica, sans-serif' }}, Arial, Helvetica, sans-serif;
+    font-size: {{ bodySize | default: 11 }}px;
+    color: {{ bodyColor | default: '#000000' }};
+    background: #ffffff;
+    padding: 10mm;
+  }
+
+
+  /* =========================================
+     A4 INVOICE
+  ========================================= */
+
+  .invoice-wrap {
+    width: 100%;
+    max-width: 190mm;
+    min-height: 277mm;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1.5px solid {{ borderColor | default: '#000000' }};
+    font-family: {{ bodyFont | default: 'Arial, Helvetica, sans-serif' }}, Arial, Helvetica, sans-serif;
+    font-size: {{ bodySize | default: 11 }}px;
+    color: {{ bodyColor | default: '#000000' }};
+    line-height: normal;
+  }
+
+
+  /* =========================================
+     TABLE
+  ========================================= */
+
+  .invoice-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .invoice-wrap td,
+  .invoice-wrap th {
+    border: 1px solid {{ borderColor | default: '#000000' }};
+    padding: 2px 6px;
+    vertical-align: top;
+  }
+
+  .no-border,
+  .no-border td,
+  .no-border th {
+    border: none !important;
+  }
+
+
+  /* =========================================
+     TITLE
+  ========================================= */
+
+  .title-left {
+    width: 33%;
+  }
+
+  .title-row {
+    position: relative;
+    width: 34%;
+    padding: 4px 0 !important;
+    text-align: center;
+  }
+
+  .title-row h1 {
+    margin: 0;
+    font-family: {{ titleFont | default: 'Arial, Helvetica, sans-serif' }};
+    font-size: {{ titleSize | default: 22 }}px;
+    font-weight: 700;
+    color: {{ headingColor | default: '#000000' }};
+    letter-spacing: 1px;
+  }
+
+  .title-row .b2b {
+    margin: 0;
+    font-size: {{ subtitleSize | default: 11 }}px;
+    font-family: {{ subtitleFont | default: 'Arial, Helvetica, sans-serif' }};
+  }
+
+  .einvoice-label {
+    width: 33%;
+    padding-right: 6px !important;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: right;
+  }
+
+
+  /* =========================================
+     IRN
+  ========================================= */
+
+  .irn-section {
+    width: 100%;
+  }
+
+  .irn-content {
+    width: 78%;
+  }
+
+  .irn-table {
+    width: 100%;
+  }
+
+  .irn-table td {
+    border: none;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  .irn-label {
+    width: 90px;
+  }
+
+  .irn-colon {
+    width: 15px;
+  }
+
+  .irn-value {
+    word-break: break-all;
+  }
+
+  .qr-cell {
+    width: 110px;
+    padding: 6px !important;
+    text-align: center;
+    vertical-align: middle !important;
+  }
+
+  .invoice-qr {
+    display: block;
+    width: 90px;
+    height: 90px;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+
+
+  /* =========================================
+     COMPANY
+  ========================================= */
+
+  .company-column {
+    width: 59%;
+    padding: 6px !important;
+  }
+
+  .company-name {
+    font-family: {{ headingFont | default: 'Arial, Helvetica, sans-serif' }};
+    font-size: 14px;
+    font-weight: 700;
+    color: {{ headingColor | default: '#000000' }};
+    line-height: 1.35;
+  }
+
+  .company-address {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .company-meta {
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .company-meta strong {
+    font-weight: 700;
+  }
+
+
+  /* =========================================
+     DIVIDER
+  ========================================= */
+
+  .section-divider {
+    width: 100%;
+    height: 1px;
+    margin: 8px 0;
+    border: 0;
+    border-top: 1px solid {{ borderColor | default: '#000000' }};
+  }
+
+
+  /* =========================================
+     ADDRESS
+  ========================================= */
+
+  .address-section {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .address-title {
+    margin-bottom: 2px;
+    font-weight: 700;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .customer-name {
+    font-weight: 700;
+  }
+
+  .address-line {
+    line-height: 1.35;
+  }
+
+
+  /* =========================================
+     INVOICE DETAILS
+  ========================================= */
+
+  .invoice-info-column {
+    width: 41%;
+    padding: 0 !important;
+  }
+
+  .invoice-info-table {
+    width: 100%;
+    font-size: 11px;
+  }
+
+  .invoice-info-table td {
+    padding: 5px;
+  }
+
+  .detail-cell {
+    width: 50%;
+    border-bottom: 1px solid {{ borderColor | default: '#000000' }};
+  }
+
+  .detail-left {
+    border-right: 1px solid {{ borderColor | default: '#000000' }};
+  }
+
+  .detail-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .detail-value {
+    display: block;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .delivery-terms {
+    height: 45px;
+    padding: 6px !important;
+  }
+
+
+  /* =========================================
+     ITEM TABLE
+  ========================================= */
+
+  .items-wrapper {
+    padding: 0 !important;
+  }
+
+  .item-table {
+    width: 100%;
+  }
+
+  .item-table th {
+    padding: 5px 4px;
+    font-size: 11px;
+    font-weight: 400;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .item-table td {
+    padding: 3px 6px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .item-sl {
+    width: 5%;
+  }
+
+  .item-description {
+    width: 38%;
+  }
+
+  .item-hsn {
+    width: 10%;
+  }
+
+  .item-quantity {
+    width: 14%;
+  }
+
+  .item-rate {
+    width: 8%;
+  }
+
+  .item-per {
+    width: 6%;
+  }
+
+  .item-discount {
+    width: 7%;
+  }
+
+  .item-amount {
+    width: 12%;
+  }
+
+  .product-description {
+    font-weight: 700;
+  }
+
+  .item-tax-line {
+    text-align: center;
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  .no-top {
+    border-top: none !important;
+  }
+
+  .no-bottom {
+    border-bottom: none !important;
+  }
+
+  .total-row td {
+    border-top: 2px solid {{ borderColor | default: '#000000' }};
+    font-weight: 700;
+  }
+
+
+
+  .center {
+    text-align: center;
+  }
+
+  .right {
+    text-align: right;
+  }
+
+  .bold {
+    font-weight: 700;
+  }
+
+  .field-label {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .field-value {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+
+
+  .amount-words-row td {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+
+  .amount-words {
+    width: 75%;
+  }
+
+  .eoe {
+    width: 25%;
+    text-align: right;
+    vertical-align: bottom !important;
+  }
+
+  .tax-summary th,
+  .tax-summary td {
+    padding: 3px 4px;
+    font-size: 11px;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .tax-summary .right {
+    text-align: right;
+  }
+
+  .tax-summary .tax-total td {
+    font-weight: 700;
+  }
+
+
+  .tax-words {
+    padding: 4px 6px !important;
+    font-size: 11.5px;
+  }
+
+
+  .pan-column {
+    width: 50%;
+  }
+
+  .bank-column {
+    width: 50%;
+  }
+
+  .bank-title {
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: {{ headingColor | default: '#000000' }};
+  }
+
+  .bank-block {
+    width: 100%;
+  }
+
+  .bank-block td {
+    border: none;
+    padding: 2px 6px;
+    font-size: 11.5px;
+  }
+
+  .bank-label {
+    width: 40%;
+  }
+
+
+
+  .declaration {
+    width: 55%;
+    padding: 6px !important;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .declaration-title {
+    margin-bottom: 2px;
+    font-weight: 700;
+  }
+
+  .signature {
+    width: 45%;
+    height: 70px;
+    padding: 4px 8px !important;
+    font-size: 11.5px;
+    text-align: right;
+    vertical-align: bottom !important;
+  }
+
+  .signature-company {
+    font-weight: 700;
+  }
+
+  .signature-position {
+    margin-top: 40px;
+  }
+
+
+  .footer-note {
+    padding: 4px;
+    font-size: 10.5px;
+    color: {{ footerColor | default: '#7c7d7f' }};
+    text-align: center;
+  }
+
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  @media print {
+
+    html,
+    body {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+
+    .invoice-wrap {
+      width: 210mm;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0;
+      padding: 5mm;
+      border: 1.5px solid {{ borderColor | default: '#000000' }};
+    }
+  }
+</style>

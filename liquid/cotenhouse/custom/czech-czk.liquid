@@ -2772,49 +2772,121 @@
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {% assign success_transactions = custom.transactions | where: 'status', 'SUCCESS' %}
+                                    <tbody>
+              {% assign all_txns = custom.transactions | default: order.transactions %}
+              {% assign success_transactions = all_txns | where: 'status', 'SUCCESS' %}
+              {% if success_transactions == blank or success_transactions.size == 0 %}
+                {% assign success_transactions = all_txns | where: 'status', 'success' %}
+              {% endif %}
+              {% if success_transactions == blank or success_transactions.size == 0 %}
+                {% assign success_transactions = all_txns %}
+              {% endif %}
               {% assign row_index = 0 %}
+              {% assign processed_txn_keys = '' %}
+              {% assign has_refund = false %}
 
               {% for item in success_transactions %}
-                {% assign count = 0 %}
-
-                {% for other in success_transactions %}
-                  {% if other.paymentId == item.paymentId %}
-                    {% assign count = count | plus: 1 %}
-                  {% endif %}
-                {% endfor %}
-
-                {% if count == 1 %}
-                  {% assign row_index = row_index | plus: 1 %}
-
-                  <tr class="line-item-row">
-                    <td class="transaction-number">
-                      <p>{{ row_index }}</p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>
-                        {{ item.createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
-                      </p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>{{ item.formattedGateway }}</p>
-                    </td>
-                    <td class="transaction-number">
-                      <p>
-                        {{
-                          item.amountSet.presentmentMoney.amount
-                          | plus: 0
-                          | ms_format_currency:
-                            currency: displayCurrencyCode,
-                            fractionDigits: fractionDigits,
-                            locale: locale
-                        }}
-                      </p>
-                    </td>
-                  </tr>
+                {% assign item_kind_down = item.kind | downcase %}
+                {% if item_kind_down == 'void' %}
+                  {% continue %}
                 {% endif %}
+
+                {% assign current_key = item.id | default: forloop.index %}
+                {% if processed_txn_keys contains current_key %}
+                  {% continue %}
+                {% endif %}
+                {% assign processed_txn_keys = processed_txn_keys | append: current_key | append: ',' %}
+
+                {% assign is_refund = false %}
+                {% if item_kind_down == 'refund' or item_kind_down contains 'refund' %}
+                  {% assign is_refund = true %}
+                  {% assign has_refund = true %}
+                {% endif %}
+                {% assign item_amount_raw = item.amountSet.presentmentMoney.amount | default: item.amount.value | default: item.amount | append: '' %}
+                {% if item_amount_raw contains '-' %}
+                  {% assign is_refund = true %}
+                  {% assign has_refund = true %}
+                {% endif %}
+
+                {% assign row_index = row_index | plus: 1 %}
+
+                <tr class="line-item-row">
+                  <td class="transaction-number">
+                    <p>{{ row_index }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{
+                        item.createdAt
+                        | default: item.processedAt
+                        | default: order.createdAt
+                        | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                      }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>{{ item.formattedGateway | default: item.gateway_display_name | default: item.gateway }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {% if item.amountSet.presentmentMoney.amount %}
+                        {% assign formatted_txn_amt = item.amountSet.presentmentMoney.amount | plus: 0 | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale %}
+                        {% if is_refund %}
+                          -{{ formatted_txn_amt | remove: '-' | strip }}
+                        {% else %}
+                          {{ formatted_txn_amt }}
+                        {% endif %}
+                      {% elsif item.amount.value %}
+                        {% if is_refund %}
+                          -{{ item.amount.value | remove: '-' | strip }}
+                        {% else %}
+                          {{ item.amount.value }}
+                        {% endif %}
+                      {% else %}
+                        {% if is_refund %}
+                          -{{ item.amount | remove: '-' | strip }}
+                        {% else %}
+                          {{ item.amount }}
+                        {% endif %}
+                      {% endif %}
+                    </p>
+                  </td>
+                </tr>
               {% endfor %}
+
+              {% assign refund_amount_num = total.refund.valueNumber | plus: 0 | abs %}
+              {% if has_refund == false and refund_amount_num > 0 %}
+                {% assign row_index = row_index | plus: 1 %}
+                {% assign refund_date = order.cancelledAt | default: order.updatedAt | default: order.createdAt %}
+                <tr class="line-item-row">
+                  <td class="transaction-number">
+                    <p>{{ row_index }}</p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{ refund_date | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {{
+                        success_transactions.first.formattedGateway
+                        | default: success_transactions.first.gateway
+                        | default: 'Shopify Payments'
+                      }}
+                    </p>
+                  </td>
+                  <td class="transaction-number">
+                    <p>
+                      {% if refund_formatted contains '-' %}
+                        {{ refund_formatted }}
+                      {% else %}
+                        -{{ refund_formatted }}
+                      {% endif %}
+                    </p>
+                  </td>
+                </tr>
+              {% endif %}
             </tbody>
           </table>
         </div>
@@ -3103,21 +3175,21 @@
 {% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
   {% case displayFinancialStatus %}
     {% when 'PAID' %}
-      {% assign current_status_label = label.paidLabel %}
+      {% assign current_status_label = 'Zaplaceno' %}
     {% when 'PARTIALLY_PAID' %}
-      {% assign current_status_label = label.partiallyPaidLabel %}
+      {% assign current_status_label = 'Částečně zaplaceno' %}
     {% when 'PARTIALLY_REFUNDED' %}
-      {% assign current_status_label = label.partiallyRefundedLabel %}
+      {% assign current_status_label = 'Částečně vráceno' %}
     {% when 'REFUNDED' %}
-      {% assign current_status_label = label.refundedLabel %}
+      {% assign current_status_label = 'Vráceno' %}
     {% when 'AUTHORIZED' %}
-      {% assign current_status_label = label.authorizedLabel %}
+      {% assign current_status_label = 'Autorizováno' %}
     {% when 'EXPIRED' %}
-      {% assign current_status_label = label.expiredLabel %}
+      {% assign current_status_label = 'Vypršelo' %}
     {% when 'PENDING' %}
-      {% assign current_status_label = label.pendingLabel %}
+      {% assign current_status_label = 'Čeká na platbu' %}
     {% when 'VOIDED' %}
-      {% assign current_status_label = label.voidedLabel %}
+      {% assign current_status_label = 'Zrušeno' %}
   {% endcase %}
   {% if current_status_label %}
     <div class="paid-box">{{ current_status_label }}</div>
