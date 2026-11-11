@@ -321,9 +321,17 @@
 {% if orderCurrencyCode == blank %}
   {% if total.grandTotal.value contains 'CHF' or total.subtotal.value contains 'CHF' %}
     {% assign orderCurrencyCode = 'CHF' %}
-  {% elsif total.grandTotal.value contains 'PLN' or total.subtotal.value contains 'PLN' or total.grandTotal.value contains 'zł' or total.subtotal.value contains 'zł' %}
+  {% elsif total.grandTotal.value contains 'PLN'
+    or total.subtotal.value contains 'PLN'
+    or total.grandTotal.value contains 'zł'
+    or total.subtotal.value contains 'zł'
+  %}
     {% assign orderCurrencyCode = 'PLN' %}
-  {% elsif total.grandTotal.value contains 'EUR' or total.subtotal.value contains 'EUR' or total.grandTotal.value contains '€' or total.subtotal.value contains '€' %}
+  {% elsif total.grandTotal.value contains 'EUR'
+    or total.subtotal.value contains 'EUR'
+    or total.grandTotal.value contains '€'
+    or total.subtotal.value contains '€'
+  %}
     {% assign orderCurrencyCode = 'EUR' %}
   {% else %}
     {% assign orderCurrencyCode = 'PLN' %}
@@ -348,8 +356,14 @@
 {% if detectedConversionRate <= 0.0001 %}
   {% if custom.lineItems.nodes and custom.lineItems.nodes.size > 0 %}
     {% for li in custom.lineItems.nodes %}
-      {% assign li_p = li.discountedUnitPriceSet.presentmentMoney.amount | default: li.originalUnitPriceSet.presentmentMoney.amount | plus: 0.0 %}
-      {% assign li_s = li.discountedUnitPriceSet.shopMoney.amount | default: li.originalUnitPriceSet.shopMoney.amount | plus: 0.0 %}
+      {% assign li_p = li.discountedUnitPriceSet.presentmentMoney.amount
+        | default: li.originalUnitPriceSet.presentmentMoney.amount
+        | plus: 0.0
+      %}
+      {% assign li_s = li.discountedUnitPriceSet.shopMoney.amount
+        | default: li.originalUnitPriceSet.shopMoney.amount
+        | plus: 0.0
+      %}
       {% if li_s > 0.0001 and li_p > 0.0001 %}
         {% assign detectedConversionRate = li_p | divided_by: li_s %}
         {% break %}
@@ -393,7 +407,11 @@
 {% if label.itemsLabel == 'Articles' or label.invoiceTitle == 'FACTURE' or label.invoiceTitle == 'Facture' %}
   {% assign storePriceColumnTitle = 'Prix de vente TTC (' | append: storeCurrencyCode | append: ')' %}
   {% assign conversionRateColumnTitle = 'Taux de conversion' %}
-{% elsif label.itemsLabel contains 'Produkt' or label.itemsLabel contains 'Pozycj' or label.itemsLabel contains 'Artykuł' or label.invoiceTitle contains 'Faktura' %}
+{% elsif label.itemsLabel contains 'Produkt'
+  or label.itemsLabel contains 'Pozycj'
+  or label.itemsLabel contains 'Artykuł'
+  or label.invoiceTitle contains 'Faktura'
+%}
   {% assign storePriceColumnTitle = 'Cena sprzedaży brutto (' | append: storeCurrencyCode | append: ')' %}
   {% assign conversionRateColumnTitle = 'Kurs wymiany' %}
 {% else %}
@@ -2597,9 +2615,33 @@
                 {% endif %}
 
                 {% if itemShopPriceNum <= 0.0001 %}
-                  {% assign rawPriceClean = item.price | remove: "'" | remove: ' ' | remove: 'CHF' | remove: 'EUR' | remove: '€' | remove: 'PLN' | remove: 'zł' | remove: '$US' | replace: ',', '.' | strip | plus: 0.0 %}
+                  {% assign rawPriceClean = item.price
+                    | remove: "'"
+                    | remove: ' '
+                    | remove: 'CHF'
+                    | remove: 'EUR'
+                    | remove: '€'
+                    | remove: 'PLN'
+                    | remove: 'zł'
+                    | remove: '$US'
+                    | replace: ',', '.'
+                    | strip
+                    | plus: 0.0
+                  %}
                   {% if rawPriceClean <= 0.0001 %}
-                    {% assign rawPriceClean = item.unitPrice | remove: "'" | remove: ' ' | remove: 'CHF' | remove: 'EUR' | remove: '€' | remove: 'PLN' | remove: 'zł' | remove: '$US' | replace: ',', '.' | strip | plus: 0.0 %}
+                    {% assign rawPriceClean = item.unitPrice
+                      | remove: "'"
+                      | remove: ' '
+                      | remove: 'CHF'
+                      | remove: 'EUR'
+                      | remove: '€'
+                      | remove: 'PLN'
+                      | remove: 'zł'
+                      | remove: '$US'
+                      | replace: ',', '.'
+                      | strip
+                      | plus: 0.0
+                    %}
                   {% endif %}
                   {% if detectedConversionRate > 0.0001 %}
                     {% assign itemShopPriceNum = rawPriceClean | divided_by: detectedConversionRate %}
@@ -2608,7 +2650,9 @@
                   {% endif %}
                 {% endif %}
 
-                {% assign itemShopPriceFormatted = itemShopPriceNum | ms_format_currency: currency: storeCurrencyCode, fractionDigits: 2, locale: locale %}
+                {% assign itemShopPriceFormatted = itemShopPriceNum
+                  | ms_format_currency: currency: storeCurrencyCode, fractionDigits: 2, locale: locale
+                %}
                 {% if itemShopPriceFormatted == blank or itemShopPriceFormatted == '' %}
                   {% assign itemShopPriceRounded = itemShopPriceNum | round: 2 %}
                   {% assign itemPriceStr = itemShopPriceRounded | append: '' %}
@@ -2618,7 +2662,12 @@
                     {% if ipDec.size == 1 %}
                       {% assign ipDec = ipDec | append: '0' %}
                     {% endif %}
-                    {% assign itemShopPriceFormatted = ipParts[0] | append: ',' | append: ipDec | append: ' ' | append: storeCurrencyCode %}
+                    {% assign itemShopPriceFormatted = ipParts[0]
+                      | append: ','
+                      | append: ipDec
+                      | append: ' '
+                      | append: storeCurrencyCode
+                    %}
                   {% else %}
                     {% assign itemShopPriceFormatted = itemPriceStr | append: ',00 ' | append: storeCurrencyCode %}
                   {% endif %}
@@ -2954,7 +3003,7 @@
                 </th>
               </tr>
             </thead>
-                                    <tbody>
+            <tbody>
               {% assign all_txns = custom.transactions | default: order.transactions %}
               {% assign success_transactions = all_txns | where: 'status', 'SUCCESS' %}
               {% if success_transactions == blank or success_transactions.size == 0 %}
@@ -2984,7 +3033,11 @@
                   {% assign is_refund = true %}
                   {% assign has_refund = true %}
                 {% endif %}
-                {% assign item_amount_raw = item.amountSet.presentmentMoney.amount | default: item.amount.value | default: item.amount | append: '' %}
+                {% assign item_amount_raw = item.amountSet.presentmentMoney.amount
+                  | default: item.amount.value
+                  | default: item.amount
+                  | append: ''
+                %}
                 {% if item_amount_raw contains '-' %}
                   {% assign is_refund = true %}
                   {% assign has_refund = true %}
@@ -3012,7 +3065,13 @@
                   <td class="transaction-number">
                     <p>
                       {% if item.amountSet.presentmentMoney.amount %}
-                        {% assign formatted_txn_amt = item.amountSet.presentmentMoney.amount | plus: 0 | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale %}
+                        {% assign formatted_txn_amt = item.amountSet.presentmentMoney.amount
+                          | plus: 0
+                          | ms_format_currency:
+                            currency: displayCurrencyCode,
+                            fractionDigits: fractionDigits,
+                            locale: locale
+                        %}
                         {% if is_refund %}
                           -{{ formatted_txn_amt | remove: '-' | strip }}
                         {% else %}

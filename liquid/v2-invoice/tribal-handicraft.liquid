@@ -1197,6 +1197,74 @@
               {{ label.orderDateText }}: {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
             </p>
           {% endif %}
+          {% assign raw_fulfillment_date = null %}
+          {% assign fulfillment_list = custom.fulfillments | default: fulfillments | default: order.fulfillments %}
+          {% if fulfillment_list and fulfillment_list.size > 0 %}
+            {% for f in fulfillment_list %}
+              {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+              {% if f_date != blank %}
+                {% assign raw_fulfillment_date = f_date %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if raw_fulfillment_date == blank %}
+            {% for f in custom.fulfillments.nodes %}
+              {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+              {% if f_date != blank %}
+                {% assign raw_fulfillment_date = f_date %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if raw_fulfillment_date == blank %}
+            {% for f in order.fulfillments.nodes %}
+              {% assign f_date = f.createdAt | default: f.created_at | default: f.updatedAt | default: f.updated_at %}
+              {% if f_date != blank %}
+                {% assign raw_fulfillment_date = f_date %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if raw_fulfillment_date == blank %}
+            {% assign items_check = lineItems | default: order.lineItems %}
+            {% for item in items_check %}
+              {% if item.fulfillment %}
+                {% assign f_date = item.fulfillment.createdAt
+                  | default: item.fulfillment.created_at
+                  | default: item.fulfillment.updatedAt
+                  | default: item.fulfillment.updated_at
+                %}
+                {% if f_date != blank %}
+                  {% assign raw_fulfillment_date = f_date %}
+                  {% break %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if raw_fulfillment_date == blank %}
+            {% assign raw_fulfillment_date = order.fulfillmentDate
+              | default: order.fulfillment_date
+              | default: order.fulfilledAt
+              | default: order.fulfilled_at
+            %}
+          {% endif %}
+          {% assign current_fulfillment_status = order.fulfillmentStatus
+            | default: order.fulfillment_status
+            | default: order.displayFulfillmentStatus
+            | downcase
+          %}
+          {% if current_fulfillment_status == 'unfulfilled' %}
+            {% assign raw_fulfillment_date = null %}
+          {% endif %}
+          {% assign finalInvoiceDate = raw_fulfillment_date | default: 'now' %}
+          {% assign invoiceDateLabel = label.invoiceDateText | default: 'Invoice Date' %}
+          <p class="invoice-date-format">
+            {{ invoiceDateLabel }}:
+            {%- if finalInvoiceDate != blank %}
+              {{ finalInvoiceDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+            {%- endif %}
+          </p>
           {% if templateSettings.order_config.isShowDueDate %}
             <p class="due-date-format">
               {{ label.dueDateText }}: {{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
@@ -1536,7 +1604,10 @@
               {% endif %}
 
               {% if totalDiscountClean > 0 and totalSubtotalClean > 0 %}
-                {% assign orderDiscForLine = itemPreOrderDisc | times: totalDiscountClean | divided_by: totalSubtotalClean %}
+                {% assign orderDiscForLine = itemPreOrderDisc
+                  | times: totalDiscountClean
+                  | divided_by: totalSubtotalClean
+                %}
               {% else %}
                 {% assign orderDiscForLine = 0 %}
               {% endif %}
@@ -2014,7 +2085,12 @@
                     <div class="text-right-value-container">
                       {% if itemDiscountClean > 0 and itemPreOrderDisc < itemPriceClean %}
                         <p class="text-end price-value">{{ calcItemPreOrderDiscFormatted }}</p>
-                        <p class="text-end price-value strikethrough" style="text-decoration: line-through; opacity: 0.7;">{{ item.price }}</p>
+                        <p
+                          class="text-end price-value strikethrough"
+                          style="text-decoration: line-through; opacity: 0.7;"
+                        >
+                          {{ item.price }}
+                        </p>
                       {% else %}
                         <p class="text-end price-value">{{ item.price }}</p>
                       {% endif %}
@@ -2405,7 +2481,12 @@
         <table class="table table-items table-total-items break-inside-avoid {{ templateSettings.template_static_config.colorSettings.tableTotalItems }}">
           <tbody>
             {% comment %} Reformat summary amounts using standard 3-digit comma grouping {% endcomment %}
-            {% assign subtotalRaw = total.subtotal.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign subtotalRaw = total.subtotal.value
+              | replace: '₹', ''
+              | replace: ',', ''
+              | replace: ' ', ''
+              | strip
+            %}
             {% assign st_parts = subtotalRaw | split: '.' %}
             {% assign st_int = st_parts[0] %}
             {% assign st_dec = st_parts[1] | default: '00' %}
@@ -2428,7 +2509,13 @@
             {% endif %}
             {% assign formattedSubtotal = '₹ ' | append: fmt_st | append: '.' | append: st_dec %}
 
-            {% assign discountRaw = total.discount.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | replace: '-', '' | strip %}
+            {% assign discountRaw = total.discount.value
+              | replace: '₹', ''
+              | replace: ',', ''
+              | replace: ' ', ''
+              | replace: '-', ''
+              | strip
+            %}
             {% assign disc_s_parts = discountRaw | split: '.' %}
             {% assign disc_s_int = disc_s_parts[0] %}
             {% assign disc_s_dec = disc_s_parts[1] | default: '00' %}
@@ -2451,7 +2538,12 @@
             {% endif %}
             {% assign formattedDiscount = '- ₹ ' | append: fmt_disc_s | append: '.' | append: disc_s_dec %}
 
-            {% assign totalExclRaw = total.totalExcludeTax.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign totalExclRaw = total.totalExcludeTax.value
+              | replace: '₹', ''
+              | replace: ',', ''
+              | replace: ' ', ''
+              | strip
+            %}
             {% assign tex_parts = totalExclRaw | split: '.' %}
             {% assign tex_int = tex_parts[0] %}
             {% assign tex_dec = tex_parts[1] | default: '00' %}
@@ -2497,7 +2589,12 @@
             {% endif %}
             {% assign formattedTax = '₹ ' | append: fmt_tax_s | append: '.' | append: tax_s_dec %}
 
-            {% assign grandTotalRaw = total.grandTotal.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+            {% assign grandTotalRaw = total.grandTotal.value
+              | replace: '₹', ''
+              | replace: ',', ''
+              | replace: ' ', ''
+              | strip
+            %}
             {% assign gt_parts = grandTotalRaw | split: '.' %}
             {% assign gt_int = gt_parts[0] %}
             {% assign gt_dec = gt_parts[1] | default: '00' %}
@@ -2682,7 +2779,12 @@
                 </tr>
                 {% if templateSettings.grand_total_config.isShowGroupTaxLines and total.tax.details %}
                   {% for itemDetail in total.tax.details %}
-                    {% assign itemDetailRaw = itemDetail.value | replace: '₹', '' | replace: ',', '' | replace: ' ', '' | strip %}
+                    {% assign itemDetailRaw = itemDetail.value
+                      | replace: '₹', ''
+                      | replace: ',', ''
+                      | replace: ' ', ''
+                      | strip
+                    %}
                     {% assign id_parts = itemDetailRaw | split: '.' %}
                     {% assign id_int = id_parts[0] %}
                     {% assign id_dec = id_parts[1] | default: '00' %}

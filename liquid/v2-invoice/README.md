@@ -490,5 +490,104 @@ query MyQuery($id: ID!) {
 ### Ngày sửa
 📅 2026-10-12
 
+---
 
+## 📄 tribal-handicraft.liquid — Thêm trường Invoice Date tự động lấy ngày Fulfillment
+
+### Mô tả thay đổi
+- Thêm trường **Invoice Date** hiển thị ngay dưới **Order Date** trong khu vực Order Overview.
+- **Khi đơn hàng chưa fulfill (unfulfilled)**: Trường `Invoice Date:` để trống giá trị (không hiện ngày) để kế toán không kê khai thuế sớm tránh rủi ro đơn bị hủy.
+- **Khi đơn hàng đã fulfill**: Tự động lấy ngày fulfillment (`createdAt` của fulfillment hoặc `order.fulfilledAt` / `order.fulfillmentDate`) và format chuẩn theo cài đặt ngày giờ của template.
+
+### Cập nhật 📅 2026-10-22
+- Khi đơn hàng chưa có ngày fulfillment hoặc đơn chưa fulfill, tự động fallback về ngày hiện tại (`'now'` - Today's date) thay vì trùng lặp lại ngày đặt hàng (`order.orderDate`), đúng theo yêu cầu của khách hàng về ngày xuất hóa đơn.
+
+---
+
+## 📄 powertwitter.liquid — Hiển thị Payment Provider (Zahlung mit) ở Order Overview
+
+### Mô tả thay đổi
+- Hiển thị tên cổng thanh toán (**Payment Provider** / **Payment Method**, ví dụ: `PayPal Express Checkout`) ngay bên dưới dòng ngày đặt hàng (**Bestelldatum** / `orderDateTextLabel`) ở cột bên phải khu vực Order Overview theo yêu cầu của khách hàng.
+- Tiêu đề nhãn: **`Zahlung mit: `**.
+- Lấy linh hoạt theo thứ tự ưu tiên từ: `transaction.gateway_display_name` -> `formattedGateway` -> `gateway` -> `paymentInfo.paymentMethodName` -> `paymentInfo.paymentMethod` -> `order.payment_gateway_names` -> `order.gateway`.
+
+### Vị trí chỉnh sửa
+Tại khối `<div class="order-detail">` -> `<div class="info-block">`, ngay dưới phần `isShowOrderDate`.
+
+### Ngày sửa
+📅 2026-10-14
+
+---
+
+## 📄 yousa.liquid — Tính toán và hiển thị giảm giá từ Compare-at Price kết hợp Shopify Discount
+
+### Mô tả thay đổi
+- Khách hàng yêu cầu hiển thị khoản chênh lệch giữa **Compare-at Price** và **Price** (`compare at price - price`) vào cột **Discount** của từng dòng sản phẩm (Line Items).
+- Bảo toàn và cộng dồn với giảm giá cài đặt trực tiếp trong Shopify (dedicated discount / coupon codes, `item.discount` / `item.discounts`) mà không làm mất hoặc ghi đè giảm giá này (`without disturbing the discount coming from dedicated discount setting`).
+- Hỗ trợ đầy đủ định dạng tiền tệ (ký hiệu trước/sau, phân cách thập phân `.` hoặc `,`, phân cách hàng nghìn) và hiển thị tag giảm giá khi bật cài đặt hiển thị tag.
+
+### Vị trí chỉnh sửa
+Tại khối hiển thị cột Discount của dòng sản phẩm: `{% if templateSettings.product_config.isShowProductDiscount %}` trong bảng danh sách sản phẩm.
+
+### Ngày sửa
+📅 2026-10-16
+
+---
+
+## 📄 militelo.liquid — Căn chỉnh vị trí 2 địa chỉ cho phong bì Size 9 Double Window Envelope & Xóa chữ "Customer"
+
+### Mô tả thay đổi
+- Khách hàng (Militello Farm Supply) sử dụng loại phong bì **Size 9 Double Window Envelope** tiêu chuẩn của Mỹ (2 cửa sổ nhìn thấy địa chỉ người gửi và người nhận khi gập 3 hóa đơn).
+- **Căn chỉnh địa chỉ người gửi (Store Address / Our Address)**: Bắt đầu chính xác ở vị trí **3/4" (0.75 in)** từ mép trên cùng của trang giấy (`padding-top: 0.75in;`). Thay đổi `align-items: flex-start` ở header row để địa chỉ cửa hàng không bị đẩy xuống đáy ngang hàng với chữ "INVOICE".
+- **Căn chỉnh địa chỉ khách hàng (Customer Address)**: Bắt đầu chính xác ở vị trí **2 1/2" (2.5 in)** từ mép trên cùng của trang giấy (`min-height: 2.5in; margin-bottom: 0;` ở header container, padding-top của vùng nội dung là 0).
+- **Xóa nhãn "Customer"**: Bỏ thẻ `<span>{{- label.customerSectionText -}}</span>` theo yêu cầu của khách hàng, căn lề trái thẳng hàng với khối địa chỉ người gửi.
+- **Tối ưu in ấn (@media print)**: Khai báo `@page { size: letter; margin: 0; }` để khi in hoặc xuất PDF chuẩn khổ Letter (US), vị trí lề vật lý khớp 100% với cửa sổ phong bì Size 9.
+
+### Vị trí chỉnh sửa
+1. **CSS `@media print`**: Thêm `@page { size: letter; margin: 0; }`.
+2. **CSS Store Info**: Thêm `margin-top: 0 !important;` cho `.store-info-section`.
+3. **CSS Header & Left Column**: Chuyển `.wrap-columns-header` sang `align-items: flex-start; padding: 0px 24px 0px 0px;`, đặt `.left-column-container` có `padding-top: 0.75in;`, `.right-column-container` có `padding-top: 24px;`, `.section-header-container` có `min-height: 2.5in; margin-bottom: 0;`.
+4. **CSS & HTML Customer Container**: Đổi layout `.customer-container` thành `flex-direction: column; align-items: flex-start;` và xóa nhãn `label.customerSectionText`.
+
+### Ngày sửa
+📅 2026-10-19
+
+### Cập nhật 📅 2026-10-21 (Khách feedback sau khi in thử trên phong bì thực tế)
+- **Vấn đề phản hồi**:
+  1. Hai ô địa chỉ khi gập vào phong bì vẫn bị lệch xuống dưới (khách chụp ảnh phong bì và yêu cầu dịch cả 2 ô lên trên thêm 1/4 inch - "Shift them both up another 1/4 inch", đo đạc thực tế: top window 3/4", khoảng cách giữa 2 ô 1 1/4").
+  2. Lề hai bên (side margins) bị cắt chữ khi in thực tế bằng máy in (chữ mép trái như "Thank you" bị mất "Th", bảng sản phẩm sát viền giấy do lề 24px ~ 0.25in nhỏ hơn unprintable area của máy in).
+- **Giải pháp xử lý**:
+  1. **Dịch 2 ô địa chỉ lên 1/4" (0.25 in)**:
+     - Khối địa chỉ cửa hàng (Top window / Return Address): bắt đầu ở vị trí `0.5in` (1/2") từ mép trên.
+     - Khối địa chỉ khách hàng (Bottom window / Customer Address): bắt đầu ở vị trí `2.25in` (2 1/4") từ mép trên (`0.5in` padding + `1.75in` min-height).
+  2. **Chuẩn hóa lề trang (Page Margins) chống cắt chữ và không bị sát tờ giấy**:
+     - Thiết lập trực tiếp `padding: 0.5in;` lên `#{{ pageId }}.preview-container` để toàn bộ trang có lề an toàn 0.5 inch (1/2") đều cả 4 phía (trên, dưới, trái, phải).
+     - Reset các padding con bên trong (`.exclude-header-container`, `.left-column-container`, `.wrap-columns-header`) về 0 để tránh cộng dồn padding hoặc vỡ layout.
+     - Đảm bảo an toàn 100% không bị cắt chữ trên mọi máy in, giao diện preview cách đều mép giấy đẹp mắt và vẫn khớp chính xác khung cửa sổ phong bì Size 9.
+
+### Cập nhật 📅 2026-10-22 (Khách feedback căn lề khối địa chỉ khách hàng / Bottom Window)
+- **Vấn đề phản hồi**:
+  - Khách gửi ảnh phong bì thực tế: Ô địa chỉ người gửi (Top window) và lề trang (0.5in) đã hoàn hảo ("The page margins are perfect").
+  - Ô địa chỉ khách hàng (Bottom window) ở loại phong bì này nằm lùi sâu vào trong so với ô trên, khiến phần đầu địa chỉ người nhận (tên khách hàng, số nhà, tên thành phố) bị che khuất dưới mép phong bì bên trái (chỉ nhìn thấy phần đuôi "...l Tunstall", "... Pope Hill Road", "...tville 14062").
+  - Khách yêu cầu: *"The customer address needs to be indented to at least 1.25 inches."*
+- **Giải pháp xử lý**:
+  - Thêm `padding-left: 1.25in;` cho `#{{ pageId }} .customer-container` trong [militelo.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/militelo.liquid).
+  - Giữ nguyên `padding: 0.5in;` chuẩn của trang và đường viền phân cách `border-bottom` trải đều toàn chiều rộng, chỉ dịch chuyển khối nội dung địa chỉ khách hàng sang phải 1.25 inch để hiển thị trọn vẹn và an toàn bên trong cửa sổ dưới của phong bì.
+
+
+---
+
+## 📄 acanour.liquid — Hiển thị Product Metafield COSMOS ngay sau tên sản phẩm (Template ID: 31)
+
+### Mô tả thay đổi
+- Khách hàng (Arganour) yêu cầu hiển thị giá trị metafield **COSMOS** (`custom.cosmos_para_factura`) ngay sau tên sản phẩm (**Product Title / Name**) trên hóa đơn, thay vì hiển thị như một dòng thông tin bổ sung riêng biệt ở phía dưới.
+- Hiển thị inline ngay sau `itemName` theo định dạng `{{ itemName }} - {{ cosmosMetafield }}` (tự động xử lý nếu giá trị đã có sẵn dấu gạch nối, ngoặc đơn hoặc ký tự ngăn cách).
+- Hỗ trợ lấy dữ liệu linh hoạt từ `item.dataMetafields`, fallback sang `item.product.metafields.custom.cosmos_para_factura`, `item.metafields`, thuộc tính sản phẩm và GraphQL custom query nếu có.
+- Tránh trùng lặp hiển thị: Tự động bỏ qua (`continue`) trường `cosmos_para_factura` trong vòng lặp hiển thị metafields mặc định phía dưới nếu khách hàng đang bật cài đặt hiển thị product metafields.
+
+### Vị trí chỉnh sửa
+Tại khối lặp các dòng sản phẩm `{% for item in lineItems %}` trong [acanour.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/acanour.liquid).
+
+### Ngày sửa
+📅 2026-10-21
 

@@ -82,7 +82,7 @@
 
 {% assign total = orderTotal %}
 {% assign lineItems = invoice.lineItems %}
-{% assign title = 'Deposit Invoice' %}
+{% assign title = label.invoiceTitle %}
 {% assign documentNumberText = label.invoiceNumberText %}
 {% assign totalWeight = invoice.totalWeight %}
 {% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
@@ -2103,23 +2103,113 @@
             {% endif %}
           {% endif %}
 
-          <tr class="deposit-paid-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+          <tr class="{{ total.grandTotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
             <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
-              <p class="text-start total-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
-                Deposit Paid
+              <p class="text-start total-label {{ total.grandTotal.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                {{ label.grandTotalText }}
               </p>
             </td>
             <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
-              <p class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightLabel }}"></p>
+              <p
+                class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightLabel }}"
+              ></p>
             </td>
             <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
               <div class="text-right-value-container">
-                <p class="text-end total-value {{ total.paid.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
-                  {{ total.paid.value }}
+                <p class="text-end total-value {{ total.grandTotal.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                  {{ total.grandTotal.value }}
                 </p>
               </div>
             </td>
           </tr>
+          {% if templateSettings.grand_total_config.isShowOrderPaidByCustomer %}
+            <tr class="{{ total.paid.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p class="text-start total-label {{ total.paid.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.paidByCustomerText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.paid.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.paid.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowOrderRefundAmount %}
+            <tr class="{{ total.refund.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p class="text-start total-label {{ total.refund.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.refundedText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.refund.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.refund.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowOrderNetPayment %}
+            <tr class="{{ total.netPayment.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p class="text-start total-label {{ total.netPayment.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                  {{ label.netPaymentText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.netPayment.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                    {{ total.netPayment.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowBalance %}
+            <tr class="{{ total.balance.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p class="text-start total-label {{ total.balance.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                  {% if total.balance.valueNumber >= 0 %}
+                    {{ label.balanceText }}
+                  {% else %}
+                    {{ label.refundOwedText }}
+                  {% endif %}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.balance.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                    {{ total.balance.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
         </tbody>
       </table>
     </div>

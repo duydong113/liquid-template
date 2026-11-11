@@ -80,7 +80,7 @@
 {% assign sansui_status_raw = current_status_label | default: displayFinancialStatus | strip %}
 {% assign sansui_status_upper = sansui_status_raw | upcase %}
 {% assign sansui_receipt_can_issue = false %}
-{% if sansui_status_upper == 'PAID' or sansui_status_raw == 'お支払い済み' or sansui_status_upper contains 'PAID' %}
+{% if sansui_status_upper == 'PAID' or sansui_status_raw == 'お支払い済み' or sansui_status_upper contains 'PAID' or sansui_status_upper == 'PARTIALLY_REFUNDED' or sansui_status_upper == 'PARTIALLY REFUNDED' or sansui_status_raw == '一部返金済み' %}
   {% assign sansui_receipt_can_issue = true %}
 {% endif %}
 {% capture sansui_status_text -%}
@@ -303,7 +303,7 @@
         {% endif %}
 
         {% assign item_row_raw = item.rowTotal | default: item.price | default: item.linePrice %}
-        {% assign item_row_num = item_row_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+        {% assign item_row_num = item_row_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 | round: 0 %}
 
         {% if item_is_8 %}
           {% assign sansui_has_item_8 = true %}
@@ -315,14 +315,14 @@
       {% endfor %}
 
       {% assign shipping_raw = totalShippingValue | default: orderTotal.shipping.value | default: total.shipping.value %}
-      {% assign shipping_num = shipping_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+      {% assign shipping_num = shipping_raw | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 | round: 0 %}
       {% if shipping_num > 0 %}
         {% assign sansui_has_item_10 = true %}
         {% assign sansui_sum_10_num = sansui_sum_10_num | plus: shipping_num %}
       {% endif %}
 
       {% assign discount_raw = discountValue | default: orderTotal.discount.value | default: total.discount.value %}
-      {% assign discount_num = discount_raw | remove: '-' | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 %}
+      {% assign discount_num = discount_raw | remove: '-' | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip | plus: 0 | round: 0 %}
       {% if discount_num > 0 %}
         {% if sansui_sum_8_num >= discount_num and sansui_sum_10_num == 0 %}
           {% assign sansui_sum_8_num = sansui_sum_8_num | minus: discount_num %}
@@ -335,133 +335,152 @@
         {% endif %}
       {% endif %}
 
-      {% if sansui_tax_8_from_details != blank %}
-        {% assign tax_8_clean = sansui_tax_8_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
-        {% assign tax_8_num = tax_8_clean | plus: 0 %}
-      {% else %}
-        {% assign tax_8_calc = sansui_sum_8_num | times: 80 | divided_by: 108 | plus: 5 | divided_by: 10 %}
-        {% assign tax_8_num = tax_8_calc %}
+      {% assign sansui_sum_8_int = sansui_sum_8_num | plus: 0 | round: 0 %}
+      {% if sansui_sum_8_int < 0 %}
+        {% assign sansui_sum_8_int = 0 %}
       {% endif %}
 
-      {% if sansui_tax_10_from_details != blank %}
-        {% assign tax_10_clean = sansui_tax_10_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
-        {% assign tax_10_num = tax_10_clean | plus: 0 %}
-      {% else %}
-        {% assign tax_10_calc = sansui_sum_10_num | times: 100 | divided_by: 110 | plus: 5 | divided_by: 10 %}
-        {% assign tax_10_num = tax_10_calc %}
+      {% assign sansui_sum_10_int = sansui_sum_10_num | plus: 0 | round: 0 %}
+      {% if sansui_sum_10_int < 0 %}
+        {% assign sansui_sum_10_int = 0 %}
       {% endif %}
+
+      {% if sansui_sum_8_int > 0 %}
+        {% if sansui_tax_8_from_details != blank %}
+          {% assign tax_8_clean = sansui_tax_8_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
+          {% assign tax_8_num = tax_8_clean | plus: 0 | round: 0 %}
+        {% else %}
+          {% assign tax_8_num = sansui_sum_8_int | times: 8.0 | divided_by: 108.0 | round: 0 %}
+        {% endif %}
+      {% else %}
+        {% assign tax_8_num = 0 %}
+      {% endif %}
+
+      {% if sansui_sum_10_int > 0 %}
+        {% if sansui_tax_10_from_details != blank %}
+          {% assign tax_10_clean = sansui_tax_10_from_details | remove: '$' | remove: '€' | remove: '£' | remove: '¥' | remove: '￥' | remove: '円' | remove: ',' | remove: ' ' | strip %}
+          {% assign tax_10_num = tax_10_clean | plus: 0 | round: 0 %}
+        {% else %}
+          {% assign tax_10_num = sansui_sum_10_int | times: 10.0 | divided_by: 110.0 | round: 0 %}
+        {% endif %}
+      {% else %}
+        {% assign tax_10_num = 0 %}
+      {% endif %}
+
+      {% assign tax_8_int = tax_8_num | plus: 0 | round: 0 %}
+      {% assign tax_10_int = tax_10_num | plus: 0 | round: 0 %}
 
       {% capture sansui_tax_8_total_display -%}
         {{ sansui_currency_symbol -}}
-        {%- if sansui_sum_8_num >= 1000000 -%}
-          {{- sansui_sum_8_num | divided_by: 1000000 }},
-          {%- assign sansui_rem_m = sansui_sum_8_num | modulo: 1000000 | divided_by: 1000 -%}
+        {%- if sansui_sum_8_int >= 1000000 -%}
+          {{- sansui_sum_8_int | divided_by: 1000000 | floor -}},
+          {%- assign sansui_rem_m = sansui_sum_8_int | modulo: 1000000 | divided_by: 1000 | floor -%}
           {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
           {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
           {%- else -%}{{ sansui_rem_m }}
           {%- endif -%},
-          {%- assign sansui_rem_k = sansui_sum_8_num | modulo: 1000 -%}
+          {%- assign sansui_rem_k = sansui_sum_8_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
-        {%- elsif sansui_sum_8_num >= 1000 -%}
-          {{- sansui_sum_8_num | divided_by: 1000 }},
-          {%- assign sansui_rem_k = sansui_sum_8_num | modulo: 1000 -%}
+        {%- elsif sansui_sum_8_int >= 1000 -%}
+          {{- sansui_sum_8_int | divided_by: 1000 | floor -}},
+          {%- assign sansui_rem_k = sansui_sum_8_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
         {%- else -%}
-          {{- sansui_sum_8_num -}}
+          {{- sansui_sum_8_int -}}
         {%- endif -%}
       {%- endcapture %}
 
       {% capture sansui_tax_8_tax_display -%}
         {{ sansui_currency_symbol -}}
-        {%- if tax_8_num >= 1000000 -%}
-          {{- tax_8_num | divided_by: 1000000 }},
-          {%- assign sansui_rem_m = tax_8_num | modulo: 1000000 | divided_by: 1000 -%}
+        {%- if tax_8_int >= 1000000 -%}
+          {{- tax_8_int | divided_by: 1000000 | floor -}},
+          {%- assign sansui_rem_m = tax_8_int | modulo: 1000000 | divided_by: 1000 | floor -%}
           {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
           {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
           {%- else -%}{{ sansui_rem_m }}
           {%- endif -%},
-          {%- assign sansui_rem_k = tax_8_num | modulo: 1000 -%}
+          {%- assign sansui_rem_k = tax_8_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
-        {%- elsif tax_8_num >= 1000 -%}
-          {{- tax_8_num | divided_by: 1000 }},
-          {%- assign sansui_rem_k = tax_8_num | modulo: 1000 -%}
+        {%- elsif tax_8_int >= 1000 -%}
+          {{- tax_8_int | divided_by: 1000 | floor -}},
+          {%- assign sansui_rem_k = tax_8_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
         {%- else -%}
-          {{- tax_8_num -}}
+          {{- tax_8_int -}}
         {%- endif -%}
       {%- endcapture %}
 
       {% capture sansui_tax_10_total_display -%}
         {{ sansui_currency_symbol -}}
-        {%- if sansui_sum_10_num >= 1000000 -%}
-          {{- sansui_sum_10_num | divided_by: 1000000 }},
-          {%- assign sansui_rem_m = sansui_sum_10_num | modulo: 1000000 | divided_by: 1000 -%}
+        {%- if sansui_sum_10_int >= 1000000 -%}
+          {{- sansui_sum_10_int | divided_by: 1000000 | floor -}},
+          {%- assign sansui_rem_m = sansui_sum_10_int | modulo: 1000000 | divided_by: 1000 | floor -%}
           {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
           {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
           {%- else -%}{{ sansui_rem_m }}
           {%- endif -%},
-          {%- assign sansui_rem_k = sansui_sum_10_num | modulo: 1000 -%}
+          {%- assign sansui_rem_k = sansui_sum_10_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
-        {%- elsif sansui_sum_10_num >= 1000 -%}
-          {{- sansui_sum_10_num | divided_by: 1000 }},
-          {%- assign sansui_rem_k = sansui_sum_10_num | modulo: 1000 -%}
+        {%- elsif sansui_sum_10_int >= 1000 -%}
+          {{- sansui_sum_10_int | divided_by: 1000 | floor -}},
+          {%- assign sansui_rem_k = sansui_sum_10_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
         {%- else -%}
-          {{- sansui_sum_10_num -}}
+          {{- sansui_sum_10_int -}}
         {%- endif -%}
       {%- endcapture %}
 
       {% capture sansui_tax_10_tax_display -%}
         {{ sansui_currency_symbol -}}
-        {%- if tax_10_num >= 1000000 -%}
-          {{- tax_10_num | divided_by: 1000000 }},
-          {%- assign sansui_rem_m = tax_10_num | modulo: 1000000 | divided_by: 1000 -%}
+        {%- if tax_10_int >= 1000000 -%}
+          {{- tax_10_int | divided_by: 1000000 | floor -}},
+          {%- assign sansui_rem_m = tax_10_int | modulo: 1000000 | divided_by: 1000 | floor -%}
           {%- if sansui_rem_m < 10 -%}00{{ sansui_rem_m }}
           {%- elsif sansui_rem_m < 100 -%}0{{ sansui_rem_m }}
           {%- else -%}{{ sansui_rem_m }}
           {%- endif -%},
-          {%- assign sansui_rem_k = tax_10_num | modulo: 1000 -%}
+          {%- assign sansui_rem_k = tax_10_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
-        {%- elsif tax_10_num >= 1000 -%}
-          {{- tax_10_num | divided_by: 1000 }},
-          {%- assign sansui_rem_k = tax_10_num | modulo: 1000 -%}
+        {%- elsif tax_10_int >= 1000 -%}
+          {{- tax_10_int | divided_by: 1000 | floor -}},
+          {%- assign sansui_rem_k = tax_10_int | modulo: 1000 | floor -%}
           {%- if sansui_rem_k < 10 -%}00{{ sansui_rem_k }}
           {%- elsif sansui_rem_k < 100 -%}0{{ sansui_rem_k }}
           {%- else -%}{{ sansui_rem_k }}
           {%- endif -%}
         {%- else -%}
-          {{- tax_10_num -}}
+          {{- tax_10_int -}}
         {%- endif -%}
       {%- endcapture %}
 
       {% assign has_tax_8 = false %}
-      {% if sansui_sum_8_num > 0 or tax_8_num > 0 or sansui_has_item_8 %}
+      {% if sansui_sum_8_int > 0 %}
         {% assign has_tax_8 = true %}
       {% endif %}
 
       {% assign has_tax_10 = false %}
-      {% if sansui_sum_10_num > 0 or tax_10_num > 0 or sansui_has_item_10 %}
+      {% if sansui_sum_10_int > 0 %}
         {% assign has_tax_10 = true %}
       {% endif %}
 

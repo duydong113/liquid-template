@@ -62,82 +62,6 @@
 {% assign dateTimeFormat = settingDateTimeFormat | default: '%m/%d/%Y %H:%M:%S' %}
 {% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
 
-{% # ===== Billing Country Detection for GERF ===== %}
-{% assign billingCountryCode = order.billingAddress.countryCode
-  | default: order.billing_address.country_code
-  | default: order.billingAddress.country_code
-  | default: order.billing_address.countryCode
-  | default: billingAddress.countryCode
-  | default: billingAddress.country_code
-  | default: billing_address.country_code
-  | default: billing_address.countryCode
-  | default: invoice.billingAddress.countryCode
-  | default: invoice.billing_address.country_code
-  | default: invoice.billingAddress.country_code
-  | default: invoice.billing_address.countryCode
-  | default: paymentInfo.countryCode
-  | default: paymentInfo.country_code
-  | default: ''
-  | upcase
-  | strip
-%}
-{% assign billingCountryName = order.billingAddress.country
-  | default: order.billing_address.country
-  | default: billingAddress.country
-  | default: billing_address.country
-  | default: invoice.billingAddress.country
-  | default: invoice.billing_address.country
-  | default: paymentInfo.country
-  | default: countryBilling
-  | default: ''
-  | upcase
-  | strip
-%}
-
-{% # Fallback to shipping address if billing address country is blank %}
-{% if billingCountryCode == blank and billingCountryName == blank %}
-  {% assign billingCountryCode = order.shippingAddress.countryCode
-    | default: order.shipping_address.country_code
-    | default: shippingAddress.countryCode
-    | default: shipping_address.country_code
-    | default: invoice.shippingAddress.countryCode
-    | default: invoice.shipping_address.country_code
-    | default: ''
-    | upcase
-    | strip
-  %}
-  {% assign billingCountryName = order.shippingAddress.country
-    | default: order.shipping_address.country
-    | default: shippingAddress.country
-    | default: shipping_address.country
-    | default: invoice.shippingAddress.country
-    | default: invoice.shipping_address.country
-    | default: ''
-    | upcase
-    | strip
-  %}
-{% endif %}
-
-{% assign isColombia = false %}
-{% assign isArgentina = false %}
-
-{% assign billingAddressStr = paymentInfo.address | default: '' | upcase %}
-{% assign shippingAddressStr = shippingAddress.address | default: '' | upcase %}
-
-{% if billingCountryCode == 'CO'
-  or billingCountryName contains 'COLOMBIA'
-  or billingAddressStr contains 'COLOMBIA'
-  or shippingAddressStr contains 'COLOMBIA'
-%}
-  {% assign isColombia = true %}
-{% elsif billingCountryCode == 'AR'
-  or billingCountryName contains 'ARGENTINA'
-  or billingAddressStr contains 'ARGENTINA'
-  or shippingAddressStr contains 'ARGENTINA'
-%}
-  {% assign isArgentina = true %}
-{% endif %}
-
 {% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
 
 {% if templateSettings.other_config.symbolData == 'order_number' %}
@@ -158,7 +82,7 @@
 
 {% assign total = orderTotal %}
 {% assign lineItems = invoice.lineItems %}
-{% assign title = label.invoiceTitle %}
+{% assign title = 'Invoice' %}
 {% assign documentNumberText = label.invoiceNumberText %}
 {% assign totalWeight = invoice.totalWeight %}
 {% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
@@ -181,46 +105,8 @@
 
 <style>
   @media print {
-    @page {
-      size: auto;
-      margin: 6mm 8mm;
-    }
-
-    #{{ pageId }}.preview-container {
-      padding: 0 !important;
-    }
-
     #{{ pageId }} .trademark {
       display: none;
-    }
-
-    #{{ pageId }} .content-footer-container,
-    #{{ pageId }} .footer-and-total-container,
-    #{{ pageId }} .notes-container,
-    #{{ pageId }} .table-total-items,
-    #{{ pageId }} .customer-container,
-    #{{ pageId }} .infor-overview,
-    #{{ pageId }} .table-order-items tbody tr {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-    }
-
-    #{{ pageId }} .report-table-wrapper {
-      width: 100% !important;
-      border-collapse: collapse !important;
-    }
-
-    #{{ pageId }} .report-table-wrapper > thead {
-      display: table-header-group !important;
-    }
-
-    #{{ pageId }} .report-table-wrapper > tbody {
-      display: table-row-group !important;
-    }
-
-    #{{ pageId }} .section-header-container {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
     }
   }
 
@@ -260,9 +146,7 @@
   }
 
   #{{ pageId }} .content-footer-container {
-    margin-top: 8px;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
+    margin-top: 10px;
   }
 
   #{{ pageId }} .content-footer-container p {
@@ -270,8 +154,8 @@
     font-feature-settings: unset !important;
     font-style: unset !important;
     font-weight: unset !important;
-    line-height: 1.35 !important;
-    margin: 0 0 2px 0 !important;
+    line-height: unset !important;
+    margin: unset !important;
     color: var(--color1) !important;
   }
 
@@ -288,12 +172,12 @@
   }
 
   #{{ pageId }} .table-order-items .product-barcode-img-container td p {
-    margin: 0 0 8px 0;
+    margin: 0 0 16px 0;
     padding-left: 32px;
   }
 
   #{{ pageId }} .barcode-img {
-    margin-top: 8px;
+    margin-top: 16px;
     max-width: 100%;
     width: 100%;
     height: auto;
@@ -340,7 +224,7 @@
     font-size: 11px;
     font-style: normal;
     font-weight: 300;
-    line-height: 140%;
+    line-height: 150%;
     margin: 0;
   }
 
@@ -362,17 +246,15 @@
 
   #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
     break-inside: avoid !important;
-    page-break-inside: avoid !important;
   }
 
   #{{ pageId }} .break-inside-avoid {
     break-inside: avoid !important;
-    page-break-inside: avoid !important;
   }
 
   #{{ pageId }} .logo-img {
     width: {{ logoWidth }}px;
-    padding-bottom: 12px;
+    padding-bottom: 16px;
   }
 
   #{{ pageId }} .custom-image-img {
@@ -424,7 +306,7 @@
     font-feature-settings: 'liga' off, 'clig' off;
     font-style: normal;
     font-weight: 700;
-    line-height: 140%;
+    line-height: 150%;
     text-transform: uppercase;
     margin-bottom: 0;
   }
@@ -468,7 +350,7 @@
   }
 
   #{{ pageId }} .exclude-header-section {
-    padding: 0 20px 14px;
+    padding: 0 24px 24px;
   }
 
   #{{ pageId }} .order-list-container {
@@ -507,7 +389,7 @@
     font-size: {{ templateSettings.style_config.textSize }}px;
     font-style: normal;
     font-weight: 300;
-    line-height: 140%;
+    line-height: 150%;
     margin: 0;
   }
 
@@ -517,9 +399,7 @@
   }
 
   #{{ pageId }} .notes-container {
-    margin-bottom: 12px;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
+    margin-bottom: 57px;
   }
 
   #{{ pageId }} .notes-container .section-title.note {
@@ -527,7 +407,7 @@
     font-feature-settings: 'liga' off, 'clig' off;
     font-style: normal;
     font-weight: 700;
-    line-height: 140%;
+    line-height: 150%;
   }
 
   #{{ pageId }} .notes-container .text-notes {
@@ -538,19 +418,19 @@
     font-feature-settings: 'liga' off, 'clig' off;
     font-style: normal;
     font-weight: 700;
-    line-height: 140%;
-    margin: 4px 0;
+    line-height: 150%;
+    margin: 7px 0;
   }
 
   #{{ pageId }} .additional-footer-notes {
     font-weight: 400;
-    margin-bottom: 4px;
+    margin-bottom: 7px;
   }
 
   #{{ pageId }} .trademark {
     text-align: center;
     font-style: italic;
-    margin-top: 12px;
+    margin-top: 120px;
     font-size: 10px;
   }
 
@@ -569,7 +449,7 @@
     font-size: {{ templateSettings.style_config.textSize }}px;
     font-style: normal;
     font-weight: 700;
-    line-height: 18px;
+    line-height: 20px;
     word-wrap: break-word;
     overflow-wrap: break-word;
   }
@@ -588,7 +468,7 @@
   }
 
   #{{ pageId }} .total-value {
-    line-height: 18px;
+    line-height: 20px;
     word-wrap: break-word;
     overflow-wrap: break-word;
     max-width: 100%;
@@ -607,7 +487,7 @@
     font-size: {{ templateSettings.style_config.textSize }}px;
     font-style: normal;
     font-weight: 700;
-    line-height: 18px;
+    line-height: 20px;
   }
 
   #{{ pageId }} .grandTotal-value,
@@ -619,7 +499,7 @@
     font-size: {{ templateSettings.style_config.textSize }}px;
     font-style: normal;
     font-weight: 700;
-    line-height: 18px;
+    line-height: 20px;
   }
 
   #{{ pageId }} .image-product {
@@ -629,33 +509,6 @@
 
   #{{ pageId }} .product-name-value {
     font-weight: 700;
-  }
-
-  #{{ pageId }} .report-table-wrapper {
-    width: 100%;
-    border-collapse: collapse;
-    border-spacing: 0;
-    border: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  #{{ pageId }} .report-header-cell,
-  #{{ pageId }} .report-body-cell {
-    border: none !important;
-    padding: 0 !important;
-    background: transparent !important;
-    vertical-align: top;
-    font-weight: normal !important;
-    text-align: left !important;
-  }
-
-  #{{ pageId }} .report-header {
-    display: table-header-group;
-  }
-
-  #{{ pageId }} .report-body {
-    display: table-row-group;
   }
 
   #{{ pageId }} .table-order-items {
@@ -721,16 +574,16 @@
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
     border-bottom: 1px solid !important;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
   }
 
   #{{ pageId }} .infor-overview {
     --bs-gutter-x: 1rem;
     --bs-gutter-y: 0;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
   }
 
   #{{ pageId }} .infor-overview > div[class*="col-"] {
@@ -757,13 +610,13 @@
   }
 
   #{{ pageId }} .bonus-info-order-list {
-    padding-bottom: 12px;
+    padding-bottom: 16px;
     padding-left: 32px;
   }
 
   #{{ pageId }} .order-items-table-container {
     border-bottom: 1px solid var(--color4) !important;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
     width: 100%;
   }
 
@@ -789,13 +642,13 @@
   }
 
   #{{  pageId }} .table.table-total-items>:not(caption)>*>* {
-    padding: 3px 4px;
+    padding: 4px;
   }
 
   #{{ pageId }} .section-header-container {
     border-bottom: 1px solid !important;
-    padding: 12px 16px;
-    margin-bottom: 14px;
+    padding: 16px;
+    margin-bottom: 22px;
     background-color: var(--color4);
     -webkit-print-color-adjust: exact;
   }
@@ -837,7 +690,7 @@
     max-width: {{ 100 | divided_by: column_count }}%;
   }
   #{{  pageId }} .table.table-order-items tbody tr td {
-    padding: 8px 2px 8px 2px;
+    padding: 16px 2px 16px 2px;
     max-width: {{ 100 | divided_by: column_count }}%;
   }
 
@@ -857,180 +710,130 @@
 </style>
 
 <div id="{{ pageId }}" class="container preview-container">
-  <table class="report-table-wrapper">
-    <thead class="report-header">
-      <tr>
-        <th class="report-header-cell">
-          <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
-            <header>
-              <div class="container">
-                <div class="row wrap-columns-header">
-                  <!-- Left Column -->
-                  <div class="col-6 text-start left-column-container {{ templateSettings.template_static_config.colorSettings.leftColumnContainer }}">
-                    {% if isColombia %}
-                      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-                        GRUPO EMPRESARIAL RF SAS
-                      </h3>
-                      <p class="tax-registration-number">NIT: 900300266-4</p>
-                      <p class="address">ADDRESS: CL 8 B 65 251, Medellin, Antioquia Colombia.</p>
-                      <p class="email">email: german.salcedo@grupoerf.com</p>
-                      <p class="phone">phone: 305 851 9148 / Whatsapp: +57 305 851 9148</p>
-                      <p class="dispatched-from">Dispatched from: Medellin, Colombia</p>
-                    {% elsif isArgentina %}
-                      <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-                        GERF SAFETY S.R.L.
-                      </h3>
-                      <p class="tax-registration-number">CUIT: 30-71894384-8 / VAT RESPONSIBLE REGISTERED</p>
-                      <p class="address">ADDRESS: AV Pueyrredon 1352, Capital Federal, Argentina</p>
-                      <p class="email">email: german.salcedo@grupoerf.com</p>
-                      <p class="phone">Phone: 11 2344 5945 / Whatsapp: +54 9 11 2344 5945</p>
-                      <p class="dispatched-from">Dispatched from: Capital Federal, Argentina</p>
-                    {% else %}
-                      {% assign storeName = templateSettings.heading_config.storeName
-                        | default: generalSettings.storeName
-                        | strip
-                      %}
-                      {% assign storeAddress = templateSettings.heading_config.address
-                        | default: generalSettings.address
-                        | strip
-                      %}
-                      {% assign storeCompanyName = templateSettings.heading_config.companyName
-                        | default: generalSettings.companyName
-                        | strip
-                      %}
-                      {% assign storePhone = templateSettings.heading_config.phone
-                        | default: generalSettings.phone
-                        | strip
-                      %}
-                      {% assign storeEmail = templateSettings.heading_config.email
-                        | default: generalSettings.email
-                        | strip
-                      %}
-                      {% assign storeZipCode = templateSettings.heading_config.zipCode
-                        | default: generalSettings.zipCode
-                        | strip
-                      %}
-                      {% assign storeTaxNumber = templateSettings.heading_config.taxNumber
-                        | default: generalSettings.taxNumber
-                        | strip
-                      %}
-                      {% assign storeDomain = templateSettings.heading_config.storeDomain
-                        | default: generalSettings.storeDomain
-                        | strip
-                      %}
-                      {% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
-                        | default: generalSettings.registrationNumber
-                        | strip
-                      %}
-                      {% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
-                        | default: generalSettings.additionalInfo
-                        | strip
-                      %}
+  <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
+    <header>
+      <div class="container">
+        <div class="row wrap-columns-header">
+          <!-- Left Column -->
+          <div class="col-6 text-start left-column-container {{ templateSettings.template_static_config.colorSettings.leftColumnContainer }}">
+            {% assign storeName = templateSettings.heading_config.storeName
+              | default: generalSettings.storeName
+              | strip
+            %}
+            {% assign storeAddress = templateSettings.heading_config.address
+              | default: generalSettings.address
+              | strip
+            %}
+            {% assign storeCompanyName = templateSettings.heading_config.companyName
+              | default: generalSettings.companyName
+              | strip
+            %}
+            {% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+            {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+            {% assign storeZipCode = templateSettings.heading_config.zipCode
+              | default: generalSettings.zipCode
+              | strip
+            %}
+            {% assign storeTaxNumber = templateSettings.heading_config.taxNumber
+              | default: generalSettings.taxNumber
+              | strip
+            %}
+            {% assign storeDomain = templateSettings.heading_config.storeDomain
+              | default: generalSettings.storeDomain
+              | strip
+            %}
+            {% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
+              | default: generalSettings.registrationNumber
+              | strip
+            %}
+            {% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
+              | default: generalSettings.additionalInfo
+              | strip
+            %}
 
-                      {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
-                        {% assign emailZip = storeEmail %}
-                      {% endif %}
-                      {% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %}
-                        {% if emailZip and emailZip != empty %}
-                          {% assign emailZip = emailZip | append: ' | ' %}
-                        {% endif %}
-                        {% assign emailZip = emailZip | append: storeZipCode %}
-                      {% endif %}
-                      {% assign emailZip = emailZip | strip %}
+            {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
+              {% assign emailZip = storeEmail %}
+            {% endif %}
+            {% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %}
+              {% if emailZip and emailZip != empty %}
+                {% assign emailZip = emailZip | append: ' | ' %}
+              {% endif %}
+              {% assign emailZip = emailZip | append: storeZipCode %}
+            {% endif %}
+            {% assign emailZip = emailZip | strip %}
 
-                      {% if storeRegistrationNumber != empty
-                        and templateSettings.heading_config.isShowRegistrationNumber
-                      %}
-                        {% assign taxRegistrationNumber = storeRegistrationNumber %}
-                      {% endif %}
-                      {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
-                        {% if taxRegistrationNumber and taxRegistrationNumber != empty %}
-                          {% assign taxRegistrationNumber = taxRegistrationNumber | append: ' | ' %}
-                        {% endif %}
-                        {% assign taxRegistrationNumber = taxRegistrationNumber | append: storeTaxNumber %}
-                      {% endif %}
-                      {% assign taxRegistrationNumber = taxRegistrationNumber | strip %}
+            {% if storeRegistrationNumber != empty and templateSettings.heading_config.isShowRegistrationNumber %}
+              {% assign taxRegistrationNumber = storeRegistrationNumber %}
+            {% endif %}
+            {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
+              {% if taxRegistrationNumber and taxRegistrationNumber != empty %}
+                {% assign taxRegistrationNumber = taxRegistrationNumber | append: ' | ' %}
+              {% endif %}
+              {% assign taxRegistrationNumber = taxRegistrationNumber | append: storeTaxNumber %}
+            {% endif %}
+            {% assign taxRegistrationNumber = taxRegistrationNumber | strip %}
 
-                      {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
-                        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-                          {{ storeName }}
-                        </h3>
-                      {% elsif templateSettings.heading_config.isShowStoreName %}
-                        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-                          GERF® SAFETY SUPPLY, LLC
-                        </h3>
-                      {% endif %}
-                      {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
-                        <p class="company-name">
-                          {{ storeCompanyName }}
-                        </p>
-                      {% endif %}
-                      {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
-                        <p class="address">
-                          {{ storeAddress }}
-                        </p>
-                      {% elsif templateSettings.heading_config.isShowAddress %}
-                        <p class="address">2810 N Church St PMB 51800, Wilmington, DE 19802</p>
-                      {% endif %}
-                      {% if emailZip and emailZip != '' %}
-                        <p class="email-zip">{{ emailZip }}</p>
-                      {% endif %}
-                      {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
-                        <p class="store-domain">
-                          {{ storeDomain }}
-                        </p>
-                      {% endif %}
-                      {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
-                        <p class="phone">
-                          {{ storePhone }}
-                        </p>
-                      {% endif %}
-                      {% if taxRegistrationNumber and taxRegistrationNumber != '' %}
-                        <p class="tax-registration-number">{{ taxRegistrationNumber }}</p>
-                      {% endif %}
-                      {% if storeAdditionalInfo != empty and templateSettings.heading_config.isShowAdditionalInfo %}
-                        <p class="additional-info">
-                          {{ storeAdditionalInfo }}
-                        </p>
-                      {% endif %}
-
-                      {% if storeName == empty and storeAddress == empty and storeCompanyName == empty %}
-                        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-                          GERF® SAFETY SUPPLY, LLC
-                        </h3>
-                        <p class="address">2810 N Church St PMB 51800, Wilmington, DE 19802</p>
-                      {% endif %}
-                    {% endif %}
-                  </div>
-                  <!-- Right Column -->
-                  <div class="col-6 text-end right-column-container">
-                    {% if templateSettings.heading_config.showLogo %}
-                      {% if templateLogo != empty %}
-                        {% if templateLogo contains 'blob:'
-                          or templateLogo contains 'https://'
-                          or templateLogo contains 'http://'
-                        %}
-                          <img src="{{ templateLogo }}" alt="logo" class="logo-img">
-                        {% else %}
-                          <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
-                        {% endif %}
-                      {% endif %}
-                    {% endif %}
-                    <div class="{{ templateSettings.template_static_config.colorSettings.titleType }} title-type">
-                      {{ title }}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </header>
+            {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
+              <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
+                {{ storeName }}
+              </h3>
+            {% endif %}
+            {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
+              <p class="company-name">
+                {{ storeCompanyName }}
+              </p>
+            {% endif %}
+            {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
+              <p class="address">
+                {{ storeAddress }}
+              </p>
+            {% endif %}
+            {% if emailZip and emailZip != '' %}
+              <p class="email-zip">{{ emailZip }}</p>
+            {% endif %}
+            {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
+              <p class="store-domain">
+                {{ storeDomain }}
+              </p>
+            {% endif %}
+            {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
+              <p class="phone">
+                {{ storePhone }}
+              </p>
+            {% endif %}
+            {% if taxRegistrationNumber and taxRegistrationNumber != '' %}
+              <p class="tax-registration-number">{{ taxRegistrationNumber }}</p>
+            {% endif %}
+            {% if storeAdditionalInfo != empty and templateSettings.heading_config.isShowAdditionalInfo %}
+              <p class="additional-info">
+                {{ storeAdditionalInfo }}
+              </p>
+            {% endif %}
           </div>
-        </th>
-      </tr>
-    </thead>
-    <tbody class="report-body">
-      <tr>
-        <td class="report-body-cell">
-          <div class="exclude-header-section">
+          <!-- Right Column -->
+          <div class="col-6 text-end right-column-container">
+            {% if templateSettings.heading_config.showLogo %}
+              {% if templateLogo != empty %}
+                {% if templateLogo contains 'blob:'
+                  or templateLogo contains 'https://'
+                  or templateLogo contains 'http://'
+                %}
+                  <img src="{{ templateLogo }}" alt="logo" class="logo-img" />
+                {% else %}
+                  <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img" />
+                {% endif %}
+              {% endif %}
+            {% endif %}
+            <div class="{{ templateSettings.template_static_config.colorSettings.titleType }} title-type">
+              {{ title }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div class="exclude-header-section">
     {% if customer.name and templateSettings.customer_config.isShowCustomerName %}
       {% assign customerInfo = customer.name %}
     {% endif %}
@@ -1259,7 +1062,7 @@
               {{- templateSettings.order_config.suffixOrder }}
             </p>
           {% endif %}
-          {% if templateSettings.order_config.isShowPurchaseOrderNumber %}
+          {% if templateSettings.order_config.isShowPurchaseOrderNumber and po.name != blank %}
             <p class="po-number">{{ label.poNumberText }}: {{ po.name }}</p>
           {% endif %}
           {% if templateSettings.order_config.isShowOrderDate %}
@@ -2425,43 +2228,16 @@
       {% endif %}
     {% endif %}
 
-            {% if isColombia %}
-              <div class="content-footer-container">
-                <p>
-                  Banco: BANCOLOMBIA | Tipo de cuenta: AHORROS | Número de cuenta: 234 660 51 667 | A nombre de: GRUPO
-                  EMPRESARIAL RF SAS | NIT: 900300266-4
-                </p>
-              </div>
-            {% elsif isArgentina %}
-              <div class="content-footer-container">
-                <p>
-                  Banco: BANCO PATAGONIA | Tipo de cuenta: CUENTA CORRIENTE | A nombre de: GERF SAFETY S.R.L. | CBU:
-                  0340017300179994101001 | Alias: RUEGO.PLACAS.BALCON
-                </p>
-              </div>
-            {% endif %}
+    {% if templateSettings.other_config.isShowCustomFooterText %}
+      <div class="content-footer-container">
+        {{ templateSettings.other_config.contentFooterText | raw }}
+      </div>
+    {% endif %}
 
-            {% if templateSettings.other_config.isShowCustomFooterText %}
-              {% unless templateSettings.other_config.contentFooterText contains 'Choice Financial'
-                or templateSettings.other_config.contentFooterText contains 'CHFGUS44021'
-                or templateSettings.other_config.contentFooterText contains '091311229'
-                or templateSettings.other_config.contentFooterText contains '202251802399'
-                or templateSettings.other_config.contentFooterText contains 'International Payment'
-              %}
-                <div class="content-footer-container">
-                  {{ templateSettings.other_config.contentFooterText | raw }}
-                </div>
-              {% endunless %}
-            {% endif %}
-
-            {% if not templateSettings.trademark_config.isRemoveTradeMark %}
-              <p class="text-center trademark">{{ label.createByMagestore }}</p>
-            {% endif %}
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+    {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+      <p class="text-center trademark">{{ label.createByMagestore }}</p>
+    {% endif %}
+  </div>
 </div>
 {% if templateSettings.other_config.isShowPaidUnpaidWatermark %}
   {% case displayFinancialStatus %}

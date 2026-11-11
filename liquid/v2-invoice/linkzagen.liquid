@@ -33,28 +33,67 @@
   | default: locale
   | downcase
 %}
-{% assign ship_country = shippingAddress.countryCode
-  | default: paymentInfo.countryCode
-  | default: shippingAddress.country
+{% assign bill_country_code = paymentInfo.countryCode
+  | default: billingAddress.countryCode
+  | default: paymentInfo.country_code
+  | default: billingAddress.country_code
+  | default: shippingAddress.countryCode
+  | default: shippingAddress.country_code
+  | default: ''
   | upcase
+  | strip
 %}
-{% assign currency_check = displayCurrencyCode | default: order.currencyCode | upcase %}
+{% assign bill_country_name = paymentInfo.country
+  | default: billingAddress.country
+  | default: shippingAddress.country
+  | default: ''
+  | upcase
+  | strip
+%}
 
-{% assign doc_language = 'nl' %}
-{% if raw_lang contains 'de' or ship_country == 'DE' or ship_country == 'AT' %}
-  {% assign doc_language = 'de' %}
-{% elsif raw_lang contains 'en'
-  or ship_country == 'GB'
-  or ship_country == 'US'
-  or ship_country == 'CA'
-  or ship_country == 'AU'
-  or ship_country == 'NZ'
-  or ship_country == 'IE'
-  or currency_check == 'GBP'
+{% assign doc_language = 'en' %}
+{% if raw_lang contains 'fr'
+  or bill_country_code == 'FR'
+  or bill_country_name == 'FRANCE'
+  or bill_country_name contains 'FRANCE'
+  or bill_country_name contains 'FRANKREICH'
+  or bill_country_name contains 'FRANKRIJK'
 %}
-  {% assign doc_language = 'en' %}
-{% elsif raw_lang contains 'nl' or ship_country == 'NL' %}
+  {% assign doc_language = 'fr' %}
+{% elsif raw_lang contains 'de'
+  or bill_country_code == 'DE'
+  or bill_country_code == 'AT'
+  or bill_country_name == 'GERMANY'
+  or bill_country_name contains 'GERMAN'
+  or bill_country_name contains 'DEUTSCHLAND'
+  or bill_country_name contains 'DUITSLAND'
+  or bill_country_name contains 'ALLEMAGNE'
+  or bill_country_name == 'AUSTRIA'
+  or bill_country_name contains 'AUSTRIA'
+  or bill_country_name contains 'ÖSTERREICH'
+  or bill_country_name contains 'OESTERREICH'
+  or bill_country_name contains 'OOSTENRIJK'
+%}
+  {% assign doc_language = 'de' %}
+{% elsif bill_country_code == 'NL'
+  or bill_country_name == 'NETHERLANDS'
+  or bill_country_name contains 'NETHERLAND'
+  or bill_country_name contains 'NEDERLAND'
+  or bill_country_name contains 'HOLLAND'
+  or bill_country_name contains 'PAYS-BAS'
+%}
   {% assign doc_language = 'nl' %}
+{% elsif bill_country_code == 'BE' or bill_country_name contains 'BELGI' %}
+  {% if raw_lang contains 'fr' %}
+    {% assign doc_language = 'fr' %}
+  {% else %}
+    {% assign doc_language = 'nl' %}
+  {% endif %}
+{% elsif raw_lang contains 'nl' and bill_country_code == blank and bill_country_name == blank %}
+  {% assign doc_language = 'nl' %}
+{% else %}
+  {% comment %} Default all other countries (Sweden, UK, US, Denmark, rest of world) to English {% endcomment %}
+  {% assign doc_language = 'en' %}
 {% endif %}
 
 {% comment %} === Dynamic Logo per Market / Language === {% endcomment %}
@@ -938,6 +977,8 @@
       {%- assign month_name = 'Januar' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'January' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'janvier' -%}
     {%- else -%}
       {%- assign month_name = 'januari' -%}
     {%- endif %}
@@ -946,6 +987,8 @@
       {%- assign month_name = 'Februar' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'February' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'février' -%}
     {%- else -%}
       {%- assign month_name = 'februari' -%}
     {%- endif %}
@@ -954,6 +997,8 @@
       {%- assign month_name = 'März' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'March' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'mars' -%}
     {%- else -%}
       {%- assign month_name = 'maart' -%}
     {%- endif %}
@@ -962,6 +1007,8 @@
       {%- assign month_name = 'April' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'April' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'avril' -%}
     {%- else -%}
       {%- assign month_name = 'april' -%}
     {%- endif %}
@@ -970,6 +1017,8 @@
       {%- assign month_name = 'Mai' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'May' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'mai' -%}
     {%- else -%}
       {%- assign month_name = 'mei' -%}
     {%- endif %}
@@ -978,6 +1027,8 @@
       {%- assign month_name = 'Juni' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'June' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'juin' -%}
     {%- else -%}
       {%- assign month_name = 'juni' -%}
     {%- endif %}
@@ -986,6 +1037,8 @@
       {%- assign month_name = 'Juli' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'July' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'juillet' -%}
     {%- else -%}
       {%- assign month_name = 'juli' -%}
     {%- endif %}
@@ -994,6 +1047,8 @@
       {%- assign month_name = 'August' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'August' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'août' -%}
     {%- else -%}
       {%- assign month_name = 'augustus' -%}
     {%- endif %}
@@ -1002,6 +1057,8 @@
       {%- assign month_name = 'September' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'September' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'septembre' -%}
     {%- else -%}
       {%- assign month_name = 'september' -%}
     {%- endif %}
@@ -1010,6 +1067,8 @@
       {%- assign month_name = 'Oktober' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'October' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'octobre' -%}
     {%- else -%}
       {%- assign month_name = 'oktober' -%}
     {%- endif %}
@@ -1018,6 +1077,8 @@
       {%- assign month_name = 'November' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'November' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'novembre' -%}
     {%- else -%}
       {%- assign month_name = 'november' -%}
     {%- endif %}
@@ -1026,6 +1087,8 @@
       {%- assign month_name = 'Dezember' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign month_name = 'December' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign month_name = 'décembre' -%}
     {%- else -%}
       {%- assign month_name = 'december' -%}
     {%- endif %}
@@ -1050,6 +1113,8 @@
       {%- assign invoice_month_name = 'Januar' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'January' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'janvier' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'januari' -%}
     {%- endif %}
@@ -1058,6 +1123,8 @@
       {%- assign invoice_month_name = 'Februar' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'February' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'février' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'februari' -%}
     {%- endif %}
@@ -1066,6 +1133,8 @@
       {%- assign invoice_month_name = 'März' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'March' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'mars' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'maart' -%}
     {%- endif %}
@@ -1074,6 +1143,8 @@
       {%- assign invoice_month_name = 'April' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'April' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'avril' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'april' -%}
     {%- endif %}
@@ -1082,6 +1153,8 @@
       {%- assign invoice_month_name = 'Mai' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'May' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'mai' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'mei' -%}
     {%- endif %}
@@ -1090,6 +1163,8 @@
       {%- assign invoice_month_name = 'Juni' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'June' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'juin' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'juni' -%}
     {%- endif %}
@@ -1098,6 +1173,8 @@
       {%- assign invoice_month_name = 'Juli' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'July' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'juillet' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'juli' -%}
     {%- endif %}
@@ -1106,6 +1183,8 @@
       {%- assign invoice_month_name = 'August' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'August' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'août' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'augustus' -%}
     {%- endif %}
@@ -1114,6 +1193,8 @@
       {%- assign invoice_month_name = 'September' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'September' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'septembre' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'september' -%}
     {%- endif %}
@@ -1122,6 +1203,8 @@
       {%- assign invoice_month_name = 'Oktober' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'October' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'octobre' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'oktober' -%}
     {%- endif %}
@@ -1130,6 +1213,8 @@
       {%- assign invoice_month_name = 'November' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'November' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'novembre' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'november' -%}
     {%- endif %}
@@ -1138,6 +1223,8 @@
       {%- assign invoice_month_name = 'Dezember' -%}
     {%- elsif doc_language == 'en' -%}
       {%- assign invoice_month_name = 'December' -%}
+    {%- elsif doc_language == 'fr' -%}
+      {%- assign invoice_month_name = 'décembre' -%}
     {%- else -%}
       {%- assign invoice_month_name = 'december' -%}
     {%- endif %}
@@ -1270,8 +1357,10 @@
   | default: custom.vatNumber
   | strip
 %}
-{% if native_tax_id != blank and native_tax_id.size > 2 %}
-  {% assign customer_vat_number = native_tax_id %}
+{% if native_tax_id != blank and native_tax_id.size > 4 %}
+  {% unless native_tax_id contains '[' or native_tax_id contains 'Shop' or native_tax_id contains 'Login' %}
+    {% assign customer_vat_number = native_tax_id %}
+  {% endunless %}
 {% endif %}
 
 {% comment %} 2. Order Note Attributes / Custom Attributes {% endcomment %}
@@ -1387,7 +1476,6 @@
   {% endif %}
 {% endif %}
 
-{% comment %} 4. Ensure country prefix is present if national number only was provided {% endcomment %}
 {% if customer_vat_number != blank and customer_vat_country != blank and customer_vat_country.size == 2 %}
   {% assign vat_first_two = customer_vat_number | slice: 0, 2 | upcase %}
   {% if vat_first_two contains '0'
@@ -1402,6 +1490,27 @@
     or vat_first_two contains '9'
   %}
     {% assign customer_vat_number = customer_vat_country | append: customer_vat_number %}
+  {% endif %}
+{% endif %}
+
+{% comment %} 5. Sanitize and validate customer VAT number (reject tags, Shop Pay logins, JSON arrays) {% endcomment %}
+{% if customer_vat_number != blank %}
+  {% assign vat_check_clean = customer_vat_number | strip %}
+  {% if vat_check_clean contains '['
+    or vat_check_clean contains ']'
+    or vat_check_clean contains '"'
+    or vat_check_clean contains "'"
+    or vat_check_clean contains 'Shop'
+    or vat_check_clean contains 'Login'
+    or vat_check_clean contains 'true'
+    or vat_check_clean contains 'false'
+    or vat_check_clean contains 'null'
+    or vat_check_clean contains 'undefined'
+    or vat_check_clean.size < 5
+  %}
+    {% assign customer_vat_number = '' %}
+  {% else %}
+    {% assign customer_vat_number = vat_check_clean %}
   {% endif %}
 {% endif %}
 
@@ -1435,7 +1544,7 @@
 {% assign uses_comma_decimal = false %}
 {% if samplePrice contains ',' and samplePrice contains '.' == false %}
   {% assign uses_comma_decimal = true %}
-{% elsif doc_language == 'nl' or doc_language == 'de' %}
+{% elsif doc_language == 'nl' or doc_language == 'de' or doc_language == 'fr' %}
   {% if samplePrice contains ',' or samplePrice contains '€' %}
     {% assign uses_comma_decimal = true %}
   {% endif %}
@@ -1452,7 +1561,52 @@
   {% assign has_space_after_symbol = true %}
 {% endif %}
 
-{% assign vat_multiplier = order_vat_rate | divided_by: 100.0 | plus: 1.0 %}
+{% comment %} Detect if order or items are already priced net / excl. VAT (e.g. B2B draft order app _te_vat_exempt_draft_order) {% endcomment %}
+{% assign is_order_net_pricing = false %}
+{% assign ord_tags_low = order.tags | downcase %}
+{% if ord_tags_low contains 'vat_exempt' or ord_tags_low contains 'b2b_vat' or ord_tags_low contains 'b2b' %}
+  {% assign is_order_net_pricing = true %}
+{% endif %}
+
+{% for chk_item in lineItems %}
+  {% if chk_item.discounts and chk_item.discounts.size > 0 %}
+    {% for dt in chk_item.discounts %}
+      {% assign dt_low = dt.title | default: dt.name | default: dt.code | downcase %}
+      {% if dt_low contains 'vat_exempt'
+        or dt_low contains 'vat exempt'
+        or dt_low contains 'tax_exempt'
+        or dt_low contains 'tax exempt'
+        or dt_low contains 'btw_vrijgesteld'
+        or dt_low contains '_te_'
+      %}
+        {% assign is_order_net_pricing = true %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {% assign itm_chk_props = chk_item.customAttributes | default: chk_item.properties %}
+  {% if itm_chk_props and itm_chk_props.size > 0 %}
+    {% for prop in itm_chk_props %}
+      {% assign pk = prop.first | default: prop.key | default: prop.name | downcase | strip %}
+      {% assign pv = prop.last | default: prop.value | downcase | strip %}
+      {% if pk contains 'vat_exempt' or pk contains 'tax_exempt' or pk contains 'vat-exempt' %}
+        {% if pv == 'true' or pv == '1' or pv contains 'exempt' %}
+          {% assign is_order_net_pricing = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% endfor %}
+
+{% if is_order_net_pricing %}
+  {% assign catalog_vat_multiplier = 1.0 %}
+  {% assign vat_multiplier = 1.0 %}
+{% else %}
+  {% assign catalog_vat_multiplier = order_vat_rate | divided_by: 100.0 | plus: 1.0 %}
+  {% if catalog_vat_multiplier <= 1.0 %}
+    {% assign catalog_vat_multiplier = 1.21 %}
+  {% endif %}
+  {% assign vat_multiplier = catalog_vat_multiplier %}
+{% endif %}
 
 {% comment %} Pre-calculate subtotal excl. VAT across items {% endcomment %}
 {% assign raw_subtotal_excl = 0.0 %}
@@ -1465,6 +1619,86 @@
   {% endif %}
   {% assign itm_q = itm.qty | default: 1 | plus: 0.0 %}
   {% if itm_q <= 0.0 %}{% assign itm_q = 1.0 %}{% endif %}
+
+  {% comment %} Detect if item is free {% endcomment %}
+  {% assign is_item_free = false %}
+  {% assign itm_props = itm.customAttributes | default: itm.properties %}
+  {% if itm_props and itm_props.size > 0 %}
+    {% for prop in itm_props %}
+      {% assign pk = prop.first | default: prop.key | default: prop.name | downcase | strip %}
+      {% assign pv = prop.last | default: prop.value | downcase | strip %}
+      {% if pk contains 'free' or pk contains 'gratis' %}
+        {% if pv == 'true' or pv == '1' or pv contains 'free' or pv contains 'gratis' or pv contains 'yes' %}
+          {% assign is_item_free = true %}
+        {% endif %}
+      {% endif %}
+      {% if pv contains 'gratis' or pv contains 'free product' or pv contains 'free_product' %}
+        {% assign is_item_free = true %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% if itm.discounts and itm.discounts.size > 0 %}
+    {% for dt in itm.discounts %}
+      {% assign dt_t = dt.title | default: dt.name | downcase %}
+      {% if dt_t contains 'gratis' or dt_t contains 'free' %}
+        {% assign is_item_free = true %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% assign itm_title_low = itm.title | default: itm.name | downcase %}
+  {% if itm_title_low contains 'gratis'
+    or itm_title_low contains 'free handsaw'
+    or itm_title_low contains 'gratis handzaag'
+  %}
+    {% assign is_item_free = true %}
+  {% endif %}
+
+  {% assign itm_disc_raw = 0.0 %}
+  {% if itm.discount != blank %}
+    {% assign p_clean = itm.discount | remove: '€' | remove: '$' | remove: '£' | remove: '¥' | remove: '-' | strip %}
+    {% if p_clean contains ',' and p_clean contains '.' %}
+      {% assign p_parts_dot = p_clean | split: '.' %}
+      {% assign p_parts_comma = p_clean | split: ',' %}
+      {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+        {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+      {% else %}
+        {% assign p_clean = p_clean | remove: ',' %}
+      {% endif %}
+    {% elsif p_clean contains ',' %}
+      {% assign p_clean = p_clean | replace: ',', '.' %}
+    {% endif %}
+    {% assign itm_disc_raw = p_clean | strip | plus: 0.0 %}
+  {% endif %}
+
+  {% if itm_disc_raw <= 0.0 and itm.discounts.size > 0 %}
+    {% for dt in itm.discounts %}
+      {% assign p_clean = dt.valuePositive
+        | default: dt.value
+        | default: dt.amount
+        | remove: '€'
+        | remove: '$'
+        | remove: '£'
+        | remove: '¥'
+        | remove: '-'
+        | strip
+      %}
+      {% if p_clean contains ',' and p_clean contains '.' %}
+        {% assign p_parts_dot = p_clean | split: '.' %}
+        {% assign p_parts_comma = p_clean | split: ',' %}
+        {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+          {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+        {% else %}
+          {% assign p_clean = p_clean | remove: ',' %}
+        {% endif %}
+      {% elsif p_clean contains ',' %}
+        {% assign p_clean = p_clean | replace: ',', '.' %}
+      {% endif %}
+      {% assign dt_num = p_clean | strip | plus: 0.0 %}
+      {% assign itm_disc_raw = itm_disc_raw | plus: dt_num %}
+    {% endfor %}
+  {% endif %}
 
   {% assign itm_up_raw = 0.0 %}
   {% if itm.unitPrice != blank %}
@@ -1484,47 +1718,63 @@
   {% endif %}
 
   {% assign itm_row_raw = 0.0 %}
-  {% assign p_clean = itm.rowTotal
-    | default: itm.price
-    | default: ''
-    | remove: '€'
-    | remove: '$'
-    | remove: '£'
-    | remove: '¥'
-    | strip
-  %}
-  {% if p_clean contains ',' and p_clean contains '.' %}
-    {% assign p_parts_dot = p_clean | split: '.' %}
-    {% assign p_parts_comma = p_clean | split: ',' %}
-    {% if p_parts_dot.first.size < p_parts_comma.first.size %}
-      {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
-    {% else %}
-      {% assign p_clean = p_clean | remove: ',' %}
+  {% assign has_explicit_row = false %}
+  {% if itm.rowTotal != blank or itm.price != blank %}
+    {% assign has_explicit_row = true %}
+    {% assign p_clean = itm.rowTotal
+      | default: itm.price
+      | default: ''
+      | remove: '€'
+      | remove: '$'
+      | remove: '£'
+      | remove: '¥'
+      | strip
+    %}
+    {% if p_clean contains ',' and p_clean contains '.' %}
+      {% assign p_parts_dot = p_clean | split: '.' %}
+      {% assign p_parts_comma = p_clean | split: ',' %}
+      {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+        {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+      {% else %}
+        {% assign p_clean = p_clean | remove: ',' %}
+      {% endif %}
+    {% elsif p_clean contains ',' %}
+      {% assign p_clean = p_clean | replace: ',', '.' %}
     {% endif %}
-  {% elsif p_clean contains ',' %}
-    {% assign p_clean = p_clean | replace: ',', '.' %}
+    {% assign itm_row_raw = p_clean | strip | plus: 0.0 %}
   {% endif %}
-  {% assign itm_row_raw = p_clean | strip | plus: 0.0 %}
 
-  {% if itm_up_raw > 0.0 and itm_up_raw != itm_row_raw %}
-    {% if itm_row_raw <= 0.0 %}
-      {% assign itm_row_raw = itm_up_raw | times: itm_q %}
-    {% endif %}
-  {% elsif itm_up_raw > 0.0 and itm_q == 1.0 %}
-    {% assign itm_row_raw = itm_up_raw %}
-  {% elsif itm_row_raw > 0.0 %}
-    {% assign itm_up_raw = itm_row_raw | divided_by: itm_q %}
-  {% else %}
-    {% assign itm_up_raw = 0.0 %}
+  {% if is_item_free %}
     {% assign itm_row_raw = 0.0 %}
+    {% assign itm_up_raw = 0.0 %}
+  {% elsif itm_disc_raw > 0.0 and itm_up_raw > 0.0 and itm_disc_raw >= itm_up_raw and itm_q == 1.0 %}
+    {% assign itm_row_raw = 0.0 %}
+    {% assign itm_up_raw = 0.0 %}
+  {% else %}
+    {% if has_explicit_row %}
+      {% assign full_calc_row = itm_up_raw | times: itm_q %}
+      {% if itm_disc_raw > 0.0 and itm_row_raw == full_calc_row %}
+        {% assign itm_row_raw = itm_row_raw | minus: itm_disc_raw %}
+        {% if itm_row_raw < 0.0 %}{% assign itm_row_raw = 0.0 %}{% endif %}
+      {% endif %}
+    {% else %}
+      {% assign itm_row_raw = itm_up_raw | times: itm_q | minus: itm_disc_raw %}
+      {% if itm_row_raw < 0.0 %}{% assign itm_row_raw = 0.0 %}{% endif %}
+    {% endif %}
+
+    {% if itm_row_raw <= 0.0 and has_explicit_row %}
+      {% assign itm_up_raw = 0.0 %}
+    {% elsif itm_row_raw > 0.0 and itm_up_raw <= 0.0 %}
+      {% assign itm_up_raw = itm_row_raw | divided_by: itm_q %}
+    {% endif %}
   {% endif %}
 
-  {% if order_vat_rate > 0.0 %}
-    {% assign itm_up_excl = itm_up_raw | divided_by: vat_multiplier %}
-    {% assign itm_row_excl = itm_row_raw | divided_by: vat_multiplier %}
-  {% else %}
-    {% assign itm_up_excl = itm_up_raw %}
+  {% if is_order_net_pricing %}
     {% assign itm_row_excl = itm_row_raw %}
+    {% assign itm_up_excl = itm_row_raw | divided_by: itm_q %}
+  {% else %}
+    {% assign itm_up_excl = itm_up_raw | divided_by: catalog_vat_multiplier %}
+    {% assign itm_row_excl = itm_row_raw | divided_by: catalog_vat_multiplier %}
   {% endif %}
   {% assign raw_subtotal_excl = raw_subtotal_excl | plus: itm_row_excl %}
 {% endfor %}
@@ -1645,9 +1895,58 @@
 {% assign raw_grand_total = raw_total_excl | plus: raw_vat_amount %}
 
 {% assign is_zero_vat = false %}
-{% if customer_vat_number != blank and customer_vat_number.size > 2 and ship_country != 'NL' and taxExempt == true %}
-  {% assign is_zero_vat = true %}
+{% assign is_domestic_nl = false %}
+{% assign check_country = shippingAddress.country
+  | default: shippingAddress.countryCode
+  | default: shippingAddress.country_code
+  | default: billingAddress.country
+  | default: billingAddress.countryCode
+  | default: billingAddress.country_code
+  | default: paymentInfo.country
+  | default: paymentInfo.countryCode
+  | default: bill_country_name
+  | default: bill_country_code
+  | default: ''
+  | upcase
+  | strip
+%}
+
+{% if check_country == 'NL'
+  or check_country contains 'NETHERLAND'
+  or check_country contains 'NEDERLAND'
+  or check_country contains 'HOLLAND'
+  or check_country contains 'PAYS-BAS'
+%}
+  {% assign is_domestic_nl = true %}
+{% endif %}
+
+{% if is_domestic_nl == false %}
+  {% if customer_vat_number != blank and customer_vat_number.size >= 5 and raw_vat_amount_field <= 0.0 %}
+    {% assign is_zero_vat = true %}
+  {% elsif taxExempt == true and raw_vat_amount_field <= 0.0 %}
+    {% assign is_zero_vat = true %}
+  {% endif %}
+
+  {% if full_note_text contains 'Tax exempt'
+    or full_note_text contains 'tax exempt'
+    or full_note_text contains 'VAT removed'
+    or full_note_text contains 'vat removed'
+    or full_note_text contains 'Steuerfrei'
+    or full_note_text contains 'steuerfrei'
+  %}
+    {% if raw_vat_amount_field <= 0.0 %}
+      {% assign is_zero_vat = true %}
+    {% endif %}
+  {% endif %}
+
+  {% if total.tax.value != blank and tax_val_clean <= 0.0 and raw_vat_amount_field <= 0.0 %}
+    {% assign is_zero_vat = true %}
+  {% endif %}
+{% endif %}
+
+{% if is_zero_vat %}
   {% assign order_vat_rate = 0.0 %}
+  {% assign vat_rate_display = '0%' %}
   {% assign raw_vat_amount = 0.0 %}
   {% assign raw_grand_total = raw_total_excl %}
 {% endif %}
@@ -1808,38 +2107,30 @@
   %}
 {% endif %}
 
-{% assign formatted_grand_total = total.grandTotal.value %}
-{% if formatted_grand_total == blank %}
-  {% assign rounded_gt = raw_grand_total | round: 2 %}
-  {% assign parts_gt = rounded_gt | split: '.' %}
-  {% assign int_gt = parts_gt[0] | default: '0' %}
-  {% assign dec_gt = parts_gt[1] | default: '00' %}
-  {% if dec_gt.size == 1 -%}
-    {%- assign dec_gt = dec_gt | append: '0' -%}
-  {%- elsif dec_gt.size == 0 -%}
-    {%- assign dec_gt = '00' -%}
-  {%- else -%}
-    {%- assign dec_gt = dec_gt | slice: 0, 2 -%}
-  {%- endif %}
-  {% if first_char == currencySymbol %}
-    {% if has_space_after_symbol -%}
-      {%- assign formatted_grand_total = currencySymbol
-        | append: ' '
-        | append: int_gt
-        | append: dec_char
-        | append: dec_gt
-      -%}
-    {%- else -%}
-      {%- assign formatted_grand_total = currencySymbol | append: int_gt | append: dec_char | append: dec_gt -%}
-    {%- endif %}
-  {% else %}
-    {% assign formatted_grand_total = int_gt
+{% assign rounded_gt = raw_grand_total | round: 2 %}
+{% assign parts_gt = rounded_gt | split: '.' %}
+{% assign int_gt = parts_gt[0] | default: '0' %}
+{% assign dec_gt = parts_gt[1] | default: '00' %}
+{% if dec_gt.size == 1 -%}
+  {%- assign dec_gt = dec_gt | append: '0' -%}
+{%- elsif dec_gt.size == 0 -%}
+  {%- assign dec_gt = '00' -%}
+{%- else -%}
+  {%- assign dec_gt = dec_gt | slice: 0, 2 -%}
+{%- endif %}
+{% if first_char == currencySymbol %}
+  {% if has_space_after_symbol -%}
+    {%- assign formatted_grand_total = currencySymbol
+      | append: ' '
+      | append: int_gt
       | append: dec_char
       | append: dec_gt
-      | append: ' '
-      | append: currencySymbol
-    %}
-  {% endif %}
+    -%}
+  {%- else -%}
+    {%- assign formatted_grand_total = currencySymbol | append: int_gt | append: dec_char | append: dec_gt -%}
+  {%- endif %}
+{% else %}
+  {% assign formatted_grand_total = int_gt | append: dec_char | append: dec_gt | append: ' ' | append: currencySymbol %}
 {% endif %}
 
 <div id="{{ pageId }}" class="container preview-container">
@@ -1863,12 +2154,12 @@
         <div class="header-shop-info text-end">
           <div class="shop-info-values">
             {% if doc_language == 'de' %}
-              <p>bandsägen-nachmaß.de</p>
+              <p>bandsaegennachmass.de</p>
               <p>Beusichemse Broeksteeg 1</p>
               <p>4112 PJ Beusichem</p>
               <p>Niederlande</p>
               <p>+31 345 501 501</p>
-              <p>info@bandsaegen-nachmass.de</p>
+              <p>info@bandsaegennachmass.de</p>
               <p>USt-IdNr.: NL860766044B01</p>
               <p>KVK: 76710084</p>
               <p>EORI: NL860766044</p>
@@ -1884,6 +2175,17 @@
               <p>CoC: 76710084</p>
               <p>EORI: NL860766044</p>
               <p>HS-code: 82022000</p>
+            {% elsif doc_language == 'fr' %}
+              <p>{{ storeDomain | default: 'custombandsaws.com' }}</p>
+              <p>Beusichemse Broeksteeg 1</p>
+              <p>4112 PJ Beusichem</p>
+              <p>Pays-Bas</p>
+              <p>+31 345 501 501</p>
+              <p>info@custombandsaws.com</p>
+              <p>TVA : NL860766044B01</p>
+              <p>CdC : 76710084</p>
+              <p>EORI : NL860766044</p>
+              <p>Code SH : 82022000</p>
             {% else %}
               <p>lintzagenopmaat.nl</p>
               <p>Beusichemse Broeksteeg 1</p>
@@ -1914,13 +2216,23 @@
   <div class="invoice-order-section">
     <div>
       <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
-        {% if doc_language == 'de' %}RECHNUNG{% elsif doc_language == 'en' %}INVOICE{% else %}FACTUUR{% endif %}
+        {% if doc_language == 'de' -%}
+          RECHNUNG
+        {%- elsif doc_language == 'en' -%}
+          INVOICE
+        {%- elsif doc_language == 'fr' -%}
+          FACTURE
+        {%- else -%}
+          FACTUUR
+        {%- endif %}
       </h3>
       <p>
         {% if doc_language == 'de' -%}
           Rechnungsnummer:
         {%- elsif doc_language == 'en' -%}
           Invoice number:
+        {%- elsif doc_language == 'fr' -%}
+          Numéro de facture :
         {%- else -%}
           Factuurnummer:
         {%- endif %}
@@ -1931,6 +2243,8 @@
           Bestellnummer:
         {%- elsif doc_language == 'en' -%}
           Order number:
+        {%- elsif doc_language == 'fr' -%}
+          Numéro de commande :
         {%- else -%}
           Ordernummer:
         {%- endif %}
@@ -1941,6 +2255,8 @@
           Bestelldatum:
         {%- elsif doc_language == 'en' -%}
           Order date:
+        {%- elsif doc_language == 'fr' -%}
+          Date de commande :
         {%- else -%}
           Orderdatum:
         {%- endif %}
@@ -1951,6 +2267,8 @@
           Rechnungsdatum:
         {%- elsif doc_language == 'en' -%}
           Invoice date:
+        {%- elsif doc_language == 'fr' -%}
+          Date de facturation :
         {%- else -%}
           Factuurdatum:
         {%- endif %}
@@ -1966,6 +2284,8 @@
           LIEFERADRESSE
         {%- elsif doc_language == 'en' -%}
           DELIVERY ADDRESS
+        {%- elsif doc_language == 'fr' -%}
+          ADRESSE DE LIVRAISON
         {%- else -%}
           AFLEVERADRES
         {%- endif %}
@@ -2008,6 +2328,8 @@
             Keine Lieferadresse
           {%- elsif doc_language == 'en' -%}
             No shipping address
+          {%- elsif doc_language == 'fr' -%}
+            Aucune adresse de livraison
           {%- else -%}
             Geen bezorgadres
           {%- endif %}
@@ -2020,6 +2342,8 @@
           RECHNUNGSADRESSE
         {%- elsif doc_language == 'en' -%}
           BILLING ADDRESS
+        {%- elsif doc_language == 'fr' -%}
+          ADRESSE DE FACTURATION
         {%- else -%}
           FACTUURADRES
         {%- endif %}
@@ -2059,6 +2383,8 @@
               USt-IdNr.:
             {%- elsif doc_language == 'en' -%}
               VAT:
+            {%- elsif doc_language == 'fr' -%}
+              N° de TVA :
             {%- else -%}
               Btw-nr.:
             {%- endif %}
@@ -2071,6 +2397,8 @@
             Keine Rechnungsadresse
           {%- elsif doc_language == 'en' -%}
             No billing address
+          {%- elsif doc_language == 'fr' -%}
+            Aucune adresse de facturation
           {%- else -%}
             Geen factuuradres
           {%- endif %}
@@ -2095,6 +2423,8 @@
           Anmerkungen
         {%- elsif doc_language == 'en' -%}
           Notes
+        {%- elsif doc_language == 'fr' -%}
+          Remarques
         {%- else -%}
           Opmerkingen
         {%- endif %}
@@ -2117,6 +2447,8 @@
                     ARTIKEL
                   {%- elsif doc_language == 'en' -%}
                     ITEMS
+                  {%- elsif doc_language == 'fr' -%}
+                    ARTICLES
                   {%- else -%}
                     ARTIKEL
                   {%- endif %}
@@ -2126,7 +2458,15 @@
             <th class="qty-title-column">
               <div class="text-center-value-container">
                 <p class="text-center title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
-                  {% if doc_language == 'de' %}ANZAHL{% elsif doc_language == 'en' %}QUANTITY{% else %}AANTAL{% endif %}
+                  {% if doc_language == 'de' -%}
+                    ANZAHL
+                  {%- elsif doc_language == 'en' -%}
+                    QUANTITY
+                  {%- elsif doc_language == 'fr' -%}
+                    QUANTITÉ
+                  {%- else -%}
+                    AANTAL
+                  {%- endif %}
                 </p>
               </div>
             </th>
@@ -2137,6 +2477,8 @@
                     EINZELPREIS
                   {%- elsif doc_language == 'en' -%}
                     UNIT PRICE
+                  {%- elsif doc_language == 'fr' -%}
+                    PRIX UNITAIRE
                   {%- else -%}
                     PRIJS PER STUK
                   {%- endif %}
@@ -2150,6 +2492,8 @@
                     BETRAG
                   {%- elsif doc_language == 'en' -%}
                     AMOUNT
+                  {%- elsif doc_language == 'fr' -%}
+                    MONTANT
                   {%- else -%}
                     BEDRAG
                   {%- endif %}
@@ -2216,10 +2560,112 @@
               {% elsif item_display_name contains 'Kohlenstoffstahl' %}
                 {% assign item_display_name = item_display_name | replace: 'Kohlenstoffstahl', 'Carbon steel' %}
               {% endif %}
+            {% elsif doc_language == 'fr' %}
+              {% if item_display_name contains 'Bi-metaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bi-metaal', 'Bi-métal' %}
+              {% elsif item_display_name contains 'Bimetall' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetall', 'Bi-métal' %}
+              {% elsif item_display_name contains 'Bimetal' %}
+                {% assign item_display_name = item_display_name | replace: 'Bimetal', 'Bi-métal' %}
+              {% endif %}
+              {% if item_display_name contains 'Koolstofstaal' %}
+                {% assign item_display_name = item_display_name | replace: 'Koolstofstaal', 'Acier au carbone' %}
+              {% elsif item_display_name contains 'Kohlenstoffstahl' %}
+                {% assign item_display_name = item_display_name | replace: 'Kohlenstoffstahl', 'Acier au carbone' %}
+              {% elsif item_display_name contains 'Carbon steel' %}
+                {% assign item_display_name = item_display_name | replace: 'Carbon steel', 'Acier au carbone' %}
+              {% endif %}
             {% endif %}
 
             {% assign line_q = item.qty | default: 1 | plus: 0.0 %}
             {% if line_q <= 0.0 %}{% assign line_q = 1.0 %}{% endif %}
+
+            {% comment %} Detect if item is free {% endcomment %}
+            {% assign is_item_free = false %}
+            {% assign itm_props = item.customAttributes | default: item.properties %}
+            {% if itm_props and itm_props.size > 0 %}
+              {% for prop in itm_props %}
+                {% assign pk = prop.first | default: prop.key | default: prop.name | downcase | strip %}
+                {% assign pv = prop.last | default: prop.value | downcase | strip %}
+                {% if pk contains 'free' or pk contains 'gratis' %}
+                  {% if pv == 'true' or pv == '1' or pv contains 'free' or pv contains 'gratis' or pv contains 'yes' %}
+                    {% assign is_item_free = true %}
+                  {% endif %}
+                {% endif %}
+                {% if pv contains 'gratis' or pv contains 'free product' or pv contains 'free_product' %}
+                  {% assign is_item_free = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if item.discounts and item.discounts.size > 0 %}
+              {% for dt in item.discounts %}
+                {% assign dt_t = dt.title | default: dt.name | downcase %}
+                {% if dt_t contains 'gratis' or dt_t contains 'free' %}
+                  {% assign is_item_free = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% assign itm_title_low = item.title | default: item.name | downcase %}
+            {% if itm_title_low contains 'gratis'
+              or itm_title_low contains 'free handsaw'
+              or itm_title_low contains 'gratis handzaag'
+            %}
+              {% assign is_item_free = true %}
+            {% endif %}
+
+            {% assign cur_disc_raw = 0.0 %}
+            {% if item.discount != blank %}
+              {% assign p_clean = item.discount
+                | remove: '€'
+                | remove: '$'
+                | remove: '£'
+                | remove: '¥'
+                | remove: '-'
+                | strip
+              %}
+              {% if p_clean contains ',' and p_clean contains '.' %}
+                {% assign p_parts_dot = p_clean | split: '.' %}
+                {% assign p_parts_comma = p_clean | split: ',' %}
+                {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+                  {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+                {% else %}
+                  {% assign p_clean = p_clean | remove: ',' %}
+                {% endif %}
+              {% elsif p_clean contains ',' %}
+                {% assign p_clean = p_clean | replace: ',', '.' %}
+              {% endif %}
+              {% assign cur_disc_raw = p_clean | strip | plus: 0.0 %}
+            {% endif %}
+
+            {% if cur_disc_raw <= 0.0 and item.discounts.size > 0 %}
+              {% for dt in item.discounts %}
+                {% assign p_clean = dt.valuePositive
+                  | default: dt.value
+                  | default: dt.amount
+                  | remove: '€'
+                  | remove: '$'
+                  | remove: '£'
+                  | remove: '¥'
+                  | remove: '-'
+                  | strip
+                %}
+                {% if p_clean contains ',' and p_clean contains '.' %}
+                  {% assign p_parts_dot = p_clean | split: '.' %}
+                  {% assign p_parts_comma = p_clean | split: ',' %}
+                  {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+                    {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+                  {% else %}
+                    {% assign p_clean = p_clean | remove: ',' %}
+                  {% endif %}
+                {% elsif p_clean contains ',' %}
+                  {% assign p_clean = p_clean | replace: ',', '.' %}
+                {% endif %}
+                {% assign dt_num = p_clean | strip | plus: 0.0 %}
+                {% assign cur_disc_raw = cur_disc_raw | plus: dt_num %}
+              {% endfor %}
+            {% endif %}
 
             {% assign cur_up_raw = 0.0 %}
             {% if item.unitPrice != blank %}
@@ -2246,47 +2692,63 @@
             {% endif %}
 
             {% assign cur_row_raw = 0.0 %}
-            {% assign p_clean = item.rowTotal
-              | default: item.price
-              | default: ''
-              | remove: '€'
-              | remove: '$'
-              | remove: '£'
-              | remove: '¥'
-              | strip
-            %}
-            {% if p_clean contains ',' and p_clean contains '.' %}
-              {% assign p_parts_dot = p_clean | split: '.' %}
-              {% assign p_parts_comma = p_clean | split: ',' %}
-              {% if p_parts_dot.first.size < p_parts_comma.first.size %}
-                {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
-              {% else %}
-                {% assign p_clean = p_clean | remove: ',' %}
+            {% assign has_explicit_cur_row = false %}
+            {% if item.rowTotal != blank or item.price != blank %}
+              {% assign has_explicit_cur_row = true %}
+              {% assign p_clean = item.rowTotal
+                | default: item.price
+                | default: ''
+                | remove: '€'
+                | remove: '$'
+                | remove: '£'
+                | remove: '¥'
+                | strip
+              %}
+              {% if p_clean contains ',' and p_clean contains '.' %}
+                {% assign p_parts_dot = p_clean | split: '.' %}
+                {% assign p_parts_comma = p_clean | split: ',' %}
+                {% if p_parts_dot.first.size < p_parts_comma.first.size %}
+                  {% assign p_clean = p_clean | remove: '.' | replace: ',', '.' %}
+                {% else %}
+                  {% assign p_clean = p_clean | remove: ',' %}
+                {% endif %}
+              {% elsif p_clean contains ',' %}
+                {% assign p_clean = p_clean | replace: ',', '.' %}
               {% endif %}
-            {% elsif p_clean contains ',' %}
-              {% assign p_clean = p_clean | replace: ',', '.' %}
+              {% assign cur_row_raw = p_clean | strip | plus: 0.0 %}
             {% endif %}
-            {% assign cur_row_raw = p_clean | strip | plus: 0.0 %}
 
-            {% if cur_up_raw > 0.0 and cur_up_raw != cur_row_raw %}
-              {% if cur_row_raw <= 0.0 %}
-                {% assign cur_row_raw = cur_up_raw | times: line_q %}
-              {% endif %}
-            {% elsif cur_up_raw > 0.0 and line_q == 1.0 %}
-              {% assign cur_row_raw = cur_up_raw %}
-            {% elsif cur_row_raw > 0.0 %}
-              {% assign cur_up_raw = cur_row_raw | divided_by: line_q %}
-            {% else %}
-              {% assign cur_up_raw = 0.0 %}
+            {% if is_item_free %}
               {% assign cur_row_raw = 0.0 %}
+              {% assign cur_up_raw = 0.0 %}
+            {% elsif cur_disc_raw > 0.0 and cur_up_raw > 0.0 and cur_disc_raw >= cur_up_raw and line_q == 1.0 %}
+              {% assign cur_row_raw = 0.0 %}
+              {% assign cur_up_raw = 0.0 %}
+            {% else %}
+              {% if has_explicit_cur_row %}
+                {% assign full_calc_row = cur_up_raw | times: line_q %}
+                {% if cur_disc_raw > 0.0 and cur_row_raw == full_calc_row %}
+                  {% assign cur_row_raw = cur_row_raw | minus: cur_disc_raw %}
+                  {% if cur_row_raw < 0.0 %}{% assign cur_row_raw = 0.0 %}{% endif %}
+                {% endif %}
+              {% else %}
+                {% assign cur_row_raw = cur_up_raw | times: line_q | minus: cur_disc_raw %}
+                {% if cur_row_raw < 0.0 %}{% assign cur_row_raw = 0.0 %}{% endif %}
+              {% endif %}
+
+              {% if cur_row_raw <= 0.0 and has_explicit_cur_row %}
+                {% assign cur_up_raw = 0.0 %}
+              {% elsif cur_row_raw > 0.0 and cur_up_raw <= 0.0 %}
+                {% assign cur_up_raw = cur_row_raw | divided_by: line_q %}
+              {% endif %}
             {% endif %}
 
-            {% if order_vat_rate > 0.0 %}
-              {% assign cur_up_excl = cur_up_raw | divided_by: vat_multiplier %}
-              {% assign cur_row_excl = cur_row_raw | divided_by: vat_multiplier %}
-            {% else %}
-              {% assign cur_up_excl = cur_up_raw %}
+            {% if is_order_net_pricing %}
               {% assign cur_row_excl = cur_row_raw %}
+              {% assign cur_up_excl = cur_row_raw | divided_by: line_q %}
+            {% else %}
+              {% assign cur_up_excl = cur_up_raw | divided_by: catalog_vat_multiplier %}
+              {% assign cur_row_excl = cur_row_raw | divided_by: catalog_vat_multiplier %}
             {% endif %}
 
             {% assign rounded_cur_up = cur_up_excl | round: 2 %}
@@ -2382,16 +2844,60 @@
                       | default: item.variant.title
                       | default: item.variant
                     %}
+                    {% if item_variant == blank
+                      or item_variant == 'Default Title'
+                      or item_variant == 'default title'
+                    %}
+                      {% if item.name contains ' - ' %}
+                        {% assign name_parts = item.name | split: ' - ' %}
+                        {% if name_parts.size > 1 %}
+                          {% assign extracted_variant = name_parts | slice: 1, name_parts.size | join: ' - ' | strip %}
+                          {% if extracted_variant != blank and extracted_variant != item_display_name %}
+                            {% assign item_variant = extracted_variant %}
+                          {% endif %}
+                        {% endif %}
+                      {% endif %}
+                    {% endif %}
                     {% if item_variant != blank
                       and item_variant != 'Default Title'
                       and item_variant != 'default title'
-                      and item_variant != item.name
+                      and item_variant != item_display_name
                     %}
                       <p class="text-start variant-value">{{ item_variant }}</p>
                     {% endif %}
                     {% if templateSettings.product_config.isShowSku and item.sku != blank %}
                       <p class="text-start sku-value">
                         {{ label.lineItems.skuLabel | default: 'SKU' }}: {{ item.sku }}
+                      </p>
+                    {% endif %}
+                    {% if item.discounts and item.discounts.size > 0 %}
+                      {% for dt in item.discounts %}
+                        {% assign dt_name = dt.title | default: dt.name %}
+                        {% if dt_name != blank %}
+                          <p
+                            class="text-start discount-tag-value"
+                            style="font-size: 11px; color: #444; margin: 3px 0 0 0;"
+                          >
+                            <span style="display: inline-block; background-color: #f1f2f4; border: 1px solid #e1e3e6; padding: 1px 6px; border-radius: 4px; font-weight: 500;"
+                              >🏷️ {{ dt_name -}}
+                            </span>
+                          </p>
+                        {% endif %}
+                      {% endfor %}
+                    {% elsif is_item_free %}
+                      <p class="text-start discount-tag-value" style="font-size: 11px; color: #444; margin: 3px 0 0 0;">
+                        <span style="display: inline-block; background-color: #f1f2f4; border: 1px solid #e1e3e6; padding: 1px 6px; border-radius: 4px; font-weight: 500;"
+                          >🏷️
+                          {% if doc_language == 'de' -%}
+                            Gratis
+                          {%- elsif doc_language == 'en' -%}
+                            Free
+                          {%- elsif doc_language == 'fr' -%}
+                            Gratuit
+                          {%- else -%}
+                            Gratis
+                          {%- endif -%}
+                        </span>
                       </p>
                     {% endif %}
                     {% assign item_properties = item.customAttributes | default: item.properties %}
@@ -2455,6 +2961,15 @@
                         | replace: 'Bi-metaal', 'Bimetal'
                         | replace: 'Bimetall', 'Bimetal'
                       %}
+                    {% elsif doc_language == 'fr' %}
+                      {% assign part_of_val = part_of_val
+                        | replace: 'Koolstofstaal', 'Acier au carbone'
+                        | replace: 'Kohlenstoffstahl', 'Acier au carbone'
+                        | replace: 'Carbon steel', 'Acier au carbone'
+                        | replace: 'Bi-metaal', 'Bi-métal'
+                        | replace: 'Bimetall', 'Bi-métal'
+                        | replace: 'Bimetal', 'Bi-métal'
+                      %}
                     {% endif %}
 
                     {% if item.customAttributes == 'Attribute example' %}
@@ -2463,6 +2978,8 @@
                           Teil von:
                         {%- elsif doc_language == 'en' -%}
                           Part of:
+                        {%- elsif doc_language == 'fr' -%}
+                          Fait partie de :
                         {%- else -%}
                           Onderdeel van:
                         {%- endif %}
@@ -2470,6 +2987,8 @@
                           Kohlenstoffstahl
                         {%- elsif doc_language == 'en' -%}
                           Carbon steel
+                        {%- elsif doc_language == 'fr' -%}
+                          Acier au carbone
                         {%- else -%}
                           Koolstofstaal
                         {%- endif %}
@@ -2481,6 +3000,8 @@
                               Länge
                             {%- elsif doc_language == 'en' -%}
                               Length
+                            {%- elsif doc_language == 'fr' -%}
+                              Longueur
                             {%- else -%}
                               Lengte
                             {%- endif -%}
@@ -2494,6 +3015,8 @@
                               Breite
                             {%- elsif doc_language == 'en' -%}
                               Width
+                            {%- elsif doc_language == 'fr' -%}
+                              Largeur
                             {%- else -%}
                               Breedte
                             {%- endif -%}
@@ -2507,6 +3030,8 @@
                               Dicke
                             {%- elsif doc_language == 'en' -%}
                               Thickness
+                            {%- elsif doc_language == 'fr' -%}
+                              Épaisseur
                             {%- else -%}
                               Materiaaldikte
                             {%- endif -%}
@@ -2523,6 +3048,8 @@
                             Teil von:
                           {%- elsif doc_language == 'en' -%}
                             Part of:
+                          {%- elsif doc_language == 'fr' -%}
+                            Fait partie de :
                           {%- else -%}
                             Onderdeel van:
                           {%- endif %}
@@ -2535,57 +3062,119 @@
                         {% assign prop_thick_val = '' %}
                         {% assign prop_thick_is_material = false %}
                         {% assign prop_tpi_val = '' %}
+                        {% assign prop_dimension_val = '' %}
 
                         {% for prop in item_properties %}
-                          {% assign prop_key = prop.key | default: prop.name | strip %}
-                          {% assign prop_value = prop.value | strip %}
-                          {% assign first_char = prop_key | slice: 0 %}
-                          {% if first_char == '_' or prop_value == blank %}
+                          {% assign prop_key = prop.first | default: prop.key | default: prop.name | strip %}
+                          {% assign prop_value = prop.last | default: prop.value | strip %}
+                          {% if prop_value == blank %}
                             {% continue %}
                           {% endif %}
 
-                          {% assign key_lower = prop_key | downcase %}
+                          {% assign first_char = prop_key | slice: 0 %}
+                          {% assign key_to_check = prop_key %}
+                          {% if first_char == '_' %}
+                            {% assign key_to_check = prop_key | slice: 1, prop_key.size %}
+                          {% endif %}
+                          {% assign key_lower = key_to_check | downcase %}
+
                           {% if key_lower contains 'onderdeel van'
                             or key_lower contains 'part of'
                             or key_lower contains 'teil von'
+                            or key_lower contains 'fait partie de'
                             or key_lower contains 'btw'
                             or key_lower contains 'vat'
+                            or key_lower contains 'tva'
                             or key_lower contains 'mwst'
                             or key_lower contains 'tax'
                             or key_lower contains 'excl'
                             or key_lower contains 'incl'
                             or key_lower contains 'exkl'
                             or key_lower contains 'inkl'
+                            or key_lower == 'ht'
+                            or key_lower contains ' ht'
+                            or key_lower contains '(ht)'
+                            or key_lower contains 'hors taxe'
+                            or key_lower == 'ttc'
+                            or key_lower contains ' ttc'
+                            or key_lower contains '(ttc)'
                             or key_lower contains 'price'
                             or key_lower contains 'prijs'
                             or key_lower contains 'preis'
+                            or key_lower contains 'prix'
                           %}
                             {% continue %}
                           {% endif %}
 
-                          {% if key_lower == 'length'
-                            or key_lower == 'lengte'
-                            or key_lower == 'länge'
-                            or key_lower == 'lange'
+                          {% if key_lower contains 'length'
+                            or key_lower contains 'lengte'
+                            or key_lower contains 'läng'
+                            or key_lower contains 'lang'
+                            or key_lower contains 'longueur'
                           %}
                             {% assign prop_length_val = prop_value %}
-                          {% elsif key_lower == 'width' or key_lower == 'breedte' or key_lower == 'breite' %}
+                          {% elsif key_lower contains 'width'
+                            or key_lower contains 'breedte'
+                            or key_lower contains 'breite'
+                            or key_lower contains 'largeur'
+                          %}
                             {% assign prop_width_val = prop_value %}
                           {% elsif key_lower contains 'thick'
                             or key_lower contains 'dikte'
                             or key_lower contains 'dicke'
                             or key_lower contains 'materiaaldikte'
+                            or key_lower contains 'stärke'
+                            or key_lower contains 'starke'
+                            or key_lower contains 'paisseur'
+                            or prop_key contains 'Épaisseur'
+                            or prop_key contains 'épaisseur'
+                            or prop_key contains 'Epaisseur'
+                            or prop_key contains 'epaisseur'
                           %}
                             {% assign prop_thick_val = prop_value %}
                             {% if key_lower contains 'materiaal' %}
                               {% assign prop_thick_is_material = true %}
                             {% endif %}
-                          {% elsif key_lower contains 'tpi' or key_lower contains 'teeth per inch' %}
+                          {% elsif key_lower contains 'tpi'
+                            or key_lower contains 'teeth per inch'
+                            or key_lower contains 'dents'
+                            or key_lower contains 'zähne'
+                            or key_lower contains 'tanden'
+                          %}
                             {% assign prop_tpi_val = prop_value %}
+                          {% elsif key_lower contains 'dimension'
+                            or key_lower contains 'abmessung'
+                            or key_lower contains 'afmeting'
+                            or key_lower contains 'maße'
+                            or key_lower contains 'masse'
+                            or key_lower contains 'format'
+                            or key_lower contains 'size'
+                            or key_lower contains 'größe'
+                            or key_lower contains 'grosse'
+                          %}
+                            {% assign prop_dimension_val = prop_value %}
                           {% endif %}
                         {% endfor %}
 
                         <div class="item-custom-properties">
+                          {% if prop_dimension_val != blank %}
+                            <span class="property-item">
+                              <span class="property-label">
+                                {%- if doc_language == 'de' -%}
+                                  Abmessungen
+                                {%- elsif doc_language == 'en' -%}
+                                  Dimensions
+                                {%- elsif doc_language == 'fr' -%}
+                                  Dimensions
+                                {%- else -%}
+                                  Afmetingen
+                                {%- endif -%}
+                                :</span
+                              >
+                              {{ prop_dimension_val }}
+                            </span>
+                          {% endif %}
+
                           {% if prop_length_val != blank %}
                             <span class="property-item">
                               <span class="property-label">
@@ -2593,6 +3182,8 @@
                                   Länge
                                 {%- elsif doc_language == 'en' -%}
                                   Length
+                                {%- elsif doc_language == 'fr' -%}
+                                  Longueur
                                 {%- else -%}
                                   Lengte
                                 {%- endif -%}
@@ -2609,6 +3200,8 @@
                                   Breite
                                 {%- elsif doc_language == 'en' -%}
                                   Width
+                                {%- elsif doc_language == 'fr' -%}
+                                  Largeur
                                 {%- else -%}
                                   Breedte
                                 {%- endif -%}
@@ -2625,6 +3218,8 @@
                                   Dicke
                                 {%- elsif doc_language == 'en' -%}
                                   Thickness
+                                {%- elsif doc_language == 'fr' -%}
+                                  Épaisseur
                                 {%- else -%}
                                   {%- if prop_thick_is_material -%}
                                     Materiaaldikte
@@ -2645,10 +3240,13 @@
                           {% endif %}
 
                           {% for prop in item_properties %}
-                            {% assign prop_key = prop.key | default: prop.name | strip %}
-                            {% assign prop_value = prop.value | strip %}
+                            {% assign prop_key = prop.first | default: prop.key | default: prop.name | strip %}
+                            {% assign prop_value = prop.last | default: prop.value | strip %}
+                            {% if prop_value == blank %}
+                              {% continue %}
+                            {% endif %}
                             {% assign first_char = prop_key | slice: 0 %}
-                            {% if first_char == '_' or prop_value == blank %}
+                            {% if first_char == '_' %}
                               {% continue %}
                             {% endif %}
 
@@ -2656,30 +3254,61 @@
                             {% if key_lower contains 'onderdeel van'
                               or key_lower contains 'part of'
                               or key_lower contains 'teil von'
+                              or key_lower contains 'fait partie de'
                               or key_lower contains 'btw'
                               or key_lower contains 'vat'
+                              or key_lower contains 'tva'
                               or key_lower contains 'mwst'
                               or key_lower contains 'tax'
                               or key_lower contains 'excl'
                               or key_lower contains 'incl'
                               or key_lower contains 'exkl'
                               or key_lower contains 'inkl'
+                              or key_lower == 'ht'
+                              or key_lower contains ' ht'
+                              or key_lower contains '(ht)'
+                              or key_lower contains 'hors taxe'
+                              or key_lower == 'ttc'
+                              or key_lower contains ' ttc'
+                              or key_lower contains '(ttc)'
                               or key_lower contains 'price'
                               or key_lower contains 'prijs'
                               or key_lower contains 'preis'
-                              or key_lower == 'length'
-                              or key_lower == 'lengte'
-                              or key_lower == 'länge'
-                              or key_lower == 'lange'
-                              or key_lower == 'width'
-                              or key_lower == 'breedte'
-                              or key_lower == 'breite'
+                              or key_lower contains 'prix'
+                              or key_lower contains 'length'
+                              or key_lower contains 'lengte'
+                              or key_lower contains 'läng'
+                              or key_lower contains 'lang'
+                              or key_lower contains 'longueur'
+                              or key_lower contains 'width'
+                              or key_lower contains 'breedte'
+                              or key_lower contains 'breite'
+                              or key_lower contains 'largeur'
                               or key_lower contains 'thick'
                               or key_lower contains 'dikte'
                               or key_lower contains 'dicke'
                               or key_lower contains 'materiaaldikte'
+                              or key_lower contains 'stärke'
+                              or key_lower contains 'starke'
+                              or key_lower contains 'paisseur'
+                              or prop_key contains 'Épaisseur'
+                              or prop_key contains 'épaisseur'
+                              or prop_key contains 'Epaisseur'
+                              or prop_key contains 'epaisseur'
                               or key_lower contains 'tpi'
                               or key_lower contains 'teeth per inch'
+                              or key_lower contains 'dents'
+                              or key_lower contains 'zähne'
+                              or key_lower contains 'tanden'
+                              or key_lower contains 'dimension'
+                              or key_lower contains 'abmessung'
+                              or key_lower contains 'afmeting'
+                              or key_lower contains 'maße'
+                              or key_lower contains 'masse'
+                              or key_lower contains 'format'
+                              or key_lower contains 'size'
+                              or key_lower contains 'größe'
+                              or key_lower contains 'grosse'
                             %}
                               {% continue %}
                             {% endif %}
@@ -2689,6 +3318,21 @@
                             </span>
                           {% endfor %}
                         </div>
+                      {% elsif item_variant == blank %}
+                        {% if item.options_with_values and item.options_with_values.size > 0 %}
+                          <div class="item-custom-properties">
+                            {% for opt in item.options_with_values %}
+                              {% assign opt_name_low = opt.name | downcase %}
+                              {% if opt.value != blank and opt.value != 'Default Title' and opt.value != 'default title' %}
+                                {% unless opt_name_low contains 'title' %}
+                                  <span class="property-item">
+                                    <span class="property-label">{{ opt.name }}:</span> {{ opt.value }}
+                                  </span>
+                                {% endunless %}
+                              {% endif %}
+                            {% endfor %}
+                          </div>
+                        {% endif %}
                       {% endif %}
                     {% endif %}
                   </div>
@@ -2747,6 +3391,8 @@
               Steuerfreie innergemeinschaftliche Lieferung (Art. 138 MwStSystRL)
             {%- elsif doc_language == 'en' -%}
               Intra-Community supply of goods, 0% VAT (Art. 138 VAT Directive)
+            {%- elsif doc_language == 'fr' -%}
+              Livraison intracommunautaire exonérée de TVA (art. 138 de la directive TVA)
             {%- else -%}
               Intracommunautaire levering, 0% btw (art. 138 Btw-richtlijn)
             {%- endif %}
@@ -2757,6 +3403,8 @@
                 USt-IdNr.:
               {%- elsif doc_language == 'en' -%}
                 VAT:
+              {%- elsif doc_language == 'fr' -%}
+                N° de TVA :
               {%- else -%}
                 Btw-nr.:
               {%- endif %}
@@ -2767,12 +3415,90 @@
       {% endif %}
     </div>
     <div class="col-6 mx-auto text-end half-line-row">
+      {% comment %} Collect applied discount codes and promotion names {% endcomment %}
+      {% assign applied_discounts = '' %}
+      {% if orderTotal.discount.apiShopifyDetails %}
+        {% for d_item in orderTotal.discount.apiShopifyDetails %}
+          {% assign d_label = d_item.label | default: d_item.code | default: d_item.title | strip %}
+          {% if d_label != blank and applied_discounts contains d_label == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: d_label %}
+          {% endif %}
+        {% endfor %}
+      {% elsif total.discount.details %}
+        {% for d_item in total.discount.details %}
+          {% assign d_label = d_item.label | default: d_item.code | default: d_item.title | strip %}
+          {% if d_label != blank and applied_discounts contains d_label == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: d_label %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {% if order.discount_applications %}
+        {% for da in order.discount_applications %}
+          {% assign da_title = da.title | default: da.code | strip %}
+          {% if da_title != blank and applied_discounts contains da_title == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: da_title %}
+          {% endif %}
+        {% endfor %}
+      {% elsif order.discountApplications %}
+        {% for da in order.discountApplications %}
+          {% assign da_title = da.title | default: da.code | strip %}
+          {% if da_title != blank and applied_discounts contains da_title == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: da_title %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {% if order.discountCodes %}
+        {% for dc in order.discountCodes %}
+          {% assign dc_code = dc.code | default: dc | strip %}
+          {% if dc_code != blank and applied_discounts contains dc_code == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: dc_code %}
+          {% endif %}
+        {% endfor %}
+      {% elsif order.discount_codes %}
+        {% for dc in order.discount_codes %}
+          {% assign dc_code = dc.code | default: dc | strip %}
+          {% if dc_code != blank and applied_discounts contains dc_code == false %}
+            {% if applied_discounts != '' %}{% assign applied_discounts = applied_discounts | append: '||' %}{% endif %}
+            {% assign applied_discounts = applied_discounts | append: dc_code %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {% for itm in lineItems %}
+        {% if itm.discounts and itm.discounts.size > 0 %}
+          {% for dt in itm.discounts %}
+            {% assign dt_t = dt.title | default: dt.name | default: dt.code | strip %}
+            {% if dt_t != blank and applied_discounts contains dt_t == false %}
+              {% if applied_discounts != '' -%}
+                {%- assign applied_discounts = applied_discounts | append: '||' -%}
+              {%- endif %}
+              {% assign applied_discounts = applied_discounts | append: dt_t %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+
+      {% assign discount_names_formatted = '' %}
+      {% if applied_discounts != '' %}
+        {% assign discount_arr = applied_discounts | split: '||' %}
+        {% assign discount_names_formatted = discount_arr | join: ', ' %}
+      {% endif %}
+
       <div class="d-flex gap-2 justify-content-end align-items-center mb-1">
         <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
           {% if doc_language == 'de' -%}
             Subtotal exkl. MwSt.:
           {%- elsif doc_language == 'en' -%}
             Subtotal excl. VAT:
+          {%- elsif doc_language == 'fr' -%}
+            Sous-total HT :
           {%- else -%}
             Subtotaal excl. btw:
           {%- endif %}
@@ -2781,20 +3507,43 @@
           {{ formatted_subtotal_excl }}
         </span>
       </div>
-      {% if raw_discount_incl > 0.0 %}
+      {% if raw_discount_incl > 0.0 or applied_discounts != '' %}
         <div class="d-flex gap-2 justify-content-end align-items-center mb-1">
           <span class="text-start total-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
             {% if doc_language == 'de' -%}
-              Rabatt exkl. MwSt.:
+              Rabatt{% if discount_names_formatted != blank %} ({{ discount_names_formatted }}){% endif -%}
+              {%- if raw_discount_incl > 0.0 %} exkl. MwSt.{% endif %}:
             {%- elsif doc_language == 'en' -%}
-              Discount excl. VAT:
+              Discount{% if discount_names_formatted != blank %} ({{ discount_names_formatted }}){% endif -%}
+              {%- if raw_discount_incl > 0.0 %} excl. VAT{% endif %}:
+            {%- elsif doc_language == 'fr' -%}
+              Remise{% if discount_names_formatted != blank %} ({{ discount_names_formatted }}){% endif -%}
+              {%- if raw_discount_incl > 0.0 %} HT{% endif %} :
             {%- else -%}
-              Korting excl. btw:
+              Korting{% if discount_names_formatted != blank %} ({{ discount_names_formatted }}){% endif -%}
+              {%- if raw_discount_incl > 0.0 %} excl. btw{% endif %}:
             {%- endif %}
           </span>
-          <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-            -{{ formatted_discount_excl }}
-          </span>
+          {% if raw_discount_incl > 0.0 %}
+            <span class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+              -{{ formatted_discount_excl }}
+            </span>
+          {% else %}
+            <span
+              class="text-end total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+              style="font-size: 11px; font-weight: 500;"
+            >
+              {% if doc_language == 'de' -%}
+                angewendet
+              {%- elsif doc_language == 'en' -%}
+                applied
+              {%- elsif doc_language == 'fr' -%}
+                appliquée
+              {%- else -%}
+                toegepast
+              {%- endif %}
+            </span>
+          {% endif %}
         </div>
       {% endif %}
       <div class="d-flex gap-2 justify-content-end align-items-center mb-1">
@@ -2803,6 +3552,8 @@
             Versandkosten exkl. MwSt.:
           {%- elsif doc_language == 'en' -%}
             Shipping excl. VAT:
+          {%- elsif doc_language == 'fr' -%}
+            Frais de port HT :
           {%- else -%}
             Verzendkosten excl. btw:
           {%- endif %}
@@ -2817,6 +3568,8 @@
             Gesamt exkl. MwSt.:
           {%- elsif doc_language == 'en' -%}
             Total excl. VAT:
+          {%- elsif doc_language == 'fr' -%}
+            Total HT :
           {%- else -%}
             Totaal excl. btw:
           {%- endif %}
@@ -2831,6 +3584,8 @@
             MwSt. {{ vat_rate_display }}:
           {%- elsif doc_language == 'en' -%}
             VAT {{ vat_rate_display }}:
+          {%- elsif doc_language == 'fr' -%}
+            TVA {{ vat_rate_display }} :
           {%- else -%}
             Btw {{ vat_rate_display }}:
           {%- endif %}
@@ -2848,11 +3603,13 @@
           style="font-weight: 700;"
         >
           {% if doc_language == 'de' -%}
-            Gesamt inkl. MwSt.:
+            Gesamt:
           {%- elsif doc_language == 'en' -%}
-            Total incl. VAT:
+            Total:
+          {%- elsif doc_language == 'fr' -%}
+            Total :
           {%- else -%}
-            Totaal incl. btw:
+            Totaal:
           {%- endif %}
         </span>
         <span
@@ -2887,13 +3644,16 @@
   <div class="metaalunie-footer content-footer-container">
     <p>
       {% if doc_language == 'de' %}
-        <span class="shop-domain-link">{{ storeDomain | default: 'bandsägen-nachmaß.de' }}</span> arbeitet nach den
+        <span class="shop-domain-link">bandsaegennachmass.de</span> arbeitet nach den
         Bedingungen der Metaalunie.
       {% elsif doc_language == 'en' %}
-        <span class="shop-domain-link">{{ storeDomain | default: 'custombandsaws.com' }}</span> operates under the
+        <span class="shop-domain-link">custombandsaws.com</span> operates under the
         Metaalunie conditions.
+      {% elsif doc_language == 'fr' %}
+        <span class="shop-domain-link">custombandsaws.com</span> applique les conditions
+        de la Metaalunie.
       {% else %}
-        <span class="shop-domain-link">{{ storeDomain | default: 'Lintzagenopmaat.nl' }}</span> werkt volgens de
+        <span class="shop-domain-link">{{ storeDomain | default: 'lintzagenopmaat.nl' }}</span> werkt volgens de
         Metaalunie voorwaarden.
       {% endif %}
     </p>

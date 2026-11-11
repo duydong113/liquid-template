@@ -1,0 +1,1094 @@
+{% # ===== Base Assign Logic ===== %}
+{% assign pageId = documentId | default: 'vi-invoice-page' %}
+
+{% # Font setting variable %}
+{% assign bodyFont = templateSettings.style_config.bodyFont %}
+{% assign titleFont = templateSettings.style_config.titleFont %}
+{% assign subtitleFont = templateSettings.style_config.subtitleFont %}
+{% assign headingFont = templateSettings.style_config.headingFont %}
+
+{% assign allowGoogleFonts = generalSettings.googleFontList %}
+{% assign fontWeights = generalSettings.googleFontWeight %}
+{% assign uniqueFonts = allowGoogleFonts | uniq %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+{% capture googleFontsQuery %}
+    {% assign isFirst = true %}
+    {% for font in uniqueFonts %}
+      {% assign fontClean = font | strip %}
+      {% if fontClean != blank %}
+        {% if isFirst == false %}&{% endif %}
+        family={{ fontClean | replace: ' ', '+' }}:{{ fontWeights }}
+        {% assign isFirst = false %}
+      {% endif %}
+    {% endfor %}
+  {% endcapture %}
+
+{% assign cleanQuery = googleFontsQuery | strip_newlines | remove: ' ' %}
+{% if cleanQuery != blank %}
+  <link href="https://fonts.googleapis.com/css2?{{ cleanQuery }}&display=swap" rel="stylesheet">
+{% endif %}
+
+{% # Trademark %}
+{% assign isRemoveTradeMark = templateSettings.trademark_config.isRemoveTradeMark %}
+
+{% # Logo Config %}
+{% assign isShowHeaderLogo = templateSettings.logo_config.isShowLogo %}
+{% if isShowHeaderLogo == null %}
+  {% assign isShowHeaderLogo = true %}
+{% endif %}
+{% assign defaultLogo = 'https://cdn.shopify.com/s/files/1/1062/7910/8957/files/Vitalogo-neu.png?v=1789397798' %}
+{% assign templateLogo = templateSettings.logo_config.logoUrl
+  | default: generalSettings.logoUrl
+  | default: defaultLogo
+%}
+{% assign defaultLogoWidth = 180 %}
+{% if templateSettings.logo_config.logoSize %}
+  {% assign logoWidth = defaultLogoWidth | times: templateSettings.logo_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = defaultLogoWidth %}
+{% endif %}
+
+{% # Font and Color config %}
+{% assign bodySize = templateSettings.style_config.bodySize | default: 11 %}
+{% assign titleSize = templateSettings.style_config.titleSize | default: 13 %}
+{% assign subtitleSize = templateSettings.style_config.subtitleSize | default: 11 %}
+{% assign headingSize = templateSettings.style_config.headingSize | default: 12 %}
+
+{% assign bodyColor = templateSettings.style_config.color1 | default: '#111111' %}
+{% assign headingColor = templateSettings.style_config.color2 | default: '#111111' %}
+{% assign accentColor = templateSettings.style_config.color3 | default: '#111111' %}
+{% assign borderColor = templateSettings.style_config.color4 | default: '#c0c0c0' %}
+{% assign footerColor = templateSettings.style_config.color5 | default: '#ffffff' %}
+
+{% # Store config %}
+{% if templateSettings.store_config.storeName == null or templateSettings.store_config.storeName == blank %}
+  {% assign storeName = generalSettings.storeName | default: 'Vitalogo' | strip %}
+{% else %}
+  {% assign storeName = templateSettings.store_config.storeName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.address == null or templateSettings.store_config.address == blank %}
+  {% assign storeAddress = generalSettings.address | default: 'Kanalstrasse 22, 32545 Bad Oeynhausen' | strip %}
+{% else %}
+  {% assign storeAddress = templateSettings.store_config.address | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.companyName == null or templateSettings.store_config.companyName == blank %}
+  {% assign storeCompanyName = generalSettings.companyName | default: 'B. Clausen & G. Bütow GbR' | strip %}
+{% else %}
+  {% assign storeCompanyName = templateSettings.store_config.companyName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.taxNumber == null or templateSettings.store_config.taxNumber == blank %}
+  {% assign storeTaxNumber = generalSettings.taxNumber | default: '335 5711 4664' | strip %}
+{% else %}
+  {% assign storeTaxNumber = templateSettings.store_config.taxNumber | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.registrationNumber == null %}
+  {% assign storeRegistrationNumber = generalSettings.registrationNumber | strip %}
+{% else %}
+  {% assign storeRegistrationNumber = templateSettings.store_config.registrationNumber | strip %}
+{% endif %}
+
+{% assign isShowHeaderStoreName = templateSettings.store_config.isShowStoreName %}
+{% if isShowHeaderStoreName == null %}
+  {% assign isShowHeaderStoreName = true %}
+{% endif %}
+{% assign isShowHeaderCompanyName = templateSettings.store_config.isShowCompanyName %}
+{% if isShowHeaderCompanyName == null %}
+  {% assign isShowHeaderCompanyName = true %}
+{% endif %}
+{% assign isShowHeaderAddress = templateSettings.store_config.isShowAddress %}
+{% if isShowHeaderAddress == null %}
+  {% assign isShowHeaderAddress = true %}
+{% endif %}
+{% assign isShowHeaderTaxNumber = templateSettings.store_config.isShowTaxNumber %}
+{% assign isShowHeaderRegistrationNumber = templateSettings.store_config.isShowRegistrationNumber %}
+{% assign isShowHeaderInvoiceNumber = templateSettings.store_config.isShowInvoice %}
+{% if isShowHeaderInvoiceNumber == null %}
+  {% assign isShowHeaderInvoiceNumber = true %}
+{% endif %}
+
+{% # Footer config %}
+{% if templateSettings.footer_config.phone == null or templateSettings.footer_config.phone == blank %}
+  {% assign storePhone = generalSettings.phone | default: '+49 5731 20484' | strip %}
+{% else %}
+  {% assign storePhone = templateSettings.footer_config.phone | strip %}
+{% endif %}
+
+{% if templateSettings.footer_config.email == null or templateSettings.footer_config.email == blank %}
+  {% assign storeEmail = generalSettings.email | default: 'info@eroscape.de' | strip %}
+{% else %}
+  {% assign storeEmail = templateSettings.footer_config.email | strip %}
+{% endif %}
+
+{% if templateSettings.footer_config.website == null or templateSettings.footer_config.website == blank %}
+  {% assign storeDomain = generalSettings.storeDomain | default: 'https://eroscape.de' | strip %}
+{% else %}
+  {% assign storeDomain = templateSettings.footer_config.website | strip %}
+{% endif %}
+
+{% assign isShowFooterStoreName = templateSettings.footer_config.isShowStoreName %}
+{% if isShowFooterStoreName == null %}
+  {% assign isShowFooterStoreName = true %}
+{% endif %}
+{% assign isShowFooterCompanyName = templateSettings.footer_config.isShowCompanyName %}
+{% if isShowFooterCompanyName == null %}
+  {% assign isShowFooterCompanyName = true %}
+{% endif %}
+{% assign isShowFooterAddress = templateSettings.footer_config.isShowAddress %}
+{% if isShowFooterAddress == null %}
+  {% assign isShowFooterAddress = true %}
+{% endif %}
+{% assign isShowFooterTaxNumber = templateSettings.footer_config.isShowTaxNumber %}
+{% if isShowFooterTaxNumber == null %}
+  {% assign isShowFooterTaxNumber = true %}
+{% endif %}
+{% assign isShowFooterPhone = templateSettings.footer_config.isShowPhone %}
+{% if isShowFooterPhone == null %}
+  {% assign isShowFooterPhone = true %}
+{% endif %}
+{% assign isShowFooterEmail = templateSettings.footer_config.isShowEmail %}
+{% if isShowFooterEmail == null %}
+  {% assign isShowFooterEmail = true %}
+{% endif %}
+{% assign isShowFooterWebsite = templateSettings.footer_config.isShowWebsite %}
+{% if isShowFooterWebsite == null %}
+  {% assign isShowFooterWebsite = true %}
+{% endif %}
+
+{% # Billing & Shipping address config %}
+{% assign invoice_address = order.billing_address | default: order.billingAddress | default: billingAddress %}
+{% if invoice_address == blank or invoice_address.name == blank and invoice_address.address1 == blank %}
+  {% assign invoice_address = order.shipping_address | default: order.shippingAddress | default: shippingAddress %}
+{% endif %}
+{% assign shipping_addr = order.shipping_address | default: order.shippingAddress | default: shippingAddress %}
+
+{% # Order config %}
+{% assign isShowOrderNumber = templateSettings.order_config.isShowOrderNumber %}
+{% if isShowOrderNumber == null %}
+  {% assign isShowOrderNumber = true %}
+{% endif %}
+{% assign isShowDocumentNumber = templateSettings.order_config.isShowDocumentNumber %}
+{% if isShowDocumentNumber == null %}
+  {% assign isShowDocumentNumber = true %}
+{% endif %}
+{% assign isShowOrderDate = templateSettings.order_config.isShowOrderDate %}
+{% if isShowOrderDate == null %}
+  {% assign isShowOrderDate = true %}
+{% endif %}
+{% assign isShowCreatedAt = templateSettings.order_config.isShowCreatedAt %}
+{% if isShowCreatedAt == null %}
+  {% assign isShowCreatedAt = true %}
+{% endif %}
+
+{% assign fullOrderName = order.order_name | default: order.name %}
+{% if templateSettings.order_config.prefixOrder or templateSettings.order_config.suffixOrder %}
+  {% capture fullOrderName %}{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}{% endcapture %}
+{% endif %}
+
+{% assign rawOrderNum = order.order_name | default: order.name | remove: '#' %}
+{% assign invoicePrefix = templateSettings.store_config.invoicePrefix | default: 'R-' %}
+{% assign invoiceSuffix = templateSettings.store_config.invoiceSuffix | default: '' %}
+{% capture fullInvoiceName %}{{ invoicePrefix }}{{ rawOrderNum }}{{ invoiceSuffix }}{% endcapture %}
+
+{% assign orderDateRaw = order.orderDate
+  | default: order.createdAt
+  | default: order.created_at
+  | default: order.order_date
+%}
+{% if orderDateRaw != blank %}
+  {% assign orderDateStr = orderDateRaw | date: '%d.%m.%Y' %}
+{% else %}
+  {% assign orderDateStr = 'now' | date: '%d.%m.%Y' %}
+{% endif %}
+
+{% # Product config %}
+{% assign isShowSku = templateSettings.product_config.isShowSku %}
+{% if isShowSku == null %}
+  {% assign isShowSku = true %}
+{% endif %}
+{% assign isShowProductVariantName = templateSettings.product_config.isShowProductVariantName %}
+{% if isShowProductVariantName == null %}
+  {% assign isShowProductVariantName = true %}
+{% endif %}
+{% assign isShowProductQuantity = templateSettings.product_config.isShowProductQuantity %}
+{% if isShowProductQuantity == null %}
+  {% assign isShowProductQuantity = true %}
+{% endif %}
+{% assign isShowProductTaxPercent = templateSettings.product_config.isShowProductTaxPercent %}
+{% if isShowProductTaxPercent == null %}
+  {% assign isShowProductTaxPercent = true %}
+{% endif %}
+{% assign isShowProductUnitPrice = templateSettings.product_config.isShowProductUnitPrice %}
+{% if isShowProductUnitPrice == null %}
+  {% assign isShowProductUnitPrice = true %}
+{% endif %}
+{% assign isShowProductPrice = templateSettings.product_config.isShowProductPrice %}
+{% if isShowProductPrice == null %}
+  {% assign isShowProductPrice = true %}
+{% endif %}
+{% assign isShowProductTotal = templateSettings.product_config.isShowProductTotal %}
+{% if isShowProductTotal == null %}
+  {% assign isShowProductTotal = true %}
+{% endif %}
+
+{% # Total config %}
+{% assign isShowDiscount = templateSettings.total_config.isShowDiscount %}
+{% if isShowDiscount == null %}
+  {% assign isShowDiscount = true %}
+{% endif %}
+{% assign isShowShipping = templateSettings.total_config.isShowShipping %}
+{% if isShowShipping == null %}
+  {% assign isShowShipping = true %}
+{% endif %}
+{% assign isShowTaxes = templateSettings.total_config.isShowTaxes %}
+{% if isShowTaxes == null %}
+  {% assign isShowTaxes = true %}
+{% endif %}
+{% assign isShowTotalExcludeTax = templateSettings.total_config.isShowTotalExcludeTax %}
+{% if isShowTotalExcludeTax == null %}
+  {% assign isShowTotalExcludeTax = true %}
+{% endif %}
+
+{% assign total = orderTotal %}
+{% assign subtotalValue = total.subtotal.value %}
+{% assign discountValue = total.discount.value %}
+{% assign totalShippingValue = total.shipping.value %}
+{% assign totalTaxValue = total.tax.value %}
+{% assign totalExcludeTaxValue = total.totalExcludeTax.value %}
+{% assign grandTotalValue = total.grandTotal.value %}
+{% assign net_total = order.total_price | minus: order.tax_price %}
+
+{% capture subtotalFormatted %}
+    {% if subtotalValue != blank %}
+      {{ subtotalValue }}
+    {% elsif order.line_items_subtotal_price != blank %}
+      {{ order.line_items_subtotal_price | money_without_currency }} €
+    {% else %}
+      0,00 €
+    {% endif %}
+  {% endcapture %}
+
+{% capture discountFormatted %}
+    {% if discountValue != blank %}
+      {{ discountValue }}
+    {% elsif order.total_discounts != blank and order.total_discounts > 0 %}
+      -{{ order.total_discounts | money_without_currency }} €
+    {% endif %}
+  {% endcapture %}
+
+{% capture shippingFormatted %}
+    {% if totalShippingValue != blank %}
+      {{ totalShippingValue }}
+    {% elsif order.shipping_price != blank %}
+      {% if order.shipping_price == 0 %}0,00 €{% else %}{{ order.shipping_price | money_without_currency }} €{% endif %}
+    {% else %}
+      0,00 €
+    {% endif %}
+  {% endcapture %}
+
+{% capture taxFormatted %}
+    {% if totalTaxValue != blank %}
+      {{ totalTaxValue }}
+    {% elsif order.tax_price != blank %}
+      {{ order.tax_price | money_without_currency }} €
+    {% else %}
+      0,00 €
+    {% endif %}
+  {% endcapture %}
+
+{% capture netTotalFormatted %}
+    {% if totalExcludeTaxValue != blank and totalExcludeTaxValue != '0 €' and totalExcludeTaxValue != '0.00 €' %}
+      {{ totalExcludeTaxValue }}
+    {% elsif net_total != blank and net_total > 0 %}
+      {{ net_total | money_without_currency }} €
+    {% else %}
+      {{ subtotalFormatted }}
+    {% endif %}
+  {% endcapture %}
+
+{% capture grandTotalFormatted %}
+    {% if grandTotalValue != blank %}
+      {{ grandTotalValue }}
+    {% elsif order.total_price != blank %}
+      {{ order.total_price | money_without_currency }} €
+    {% else %}
+      0,00 €
+    {% endif %}
+  {% endcapture %}
+
+{% # Note config %}
+{% assign isShowCustomNotes = templateSettings.note_additional_config.isShowCustomNotes %}
+{% assign customNoteText = templateSettings.note_additional_config.customNoteText %}
+{% assign isShowOrderNotes = templateSettings.note_additional_config.isShowOrderNotes %}
+{% if isShowOrderNotes == null %}
+  {% assign isShowOrderNotes = true %}
+{% endif %}
+
+{% # Payment gateway detection %}
+{% assign payment_text = '' %}
+{% for transaction in transactions %}
+  {% if transaction.status == 'success' and payment_text == blank %}
+    {% capture payment_text %}{{ transaction.gateway | payment_method }}{% endcapture %}
+  {% endif %}
+{% endfor %}
+{% if payment_text == blank %}
+  {% assign payment_text = paymentInfo.paymentMethodName
+    | default: paymentInfo.paymentMethod
+    | default: order.gateway
+    | default: 'bogus'
+  %}
+{% endif %}
+
+{% # Labels %}
+{% assign shipToLabel = label.shipToLabel | default: 'Shipping Adress' %}
+{% assign billToLabel = label.billToLabel | default: 'Billing Address' %}
+{% assign invoiceTitleLabel = label.invoiceTitle | default: 'Your Invoice' %}
+{% assign orderNumberLabel = label.orderNumberText | default: 'Order Number' %}
+{% assign invoiceNumberLabel = label.invoiceNumberText | default: 'Invoice Number' %}
+{% assign orderDateTextLabel = label.orderDateText | default: 'Order Date' %}
+{% assign createdAtTextLabel = label.createdAtText | default: 'Date' %}
+{% assign lineItemsTextLabel = label.lineItems.skuLabel | default: 'Item No.' %}
+{% assign itemsLabel = label.itemsLabel | default: 'Product' %}
+{% assign qtyLabel = label.lineItems.qtyLabel | default: 'Quantity' %}
+{% assign taxLabel = label.lineItems.taxLabel | default: 'VAT' %}
+{% assign unitPriceLabel = label.lineItems.unitPriceLabel | default: 'Unit Price' %}
+{% assign priceLabel = label.lineItems.priceLabel | default: 'Price' %}
+{% assign subtotalTextLabel = label.subtotalText | default: 'Subtotal:' %}
+{% assign shippingTextLabel = label.shippingText | default: 'Shipping:' %}
+{% assign taxTextLabel = label.taxText | default: 'VAT included:' %}
+{% assign totalExcludeTaxTextLabel = label.totalExcludeTaxText | default: 'Net Total:' %}
+{% assign grandTotalTextLabel = label.grandTotalText | default: 'Total:' %}
+{% assign discountTextLabel = label.discountText | default: 'Discount:' %}
+{% assign shippingAddressLabel = label.shippingAddressLabel | default: 'Shipping Address:' %}
+{% assign paymentMethodLabel = label.paymentMethodLabel | default: 'Payment Method:' %}
+{% assign shippingMethodLabel = label.shippingMethodLabel | default: 'Shipping Method:' %}
+{% assign pleaseNoteLabel = label.pleaseNoteLabel | default: 'Please Note:' %}
+{% assign invoiceInfoLabel = label.invoiceInfoLabel | default: 'Invoice Information' %}
+
+<div id="{{ pageId }}" class="vi-invoice">
+  <!--
+    ========================================
+    1. HEADER BOX (Top border, inner divider, title row)
+    ========================================
+  -->
+  <div class="vi-header-box">
+    <div class="vi-header-main">
+      <!-- Left Column: Window field for mailing (DIN 5008) -->
+      <div class="vi-header-col vi-header-left">
+        <div class="vi-sender-line">
+          Vitalogo, Kanalstrasse 22, D - 32545 Bad Oeynhausen
+        </div>
+
+        <div class="vi-address-content">
+          {% if invoice_address and invoice_address.name != blank %}
+            {{ invoice_address.name -}}
+            <br>
+            {% if invoice_address.company != blank %}
+              {{ invoice_address.company -}}
+              <br>
+            {% endif %}
+            {{ invoice_address.address1 -}}
+            <br>
+            {% if invoice_address.address2 != blank %}
+              {{ invoice_address.address2 -}}
+              <br>
+            {% endif %}
+            {{ invoice_address.zip }}
+            {{ invoice_address.city -}}
+            <br>
+            {{ invoice_address.country }}
+          {% else %}
+            Georg Bütow<br>
+            Kanalstrasse 22<br>
+            32545 Bad Oeynhausen<br>
+            Germany
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column: Logo + Company info + Order/Invoice info -->
+      <div class="vi-header-col vi-header-right">
+        <!-- Logo -->
+        {% if isShowHeaderLogo and templateLogo != blank %}
+          <div class="vi-logo">
+            <img
+              src="{{ templateLogo }}"
+              alt="{{ storeName }}"
+              style="width: {{ logoWidth }}px; max-width: 100%; height: auto;"
+            >
+          </div>
+        {% endif %}
+
+        <!-- Company details -->
+        <div class="vi-company-address">
+          {% if isShowHeaderStoreName and storeName != blank %}
+            {{ storeName -}}
+            <br>
+          {% endif %}
+          {% if isShowHeaderCompanyName and storeCompanyName != blank %}
+            {{ storeCompanyName -}}
+            <br>
+          {% endif %}
+          {% if isShowHeaderAddress and storeAddress != blank %}
+            {{ storeAddress | newline_to_br }}
+          {% endif %}
+        </div>
+
+        <!-- Order / Invoice metadata -->
+        <div class="vi-order-data">
+          {% if isShowOrderDate %}
+            {{ orderDateTextLabel }}: {{ orderDateStr -}}
+            <br>
+          {% endif %}
+          {% if isShowOrderNumber %}
+            {{ orderNumberLabel }}: {{ fullOrderName -}}
+            <br>
+          {% endif %}
+          {% if isShowHeaderInvoiceNumber or isShowDocumentNumber %}
+            {{ invoiceNumberLabel }}: {{ fullInvoiceName -}}
+            <br>
+          {% endif %}
+          {% if isShowCreatedAt %}
+            {{ createdAtTextLabel }}: {{ orderDateStr }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Row: Your Invoice | Page 1 -->
+    <div class="vi-header-title-row">
+      <div class="vi-title-left">{{ invoiceTitleLabel }}</div>
+      <div class="vi-title-right">Page 1</div>
+    </div>
+  </div>
+
+  <!--
+    ========================================
+    2. ITEMS TABLE
+    ========================================
+  -->
+  <table class="vi-items">
+    <thead>
+      <tr>
+        {% if isShowSku %}
+          <th class="col-sku">{{ lineItemsTextLabel }}</th>
+        {% endif %}
+        <th class="col-desc">{{ itemsLabel }}</th>
+        {% if isShowProductQuantity %}
+          <th class="col-qty">{{ qtyLabel }}</th>
+        {% endif %}
+        {% if isShowProductTaxPercent %}
+          <th class="col-vat">{{ taxLabel }}</th>
+        {% endif %}
+        {% if isShowProductUnitPrice %}
+          <th class="col-unitprice">
+            {{ unitPriceLabel -}}
+            <br>
+            ({{ taxTextLabel | remove: ':' }})
+          </th>
+        {% endif %}
+        {% if isShowProductPrice or isShowProductTotal %}
+          <th class="col-price">{{ priceLabel }}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% assign line_items_list = invoice.lineItems %}
+      {% if line_items_list == null or line_items_list.size == 0 %}
+        {% assign line_items_list = order.lineItems %}
+      {% endif %}
+      {% if line_items_list == null or line_items_list.size == 0 %}
+        {% assign line_items_list = lineItems %}
+      {% endif %}
+      {% if line_items_list == null or line_items_list.size == 0 %}
+        {% assign line_items_list = order.line_items %}
+      {% endif %}
+
+      {% for item in line_items_list %}
+        {% assign titleTranslation = item.productTranslations | where: 'key', 'title' | first %}
+        {% assign itemName = titleTranslation.value | default: item.name | default: item.title %}
+        {% assign itemVariant = item.variantName | default: item.variantTitle | default: item.variant_title %}
+        {% assign itemSku = item.sku | default: '-' %}
+        {% assign itemQty = item.qty | default: item.quantity | default: 1 %}
+
+        {% assign itemVat = item.taxPercent %}
+        {% if itemVat == blank and item.tax_lines.size > 0 %}
+          {% assign tax_rate = item.tax_lines.first.rate | times: 100 %}
+          {% assign itemVat = tax_rate | round: 0 | append: ' %' %}
+        {% endif %}
+        {% if itemVat == blank %}
+          {% assign itemVat = '-' %}
+        {% endif %}
+
+        {% capture itemUnitPriceFormatted %}
+            {% if item.unitPrice != blank %}
+              {{ item.unitPrice }}
+            {% elsif item.final_price != blank %}
+              {{ item.final_price | money_without_currency }} €
+            {% else %}
+              -
+            {% endif %}
+          {% endcapture %}
+
+        {% capture itemPriceFormatted %}
+            {% if item.total != blank %}
+              {{ item.total }}
+            {% elsif item.rowTotal != blank %}
+              {{ item.rowTotal }}
+            {% elsif item.price != blank %}
+              {{ item.price }}
+            {% elsif item.final_price != blank %}
+              {% assign calc_total = item.final_price | times: itemQty %}
+              {{ calc_total | money_without_currency }} €
+            {% else %}
+              -
+            {% endif %}
+          {% endcapture %}
+
+        <tr>
+          {% if isShowSku %}
+            <td class="col-sku">{{ itemSku }}</td>
+          {% endif %}
+          <td class="col-desc">
+            {{ itemName }}
+            {% if isShowProductVariantName and itemVariant != blank and itemVariant != 'Default Title' %}
+              <br>
+              <span class="vi-muted">{{ itemVariant }}</span>
+            {% endif %}
+          </td>
+          {% if isShowProductQuantity %}
+            <td class="col-qty">{{ itemQty }}</td>
+          {% endif %}
+          {% if isShowProductTaxPercent %}
+            <td class="col-vat">{{ itemVat }}</td>
+          {% endif %}
+          {% if isShowProductUnitPrice %}
+            <td class="col-unitprice">{{ itemUnitPriceFormatted | strip }}</td>
+          {% endif %}
+          {% if isShowProductPrice or isShowProductTotal %}
+            <td class="col-price">{{ itemPriceFormatted | strip }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!--
+    ========================================
+    3. TOTALS TABLE (Right-aligned)
+    ========================================
+  -->
+  <div class="vi-totals-wrap">
+    <table class="vi-totals">
+      <tr>
+        <td class="label">{{ subtotalTextLabel }}</td>
+        <td class="amount">{{ subtotalFormatted | strip }}</td>
+      </tr>
+      {% if isShowDiscount and discountFormatted != blank and discountFormatted != '' %}
+        <tr>
+          <td class="label">{{ discountTextLabel }}</td>
+          <td class="amount">{{ discountFormatted | strip }}</td>
+        </tr>
+      {% endif %}
+      {% if isShowShipping %}
+        <tr>
+          <td class="label">{{ shippingTextLabel }}</td>
+          <td class="amount">{{ shippingFormatted | strip }}</td>
+        </tr>
+      {% endif %}
+      {% if isShowTaxes %}
+        <tr>
+          <td class="label">{{ taxTextLabel }}</td>
+          <td class="amount">{{ taxFormatted | strip }}</td>
+        </tr>
+      {% endif %}
+      {% if isShowTotalExcludeTax %}
+        <tr>
+          <td class="label">{{ totalExcludeTaxTextLabel }}</td>
+          <td class="amount">{{ netTotalFormatted | strip }}</td>
+        </tr>
+      {% endif %}
+      <tr class="grand-total">
+        <td class="label">
+          <strong>{{ grandTotalTextLabel }}</strong>
+        </td>
+        <td class="amount">
+          <strong>{{ grandTotalFormatted | strip }}</strong>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!--
+    ========================================
+    4. NOTES / INVOICE INFO HEADER BOX
+    ========================================
+  -->
+  <div class="vi-mid-box">
+    {% assign hasMidNote = false %}
+    {% if isShowCustomNotes and customNoteText != blank %}
+      {% assign hasMidNote = true %}
+      {% assign midNoteContent = customNoteText %}
+    {% elsif isShowOrderNotes and order.note != blank %}
+      {% assign hasMidNote = true %}
+      {% assign midNoteContent = order.note %}
+    {% endif %}
+
+    {% if hasMidNote %}
+      <div class="vi-mid-top">
+        <div class="vi-mid-top-left">
+          {{ midNoteContent }}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="vi-mid-header">
+      <div class="vi-mid-header-left">
+        <strong>{{ invoiceInfoLabel }}</strong>
+      </div>
+      <div class="vi-mid-header-right">
+        <strong>{{ label.invoiceDate | default: 'Invoice Date' }}: {{ orderDateStr }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    ========================================
+    5. INVOICE INFORMATION DETAILS TABLE
+    ========================================
+  -->
+  {% capture shippingAddressFull %}
+      {% assign addrName = shipping_addr.name | default: shippingCustomerName | default: order.shippingAddress.name %}
+      {% if addrName != blank %}{{ addrName }}{% endif %}
+      {% if shipping_addr.company != blank %}{% if addrName != blank %}, {% endif %}{{ shipping_addr.company }}{% endif %}
+      {% if shipping_addr.address1 != blank %}, {{ shipping_addr.address1 }}{% endif %}
+      {% if shipping_addr.address2 != blank %}, {{ shipping_addr.address2 }}{% endif %}
+      {% if shipping_addr.zip != blank or shipping_addr.city != blank %}, {{ shipping_addr.zip }} {{ shipping_addr.city }}{% endif %}
+      {% if shipping_addr.province != blank %}, {{ shipping_addr.province }}{% endif %}
+      {% if shipping_addr.country != blank %}, {{ shipping_addr.country }}{% endif %}
+    {% endcapture %}
+  {% assign shippingAddressFullClean = shippingAddressFull | strip %}
+  {% if shippingAddressFullClean contains ',' and shippingAddressFullClean starts_with ',' %}
+    {% assign shippingAddressFullClean = shippingAddressFullClean | remove_first: ',' | strip %}
+  {% endif %}
+
+  <table class="vi-info-table">
+    {% if shippingAddressFullClean != blank %}
+      <tr>
+        <td class="info-label">{{ shippingAddressLabel }}</td>
+        <td class="info-value">{{ shippingAddressFullClean }}</td>
+      </tr>
+    {% endif %}
+    <tr>
+      <td class="info-label">{{ paymentMethodLabel }}</td>
+      <td class="info-value">{{ payment_text | strip }}</td>
+    </tr>
+    <tr>
+      <td class="info-label">{{ shippingMethodLabel }}</td>
+      <td class="info-value">
+        {% if order.shipping_lines.size > 0 %}
+          {{ order.shipping_lines.first.title }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td class="info-label">{{ pleaseNoteLabel }}</td>
+      <td class="info-value">
+        {% if order.note != blank %}
+          {{ order.note }}
+        {% else %}
+          Thank you for your order from Eroscape.
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <!--
+    ========================================
+    6. FOOTER (4 Equal Columns with Borders)
+    ========================================
+  -->
+  <div class="vi-footer-box">
+    <!-- Col 1: Bank Details -->
+    <div class="vi-footer-col">
+      Postbank Dortmund<br>
+      Bank Code: 440 100 46<br>
+      Account No.: 699 491 462<br>
+      BIC: PBNKDEFF<br>
+      IBAN: DE84440100460699491462
+    </div>
+
+    <!-- Col 2: Contact -->
+    <div class="vi-footer-col">
+      {% if isShowFooterPhone and storePhone != blank %}
+        Phone: {{ storePhone -}}
+        <br>
+      {% endif %}
+      {% if isShowFooterEmail and storeEmail != blank %}
+        {{ storeEmail -}}
+        <br>
+      {% endif %}
+      {% if isShowFooterWebsite and storeDomain != blank %}
+        {{ storeDomain }}
+      {% endif %}
+    </div>
+
+    <!-- Col 3: Tax / Legal -->
+    <div class="vi-footer-col">
+      {% if isShowFooterTaxNumber and storeTaxNumber != blank %}
+        Tax No.: {{ storeTaxNumber -}}
+        <br>
+      {% endif %}
+      VAT ID: DE 221 680 695<br>
+      Local Court: Bad Oeynhausen
+    </div>
+
+    <!-- Col 4: Store / Company Info -->
+    <div class="vi-footer-col">
+      {% if isShowFooterStoreName and storeName != blank %}
+        {{ storeName -}}
+        <br>
+      {% endif %}
+      {% if isShowFooterCompanyName and storeCompanyName != blank %}
+        {{ storeCompanyName -}}
+        <br>
+      {% endif %}
+      {% if isShowFooterAddress and storeAddress != blank %}
+        {{ storeAddress | newline_to_br -}}
+        <br>
+        Germany
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+  @page {
+    size: A4;
+    margin: 12mm 14mm 12mm 14mm;
+  }
+
+  #{{ pageId }} {
+    font-family: {{ bodyFont | default: 'Arial, Helvetica, sans-serif' }};
+    font-size: {{ bodySize | default: 11 }}px;
+    line-height: 1.35;
+    color: {{ bodyColor | default: '#111111' }};
+    width: 100%;
+    background-color: #ffffff;
+  }
+
+  #{{ pageId }} * {
+    box-sizing: border-box;
+  }
+
+  /* ========================================
+     1. HEADER BOX
+     ======================================== */
+  #{{ pageId }} .vi-header-box {
+    border: none;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  #{{ pageId }} .vi-header-main {
+    display: flex;
+    width: 100%;
+    min-height: 190px;
+  }
+
+  #{{ pageId }} .vi-header-col {
+    width: 50%;
+    padding: 0;
+  }
+
+  #{{ pageId }} .vi-header-left {
+    border-right: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 33mm;
+  }
+
+  #{{ pageId }} .vi-sender-line {
+    font-size: 8px;
+    line-height: 1.2;
+    text-decoration: underline;
+    margin-bottom: 5px;
+    color: {{ bodyColor | default: '#111111' }};
+  }
+
+  #{{ pageId }} .vi-address-content {
+    font-size: {{ bodySize | default: 11 }}px;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .vi-header-right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding-top: 0;
+  }
+
+  #{{ pageId }} .vi-logo {
+    text-align: right;
+    margin-bottom: 10px;
+  }
+
+  #{{ pageId }} .vi-logo img {
+    display: block;
+    margin-left: auto;
+  }
+
+  #{{ pageId }} .vi-company-address {
+    font-size: {{ bodySize | default: 11 }}px;
+    line-height: 1.35;
+    margin-bottom: 12px;
+    text-align: right;
+  }
+
+  #{{ pageId }} .vi-order-data {
+    font-size: {{ bodySize | default: 11 }}px;
+    line-height: 1.35;
+    text-align: right;
+  }
+
+  #{{ pageId }} .vi-header-title-row {
+    display: flex;
+    justify-content: space-between;
+    border-top: none;
+    width: 100%;
+    margin-top: 24px;
+    padding: 0;
+  }
+
+  #{{ pageId }} .vi-title-left {
+    width: 50%;
+    padding: 0;
+    font-size: {{ titleSize | default: 13 }}px;
+    font-weight: bold;
+    border-right: none;
+    color: {{ headingColor | default: '#111111' }};
+  }
+
+  #{{ pageId }} .vi-title-right {
+    width: 50%;
+    padding: 0;
+    font-size: {{ titleSize | default: 13 }}px;
+    font-weight: bold;
+    text-align: right;
+    color: {{ headingColor | default: '#111111' }};
+  }
+
+  /* ========================================
+     2. ITEMS TABLE
+     ======================================== */
+  #{{ pageId }} .vi-items {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 12px;
+    border: none;
+  }
+
+  #{{ pageId }} .vi-items th {
+    border: none;
+    padding: 6px 4px;
+    font-size: {{ bodySize | default: 11 }}px;
+    font-weight: bold;
+    color: {{ headingColor | default: '#111111' }};
+    vertical-align: bottom;
+  }
+
+  #{{ pageId }} .vi-items td {
+    border: none;
+    padding: 6px 4px;
+    font-size: {{ bodySize | default: 11 }}px;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .vi-items .col-sku {
+    width: 14%;
+    text-align: left;
+    padding-left: 0;
+  }
+
+  #{{ pageId }} .vi-items .col-desc {
+    width: 34%;
+    text-align: left;
+  }
+
+  #{{ pageId }} .vi-items .col-qty {
+    width: 8%;
+    text-align: center;
+  }
+
+  #{{ pageId }} .vi-items .col-vat {
+    width: 9%;
+    text-align: center;
+  }
+
+  #{{ pageId }} .vi-items .col-unitprice {
+    width: 18%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .vi-items .col-price {
+    width: 17%;
+    text-align: right;
+    padding-right: 0;
+  }
+
+  /* ========================================
+     3. TOTALS TABLE
+     ======================================== */
+  #{{ pageId }} .vi-totals-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 22px;
+  }
+
+  #{{ pageId }} .vi-totals {
+    width: 40%;
+    min-width: 200px;
+    border-collapse: collapse;
+    border: none;
+  }
+
+  #{{ pageId }} .vi-totals td {
+    border: none;
+    padding: 3px 0;
+    font-size: {{ bodySize | default: 11 }}px;
+  }
+
+  #{{ pageId }} .vi-totals .label {
+    text-align: right;
+    width: 65%;
+    padding-right: 14px;
+  }
+
+  #{{ pageId }} .vi-totals .amount {
+    text-align: right;
+    width: 35%;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .vi-totals .grand-total td {
+    font-weight: bold;
+    padding-top: 6px;
+  }
+
+  /* ========================================
+     4. NOTES / INVOICE INFO HEADER BOX
+     ======================================== */
+  #{{ pageId }} .vi-mid-box {
+    border: none;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  #{{ pageId }} .vi-mid-top {
+    display: flex;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  #{{ pageId }} .vi-mid-top-left {
+    width: 100%;
+    border-right: none;
+    padding: 0;
+    font-size: {{ bodySize | default: 11 }}px;
+  }
+
+  #{{ pageId }} .vi-mid-header {
+    display: flex;
+    width: 100%;
+    border-top: none;
+    margin-bottom: 6px;
+  }
+
+  #{{ pageId }} .vi-mid-header-left {
+    width: 50%;
+    border-right: none;
+    padding: 0;
+    font-weight: bold;
+    color: {{ headingColor | default: '#111111' }};
+  }
+
+  #{{ pageId }} .vi-mid-header-right {
+    width: 50%;
+    padding: 0;
+    text-align: right;
+    font-weight: bold;
+    color: {{ headingColor | default: '#111111' }};
+  }
+
+  /* ========================================
+     5. INVOICE INFORMATION DETAILS TABLE
+     ======================================== */
+  #{{ pageId }} .vi-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin-bottom: 24px;
+  }
+
+  #{{ pageId }} .vi-info-table td {
+    border: none;
+    padding: 3px 0;
+    font-size: 9.5px;
+    line-height: 1.35;
+    vertical-align: top;
+  }
+
+  #{{ pageId }} .vi-info-table .info-label {
+    width: 25%;
+    font-weight: 500;
+  }
+
+  #{{ pageId }} .vi-info-table .info-value {
+    width: 75%;
+  }
+
+  /* ========================================
+     6. FOOTER
+     ======================================== */
+  #{{ pageId }} .vi-footer-box {
+    border: none;
+    display: flex;
+    width: 100%;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    background-color: {{ footerColor | default: '#ffffff' }};
+    margin-top: 24px;
+  }
+
+  #{{ pageId }} .vi-footer-col {
+    width: 25%;
+    padding: 0 12px 0 0;
+    font-size: 9px;
+    line-height: 1.35;
+    border-right: none;
+    overflow-wrap: anywhere;
+  }
+
+  #{{ pageId }} .vi-footer-col:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  #{{ pageId }} .vi-muted {
+    color: #666666;
+    font-size: 10px;
+  }
+</style>

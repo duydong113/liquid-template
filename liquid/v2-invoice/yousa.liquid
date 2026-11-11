@@ -96,6 +96,52 @@
   {% assign customDocumentNumber = refund.customRefundNumber %}
 {% endif %}
 
+{% assign samplePrice = total.subtotal.value
+  | default: total.grandTotal.value
+  | default: order.total
+  | default: lineItems.first.price
+  | default: lineItems.first.unitPrice
+  | default: '$100.00'
+%}
+{% assign currencySymbol = samplePrice
+  | replace: '0', ''
+  | replace: '1', ''
+  | replace: '2', ''
+  | replace: '3', ''
+  | replace: '4', ''
+  | replace: '5', ''
+  | replace: '6', ''
+  | replace: '7', ''
+  | replace: '8', ''
+  | replace: '9', ''
+  | replace: '.', ''
+  | replace: ',', ''
+  | replace: '-', ''
+  | replace: ' ', ''
+  | strip
+%}
+{% assign first_char = samplePrice | slice: 0, 1 %}
+{% assign check_price_str = samplePrice | append: ' ' | append: total.grandTotal.value | append: ' ' | append: lineItems.first.price | append: ' ' | append: lineItems.first.compareAtPrice %}
+{% assign has_comma_decimal = false %}
+{% if check_price_str contains ',' %}
+  {% unless check_price_str contains '.' %}
+    {% assign has_comma_decimal = true %}
+  {% else %}
+    {% assign parts_comma = samplePrice | split: ',' %}
+    {% assign last_comma = parts_comma | last | remove: currencySymbol | strip %}
+    {% if last_comma.size == 2 %}
+      {% assign has_comma_decimal = true %}
+    {% endif %}
+  {% endunless %}
+{% endif %}
+
+{% assign has_space = false %}
+{% assign test_prefix = currencySymbol | append: ' ' %}
+{% assign test_suffix = ' ' | append: currencySymbol %}
+{% if samplePrice contains test_prefix or samplePrice contains test_suffix %}
+  {% assign has_space = true %}
+{% endif %}
+
 {% if templateSettings.heading_config.logoSize %}
   {% assign logoWidth = templateSettings.template_static_config.logoWidth
     | times: templateSettings.heading_config.logoSize
@@ -273,9 +319,9 @@
   }
 
   #{{ pageId }}.preview-container {
-     position: relative;
-     padding: 24px;
-     max-width: 100% !important;
+    position: relative;
+    padding: 24px;
+    max-width: 100% !important;
   }
 
   .paid-box {
@@ -467,7 +513,7 @@
   #{{ pageId }} .trademark {
     text-align: center;
     font-style: italic;
-    margin-top: 120px;
+    margin-top: 20px;
     font-size: 10px;
   }
 
@@ -1476,6 +1522,7 @@
           </tr>
         </thead>
         <tbody>
+          {% assign order_total_compare_savings_num = 0.0 %}
           {% for item in lineItems %}
             <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
               {% if templateSettings.product_config.isShowProductImage %}
@@ -1665,14 +1712,274 @@
                   </div>
                 </td>
               {% endif %}
+              {% assign item_qty = item.qty | default: 1 | plus: 0.0 %}
+              {% if item_qty <= 0.0 %}
+                {% assign item_qty = 1.0 %}
+              {% endif %}
+
+              {% if has_comma_decimal %}
+                {% assign compare_clean_str = item.compareAtPrice | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
+                {% assign price_clean_str = item.price | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
+                {% assign unit_price_clean_str = item.unitPrice | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
+                {% assign disc_clean_str = item.discount | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip %}
+              {% else %}
+                {% assign compare_clean_str = item.compareAtPrice | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
+                {% assign price_clean_str = item.price | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
+                {% assign unit_price_clean_str = item.unitPrice | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
+                {% assign disc_clean_str = item.discount | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip %}
+              {% endif %}
+
+              {% assign item_compare_clean_lower = compare_clean_str | downcase %}
+              {% if item_compare_clean_lower contains 'nan'
+                or item_compare_clean_lower contains 'null'
+                or item_compare_clean_lower contains 'undefined'
+                or item_compare_clean_lower contains 'error'
+              %}
+                {% assign item_compare_num = 0.0 %}
+              {% else %}
+                {% assign item_compare_num = compare_clean_str | plus: 0.0 %}
+              {% endif %}
+
+              {% assign item_price_num = price_clean_str | plus: 0.0 %}
+              {% assign item_unit_price_num = unit_price_clean_str | plus: 0.0 %}
+              {% assign item_disc_num = disc_clean_str | plus: 0.0 %}
+
+              {% if item_unit_price_num <= 0.0 and item_price_num > 0.0 %}
+                {% assign item_unit_price_num = item_price_num | divided_by: item_qty %}
+              {% endif %}
+              {% if item_price_num <= 0.0 and item_unit_price_num > 0.0 %}
+                {% assign item_price_num = item_unit_price_num | times: item_qty %}
+              {% endif %}
+
+              {% assign compare_diff_total = 0.0 %}
+              {% if item_compare_num > 0.0 %}
+                {% if item_unit_price_num > 0.0 and item_compare_num > item_unit_price_num %}
+                  {% assign unit_diff = item_compare_num | minus: item_unit_price_num %}
+                  {% assign compare_diff_total = unit_diff | times: item_qty %}
+                {% elsif item_price_num > 0.0 and item_compare_num > item_price_num %}
+                  {% assign compare_diff_total = item_compare_num | minus: item_price_num %}
+                {% endif %}
+              {% endif %}
+
+              {% if compare_diff_total > 0.0 %}
+                {% assign order_total_compare_savings_num = order_total_compare_savings_num | plus: compare_diff_total %}
+                {% assign compare_at_line_total = item_compare_num | times: item_qty %}
+
+                {% comment %} Format compare_at_line_total into calculatedPriceDisplay {% endcomment %}
+                {% assign prc_round = compare_at_line_total | round: 2 %}
+                {% assign parts_prc = prc_round | append: '' | split: '.' %}
+                {% assign int_prc = parts_prc[0] | default: '0' %}
+                {% assign dec_prc = parts_prc[1] | default: '00' %}
+                {% if dec_prc.size == 1 %}
+                  {% assign dec_prc = dec_prc | append: '0' %}
+                {% elsif dec_prc.size == 0 %}
+                  {% assign dec_prc = '00' %}
+                {% elsif dec_prc.size > 2 %}
+                  {% assign dec_prc = dec_prc | slice: 0, 2 %}
+                {% endif %}
+
+                {% assign val_prc_str = int_prc | abs | append: '' %}
+                {% assign val_prc_size = val_prc_str | size %}
+                {% if val_prc_size <= 3 %}
+                  {% assign int_prc_formatted = val_prc_str %}
+                {% elsif val_prc_size == 4 %}
+                  {% assign f1 = val_prc_str | slice: 0, 1 %}
+                  {% assign f2 = val_prc_str | slice: 1, 3 %}
+                  {% assign int_prc_formatted = f1 | append: ',' | append: f2 %}
+                {% elsif val_prc_size == 5 %}
+                  {% assign f1 = val_prc_str | slice: 0, 2 %}
+                  {% assign f2 = val_prc_str | slice: 2, 3 %}
+                  {% assign int_prc_formatted = f1 | append: ',' | append: f2 %}
+                {% elsif val_prc_size == 6 %}
+                  {% assign f1 = val_prc_str | slice: 0, 3 %}
+                  {% assign f2 = val_prc_str | slice: 3, 3 %}
+                  {% assign int_prc_formatted = f1 | append: ',' | append: f2 %}
+                {% elsif val_prc_size == 7 %}
+                  {% assign f1 = val_prc_str | slice: 0, 1 %}
+                  {% assign f2 = val_prc_str | slice: 1, 3 %}
+                  {% assign f3 = val_prc_str | slice: 4, 3 %}
+                  {% assign int_prc_formatted = f1 | append: ',' | append: f2 | append: ',' | append: f3 %}
+                {% else %}
+                  {% assign int_prc_formatted = val_prc_str %}
+                {% endif %}
+
+                {% if has_comma_decimal %}
+                  {% assign int_prc_formatted = int_prc_formatted | replace: ',', '.' %}
+                  {% assign formatted_prc_number = int_prc_formatted | append: ',' | append: dec_prc %}
+                {% else %}
+                  {% assign formatted_prc_number = int_prc_formatted | append: '.' | append: dec_prc %}
+                {% endif %}
+
+                {% if first_char == currencySymbol and currencySymbol != blank %}
+                  {% if has_space %}
+                    {% assign calculatedPriceDisplay = currencySymbol | append: ' ' | append: formatted_prc_number %}
+                  {% else %}
+                    {% assign calculatedPriceDisplay = currencySymbol | append: formatted_prc_number %}
+                  {% endif %}
+                {% elsif currencySymbol != blank %}
+                  {% if has_space %}
+                    {% assign calculatedPriceDisplay = formatted_prc_number | append: ' ' | append: currencySymbol %}
+                  {% else %}
+                    {% assign calculatedPriceDisplay = formatted_prc_number | append: currencySymbol %}
+                  {% endif %}
+                {% else %}
+                  {% assign calculatedPriceDisplay = '$' | append: formatted_prc_number %}
+                {% endif %}
+              {% endif %}
+
               {% if templateSettings.product_config.isShowProductPrice %}
                 <td>
                   <div class="text-right-value-container">
-                    <p class="text-end price-value">{{ item.price }}</p>
+                    {% if compare_diff_total > 0.0 %}
+                      <p class="text-end price-value">{{ calculatedPriceDisplay }}</p>
+                    {% else %}
+                      <p class="text-end price-value">{{ item.price | default: item.unitPrice }}</p>
+                    {% endif %}
                   </div>
                 </td>
               {% endif %}
               {% if templateSettings.product_config.isShowProductDiscount %}
+                {% if item_disc_num <= 0.0 and item.discounts.size > 0 %}
+                  {% for dt in item.discounts %}
+                    {% if has_comma_decimal %}
+                      {% assign dt_clean = dt.valuePositive | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
+                    {% else %}
+                      {% assign dt_clean = dt.valuePositive | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip | plus: 0.0 %}
+                    {% endif %}
+                    {% assign item_disc_num = item_disc_num | plus: dt_clean %}
+                  {% endfor %}
+                {% endif %}
+
+                {% assign total_item_discount = compare_diff_total | plus: item_disc_num %}
+
+                {% if compare_diff_total > 0.0 %}
+                  {% comment %} Format total_item_discount {% endcomment %}
+                  {% assign disc_round = total_item_discount | round: 2 %}
+                  {% assign parts_disc = disc_round | append: '' | split: '.' %}
+                  {% assign int_disc = parts_disc[0] | default: '0' %}
+                  {% assign dec_disc = parts_disc[1] | default: '00' %}
+                  {% if dec_disc.size == 1 %}
+                    {% assign dec_disc = dec_disc | append: '0' %}
+                  {% elsif dec_disc.size == 0 %}
+                    {% assign dec_disc = '00' %}
+                  {% elsif dec_disc.size > 2 %}
+                    {% assign dec_disc = dec_disc | slice: 0, 2 %}
+                  {% endif %}
+
+                  {% assign val_str = int_disc | abs | append: '' %}
+                  {% assign val_size = val_str | size %}
+                  {% if val_size <= 3 %}
+                    {% assign int_formatted = val_str %}
+                  {% elsif val_size == 4 %}
+                    {% assign f1 = val_str | slice: 0, 1 %}
+                    {% assign f2 = val_str | slice: 1, 3 %}
+                    {% assign int_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_size == 5 %}
+                    {% assign f1 = val_str | slice: 0, 2 %}
+                    {% assign f2 = val_str | slice: 2, 3 %}
+                    {% assign int_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_size == 6 %}
+                    {% assign f1 = val_str | slice: 0, 3 %}
+                    {% assign f2 = val_str | slice: 3, 3 %}
+                    {% assign int_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_size == 7 %}
+                    {% assign f1 = val_str | slice: 0, 1 %}
+                    {% assign f2 = val_str | slice: 1, 3 %}
+                    {% assign f3 = val_str | slice: 4, 3 %}
+                    {% assign int_formatted = f1 | append: ',' | append: f2 | append: ',' | append: f3 %}
+                  {% else %}
+                    {% assign int_formatted = val_str %}
+                  {% endif %}
+
+                  {% if has_comma_decimal %}
+                    {% assign int_formatted = int_formatted | replace: ',', '.' %}
+                    {% assign formatted_number = int_formatted | append: ',' | append: dec_disc %}
+                  {% else %}
+                    {% assign formatted_number = int_formatted | append: '.' | append: dec_disc %}
+                  {% endif %}
+
+                  {% if first_char == currencySymbol and currencySymbol != blank %}
+                    {% if has_space %}
+                      {% assign calculatedDiscountDisplay = currencySymbol | append: ' ' | append: formatted_number %}
+                    {% else %}
+                      {% assign calculatedDiscountDisplay = currencySymbol | append: formatted_number %}
+                    {% endif %}
+                  {% elsif currencySymbol != blank %}
+                    {% if has_space %}
+                      {% assign calculatedDiscountDisplay = formatted_number | append: ' ' | append: currencySymbol %}
+                    {% else %}
+                      {% assign calculatedDiscountDisplay = formatted_number | append: currencySymbol %}
+                    {% endif %}
+                  {% else %}
+                    {% assign calculatedDiscountDisplay = '$' | append: formatted_number %}
+                  {% endif %}
+
+                  {% if item.discount contains '-' %}
+                    {% assign calculatedDiscountDisplay = '-' | append: calculatedDiscountDisplay %}
+                  {% endif %}
+
+                  {% comment %} Format compare_diff_total alone for tag display {% endcomment %}
+                  {% assign diff_round = compare_diff_total | round: 2 %}
+                  {% assign parts_diff = diff_round | append: '' | split: '.' %}
+                  {% assign int_diff = parts_diff[0] | default: '0' %}
+                  {% assign dec_diff = parts_diff[1] | default: '00' %}
+                  {% if dec_diff.size == 1 %}
+                    {% assign dec_diff = dec_diff | append: '0' %}
+                  {% elsif dec_diff.size == 0 %}
+                    {% assign dec_diff = '00' %}
+                  {% elsif dec_diff.size > 2 %}
+                    {% assign dec_diff = dec_diff | slice: 0, 2 %}
+                  {% endif %}
+
+                  {% assign val_diff_str = int_diff | abs | append: '' %}
+                  {% assign val_diff_size = val_diff_str | size %}
+                  {% if val_diff_size <= 3 %}
+                    {% assign int_diff_formatted = val_diff_str %}
+                  {% elsif val_diff_size == 4 %}
+                    {% assign f1 = val_diff_str | slice: 0, 1 %}
+                    {% assign f2 = val_diff_str | slice: 1, 3 %}
+                    {% assign int_diff_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_diff_size == 5 %}
+                    {% assign f1 = val_diff_str | slice: 0, 2 %}
+                    {% assign f2 = val_diff_str | slice: 2, 3 %}
+                    {% assign int_diff_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_diff_size == 6 %}
+                    {% assign f1 = val_diff_str | slice: 0, 3 %}
+                    {% assign f2 = val_diff_str | slice: 3, 3 %}
+                    {% assign int_diff_formatted = f1 | append: ',' | append: f2 %}
+                  {% elsif val_diff_size == 7 %}
+                    {% assign f1 = val_diff_str | slice: 0, 1 %}
+                    {% assign f2 = val_diff_str | slice: 1, 3 %}
+                    {% assign f3 = val_diff_str | slice: 4, 3 %}
+                    {% assign int_diff_formatted = f1 | append: ',' | append: f2 | append: ',' | append: f3 %}
+                  {% else %}
+                    {% assign int_diff_formatted = val_diff_str %}
+                  {% endif %}
+
+                  {% if has_comma_decimal %}
+                    {% assign int_diff_formatted = int_diff_formatted | replace: ',', '.' %}
+                    {% assign formatted_diff_number = int_diff_formatted | append: ',' | append: dec_diff %}
+                  {% else %}
+                    {% assign formatted_diff_number = int_diff_formatted | append: '.' | append: dec_diff %}
+                  {% endif %}
+
+                  {% if first_char == currencySymbol and currencySymbol != blank %}
+                    {% if has_space %}
+                      {% assign compareDiffDisplay = currencySymbol | append: ' ' | append: formatted_diff_number %}
+                    {% else %}
+                      {% assign compareDiffDisplay = currencySymbol | append: formatted_diff_number %}
+                    {% endif %}
+                  {% elsif currencySymbol != blank %}
+                    {% if has_space %}
+                      {% assign compareDiffDisplay = formatted_diff_number | append: ' ' | append: currencySymbol %}
+                    {% else %}
+                      {% assign compareDiffDisplay = formatted_diff_number | append: currencySymbol %}
+                    {% endif %}
+                  {% else %}
+                    {% assign compareDiffDisplay = '$' | append: formatted_diff_number %}
+                  {% endif %}
+                {% endif %}
+
                 <td>
                   <div class="text-right-value-container">
                     <div class="wrapper-discount-tags">
@@ -1683,8 +1990,18 @@
                             <span class="d-block">{{ discountTag.valuePositive }}</span>
                           </p>
                         {% endfor %}
+                        {% if compare_diff_total > 0.0 %}
+                          <p class="text-end discount-value">
+                            <span class="d-block">{{ label.lineItems.compareAtPriceLabel | default: 'Compare at price' }}</span>
+                            <span class="d-block">{{ compareDiffDisplay }}</span>
+                          </p>
+                        {% endif %}
                       {% else %}
-                        <p class="text-end discount-value">{{ item.discount }}</p>
+                        {% if compare_diff_total > 0.0 %}
+                          <p class="text-end discount-value">{{ calculatedDiscountDisplay }}</p>
+                        {% else %}
+                          <p class="text-end discount-value">{{ item.discount }}</p>
+                        {% endif %}
                       {% endif %}
                     </div>
                   </div>
@@ -2065,6 +2382,150 @@
       </div>
     </div>
     <div class="col-6 mx-auto text-end half-line-row">
+      {% if order_total_compare_savings_num > 0.0 %}
+        {% comment %} Calculate new Subtotal and Discount reflecting Compare-At savings {% endcomment %}
+        {% if has_comma_decimal %}
+          {% assign subtotal_clean_num = total.subtotal.value | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
+          {% assign native_discount_clean_num = total.discount.value | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
+        {% else %}
+          {% assign subtotal_clean_num = total.subtotal.value | remove: currencySymbol | remove: ' ' | remove: ',' | strip | plus: 0.0 %}
+          {% assign native_discount_clean_num = total.discount.value | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip | plus: 0.0 %}
+        {% endif %}
+
+        {% assign new_subtotal_calc_num = subtotal_clean_num | plus: order_total_compare_savings_num %}
+        {% assign new_discount_calc_num = native_discount_clean_num | plus: order_total_compare_savings_num %}
+
+        {% comment %} Format newSubtotalDisplay {% endcomment %}
+        {% assign sub_round = new_subtotal_calc_num | round: 2 %}
+        {% assign parts_sub = sub_round | append: '' | split: '.' %}
+        {% assign int_sub = parts_sub[0] | default: '0' %}
+        {% assign dec_sub = parts_sub[1] | default: '00' %}
+        {% if dec_sub.size == 1 %}
+          {% assign dec_sub = dec_sub | append: '0' %}
+        {% elsif dec_sub.size == 0 %}
+          {% assign dec_sub = '00' %}
+        {% elsif dec_sub.size > 2 %}
+          {% assign dec_sub = dec_sub | slice: 0, 2 %}
+        {% endif %}
+
+        {% assign val_sub_str = int_sub | abs | append: '' %}
+        {% assign val_sub_size = val_sub_str | size %}
+        {% if val_sub_size <= 3 %}
+          {% assign int_sub_formatted = val_sub_str %}
+        {% elsif val_sub_size == 4 %}
+          {% assign f1 = val_sub_str | slice: 0, 1 %}
+          {% assign f2 = val_sub_str | slice: 1, 3 %}
+          {% assign int_sub_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_sub_size == 5 %}
+          {% assign f1 = val_sub_str | slice: 0, 2 %}
+          {% assign f2 = val_sub_str | slice: 2, 3 %}
+          {% assign int_sub_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_sub_size == 6 %}
+          {% assign f1 = val_sub_str | slice: 0, 3 %}
+          {% assign f2 = val_sub_str | slice: 3, 3 %}
+          {% assign int_sub_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_sub_size == 7 %}
+          {% assign f1 = val_sub_str | slice: 0, 1 %}
+          {% assign f2 = val_sub_str | slice: 1, 3 %}
+          {% assign f3 = val_sub_str | slice: 4, 3 %}
+          {% assign int_sub_formatted = f1 | append: ',' | append: f2 | append: ',' | append: f3 %}
+        {% else %}
+          {% assign int_sub_formatted = val_sub_str %}
+        {% endif %}
+
+        {% if has_comma_decimal %}
+          {% assign int_sub_formatted = int_sub_formatted | replace: ',', '.' %}
+          {% assign formatted_sub_num = int_sub_formatted | append: ',' | append: dec_sub %}
+        {% else %}
+          {% assign formatted_sub_num = int_sub_formatted | append: '.' | append: dec_sub %}
+        {% endif %}
+
+        {% if first_char == currencySymbol and currencySymbol != blank %}
+          {% if has_space %}
+            {% assign newSubtotalDisplay = currencySymbol | append: ' ' | append: formatted_sub_num %}
+          {% else %}
+            {% assign newSubtotalDisplay = currencySymbol | append: formatted_sub_num %}
+          {% endif %}
+        {% elsif currencySymbol != blank %}
+          {% if has_space %}
+            {% assign newSubtotalDisplay = formatted_sub_num | append: ' ' | append: currencySymbol %}
+          {% else %}
+            {% assign newSubtotalDisplay = formatted_sub_num | append: currencySymbol %}
+          {% endif %}
+        {% else %}
+          {% assign newSubtotalDisplay = '$' | append: formatted_sub_num %}
+        {% endif %}
+
+        {% comment %} Format newDiscountDisplay {% endcomment %}
+        {% assign disc_tot_round = new_discount_calc_num | round: 2 %}
+        {% assign parts_disc_tot = disc_tot_round | append: '' | split: '.' %}
+        {% assign int_disc_tot = parts_disc_tot[0] | default: '0' %}
+        {% assign dec_disc_tot = parts_disc_tot[1] | default: '00' %}
+        {% if dec_disc_tot.size == 1 %}
+          {% assign dec_disc_tot = dec_disc_tot | append: '0' %}
+        {% elsif dec_disc_tot.size == 0 %}
+          {% assign dec_disc_tot = '00' %}
+        {% elsif dec_disc_tot.size > 2 %}
+          {% assign dec_disc_tot = dec_disc_tot | slice: 0, 2 %}
+        {% endif %}
+
+        {% assign val_dt_str = int_disc_tot | abs | append: '' %}
+        {% assign val_dt_size = val_dt_str | size %}
+        {% if val_dt_size <= 3 %}
+          {% assign int_dt_formatted = val_dt_str %}
+        {% elsif val_dt_size == 4 %}
+          {% assign f1 = val_dt_str | slice: 0, 1 %}
+          {% assign f2 = val_dt_str | slice: 1, 3 %}
+          {% assign int_dt_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_dt_size == 5 %}
+          {% assign f1 = val_dt_str | slice: 0, 2 %}
+          {% assign f2 = val_dt_str | slice: 2, 3 %}
+          {% assign int_dt_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_dt_size == 6 %}
+          {% assign f1 = val_dt_str | slice: 0, 3 %}
+          {% assign f2 = val_dt_str | slice: 3, 3 %}
+          {% assign int_dt_formatted = f1 | append: ',' | append: f2 %}
+        {% elsif val_dt_size == 7 %}
+          {% assign f1 = val_dt_str | slice: 0, 1 %}
+          {% assign f2 = val_dt_str | slice: 1, 3 %}
+          {% assign f3 = val_dt_str | slice: 4, 3 %}
+          {% assign int_dt_formatted = f1 | append: ',' | append: f2 | append: ',' | append: f3 %}
+        {% else %}
+          {% assign int_dt_formatted = val_dt_str %}
+        {% endif %}
+
+        {% if has_comma_decimal %}
+          {% assign int_dt_formatted = int_dt_formatted | replace: ',', '.' %}
+          {% assign formatted_dt_num = int_dt_formatted | append: ',' | append: dec_disc_tot %}
+        {% else %}
+          {% assign formatted_dt_num = int_dt_formatted | append: '.' | append: dec_disc_tot %}
+        {% endif %}
+
+        {% if first_char == currencySymbol and currencySymbol != blank %}
+          {% if has_space %}
+            {% assign newDiscountDisplay = currencySymbol | append: ' ' | append: formatted_dt_num %}
+          {% else %}
+            {% assign newDiscountDisplay = currencySymbol | append: formatted_dt_num %}
+          {% endif %}
+        {% elsif currencySymbol != blank %}
+          {% if has_space %}
+            {% assign newDiscountDisplay = formatted_dt_num | append: ' ' | append: currencySymbol %}
+          {% else %}
+            {% assign newDiscountDisplay = formatted_dt_num | append: currencySymbol %}
+          {% endif %}
+        {% else %}
+          {% assign newDiscountDisplay = '$' | append: formatted_dt_num %}
+        {% endif %}
+
+        {% if total.discount.value contains '- ' %}
+          {% assign newDiscountDisplay = '- ' | append: newDiscountDisplay %}
+        {% elsif total.discount.value contains '-' %}
+          {% assign newDiscountDisplay = '-' | append: newDiscountDisplay %}
+        {% else %}
+          {% assign newDiscountDisplay = '- ' | append: newDiscountDisplay %}
+        {% endif %}
+      {% endif %}
+
       <table class="table table-items table-total-items break-inside-avoid {{ templateSettings.template_static_config.colorSettings.tableTotalItems }}">
         <tbody>
           {% if templateSettings.grand_total_config.isShowSubtotal %}
@@ -2082,7 +2543,11 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.subtotal.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.subtotal.value }}
+                    {% if order_total_compare_savings_num > 0.0 %}
+                      {{ newSubtotalDisplay }}
+                    {% else %}
+                      {{ total.subtotal.value }}
+                    {% endif %}
                   </p>
                 </div>
               </td>
@@ -2098,7 +2563,11 @@
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
                   <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                    {{ total.discount.value }}
+                    {% if order_total_compare_savings_num > 0.0 %}
+                      {{ newDiscountDisplay }}
+                    {% else %}
+                      {{ total.discount.value }}
+                    {% endif %}
                   </p>
                 </div>
               </td>

@@ -394,11 +394,11 @@
 
   #{{ pageId }} .store-info-section {
     margin-bottom: 0;
-    margin-top: 16px;
+    margin-top: 4px;
   }
 
   #{{ pageId }} .store-info {
-    grid-area: 2 / 2 / 3 / 3;
+    width: 100%;
   }
 
   #{{ pageId }} .store-info p {
@@ -618,7 +618,6 @@
     max-width: 100%;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, auto);
     grid-column-gap: 12px;
   }
 
@@ -727,11 +726,14 @@
   }
 
   #{{ pageId }} .header-logo-column {
-    grid-area: 1 / 1 / 3 / 2;
+    grid-area: 1 / 1 / 2 / 2;
   }
 
   #{{ pageId }} .header-title-column {
     grid-area: 1 / 2 / 2 / 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
 </style>
 
@@ -786,6 +788,96 @@
               {{ title }}
             </div>
           {% endif %}
+
+          <div class="text-center store-info div-4">
+            {% assign storeName = templateSettings.heading_config.storeName
+              | default: generalSettings.storeName
+              | strip
+            %}
+            {% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
+            {% assign storeCompanyName = templateSettings.heading_config.companyName
+              | default: generalSettings.companyName
+              | strip
+            %}
+            {% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+            {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+            {% assign storeZipCode = templateSettings.heading_config.zipCode | default: generalSettings.zipCode | strip %}
+            {% assign storeTaxNumber = templateSettings.heading_config.taxNumber
+              | default: generalSettings.taxNumber
+              | strip
+            %}
+            {% assign storeDomain = templateSettings.heading_config.storeDomain
+              | default: generalSettings.storeDomain
+              | strip
+            %}
+            {% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
+              | default: generalSettings.registrationNumber
+              | strip
+            %}
+            {% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
+              | default: generalSettings.additionalInfo
+              | strip
+            %}
+
+            {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
+              {% assign emailZip = storeEmail %}
+            {% endif %}
+            {% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %}
+              {% if emailZip and emailZip != empty %}
+                {% assign emailZip = emailZip | append: ' | ' %}
+              {% endif %}
+              {% assign emailZip = emailZip | append: storeZipCode %}
+            {% endif %}
+            {% assign emailZip = emailZip | strip %}
+
+            {% if storeRegistrationNumber != empty and templateSettings.heading_config.isShowRegistrationNumber %}
+              {% assign taxRegistrationNumber = storeRegistrationNumber %}
+            {% endif %}
+            {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
+              {% if taxRegistrationNumber and taxRegistrationNumber != empty %}
+                {% assign taxRegistrationNumber = taxRegistrationNumber | append: ' | ' %}
+              {% endif %}
+              {% assign taxRegistrationNumber = taxRegistrationNumber | append: storeTaxNumber %}
+            {% endif %}
+            {% assign taxRegistrationNumber = taxRegistrationNumber | strip %}
+
+            {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
+              <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
+                {{ storeName }}
+              </h3>
+            {% endif %}
+            {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
+              <p class="company-name">
+                {{ storeCompanyName }}
+              </p>
+            {% endif %}
+            {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
+              <p class="address">
+                {{ storeAddress }}
+              </p>
+            {% endif %}
+            {% if emailZip and emailZip != '' %}
+              <p class="email-zip">{{ emailZip }}</p>
+            {% endif %}
+            {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
+              <p class="store-domain">
+                {{ storeDomain }}
+              </p>
+            {% endif %}
+            {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
+              <p class="phone">
+                {{ storePhone }}
+              </p>
+            {% endif %}
+            {% if taxRegistrationNumber and taxRegistrationNumber != '' %}
+              <p class="tax-registration-number">{{ taxRegistrationNumber }}</p>
+            {% endif %}
+            {% if storeAdditionalInfo != empty and templateSettings.heading_config.isShowAdditionalInfo %}
+              <p class="additional-info">
+                {{ storeAdditionalInfo }}
+              </p>
+            {% endif %}
+          </div>
         </div>
         <div class="text-end order-number-box">
           {% if templateSettings.other_config.isShowOrderBarcode %}
@@ -833,96 +925,6 @@
                 {{- order.name -}}
               </span>
             </div>
-          {% endif %}
-        </div>
-
-        <div class="text-center store-info div-4">
-          {% assign storeName = templateSettings.heading_config.storeName
-            | default: generalSettings.storeName
-            | strip
-          %}
-          {% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
-          {% assign storeCompanyName = templateSettings.heading_config.companyName
-            | default: generalSettings.companyName
-            | strip
-          %}
-          {% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
-          {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
-          {% assign storeZipCode = templateSettings.heading_config.zipCode | default: generalSettings.zipCode | strip %}
-          {% assign storeTaxNumber = templateSettings.heading_config.taxNumber
-            | default: generalSettings.taxNumber
-            | strip
-          %}
-          {% assign storeDomain = templateSettings.heading_config.storeDomain
-            | default: generalSettings.storeDomain
-            | strip
-          %}
-          {% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
-            | default: generalSettings.registrationNumber
-            | strip
-          %}
-          {% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
-            | default: generalSettings.additionalInfo
-            | strip
-          %}
-
-          {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
-            {% assign emailZip = storeEmail %}
-          {% endif %}
-          {% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %}
-            {% if emailZip and emailZip != empty %}
-              {% assign emailZip = emailZip | append: ' | ' %}
-            {% endif %}
-            {% assign emailZip = emailZip | append: storeZipCode %}
-          {% endif %}
-          {% assign emailZip = emailZip | strip %}
-
-          {% if storeRegistrationNumber != empty and templateSettings.heading_config.isShowRegistrationNumber %}
-            {% assign taxRegistrationNumber = storeRegistrationNumber %}
-          {% endif %}
-          {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
-            {% if taxRegistrationNumber and taxRegistrationNumber != empty %}
-              {% assign taxRegistrationNumber = taxRegistrationNumber | append: ' | ' %}
-            {% endif %}
-            {% assign taxRegistrationNumber = taxRegistrationNumber | append: storeTaxNumber %}
-          {% endif %}
-          {% assign taxRegistrationNumber = taxRegistrationNumber | strip %}
-
-          {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
-            <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
-              {{ storeName }}
-            </h3>
-          {% endif %}
-          {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
-            <p class="company-name">
-              {{ storeCompanyName }}
-            </p>
-          {% endif %}
-          {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
-            <p class="address">
-              {{ storeAddress }}
-            </p>
-          {% endif %}
-          {% if emailZip and emailZip != '' %}
-            <p class="email-zip">{{ emailZip }}</p>
-          {% endif %}
-          {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
-            <p class="store-domain">
-              {{ storeDomain }}
-            </p>
-          {% endif %}
-          {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
-            <p class="phone">
-              {{ storePhone }}
-            </p>
-          {% endif %}
-          {% if taxRegistrationNumber and taxRegistrationNumber != '' %}
-            <p class="tax-registration-number">{{ taxRegistrationNumber }}</p>
-          {% endif %}
-          {% if storeAdditionalInfo != empty and templateSettings.heading_config.isShowAdditionalInfo %}
-            <p class="additional-info">
-              {{ storeAdditionalInfo }}
-            </p>
           {% endif %}
         </div>
       </div>
