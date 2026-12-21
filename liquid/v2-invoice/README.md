@@ -431,7 +431,6 @@ Tạo mẫu hóa đơn tùy chỉnh theo đúng thiết kế của khách hàng 
 
 ### File tạo mới
 - [industryuniforms.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/industryuniforms.liquid)
-- [industryuniforms.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/newday/industryuniforms.liquid)
 
 ### Ngày tạo
 📅 2026-09-24
