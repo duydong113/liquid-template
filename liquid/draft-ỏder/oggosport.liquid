@@ -1,0 +1,2331 @@
+{% assign column_count = 1 %}
+
+{% if templateSettings.product_config.isShowProductImage %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductQuantity %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductUnitPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductDiscount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTaxAmount %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductTotal %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+{% if templateSettings.product_config.isShowProductCompareAtPrice %}
+  {% assign column_count = column_count | plus: 1 %}
+{% endif %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Preload Bootstrap CSS from CDN -->
+<link
+  rel="preload"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  as="style"
+  onload="this.rel='stylesheet'"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+>
+<!-- Fallback stylesheet: CDN with fallback to local -->
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  crossorigin="anonymous"
+  onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;"
+>
+<link
+  href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&family=Archivo+Narrow&family=Albert+Sans&family=Be+Vietnam+Pro&family=Lato&display=swap"
+  rel="stylesheet"
+>
+
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%m/%d/%Y %H:%M:%S' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+
+{% assign templateLogo = templateSettings.heading_config.logoUrl | default: logoUrl %}
+
+{% assign customerTaxNumber = customer.taxNumber %}
+{% if templateSettings.customer_config.taxNumberSource == 'shopify' %}
+  {% assign customerTaxNumber = customer.shopifyTaxNumber %}
+{% endif %}
+
+{% if templateSettings.other_config.symbolData == 'order_number' %}
+  {% assign documentSymbolContent = order.name %}
+{% else %}
+  {% assign documentSymbolContent = templateSettings.other_config.barcodeDataText | default: order.name %}
+{% endif %}
+{% assign valueOrderColor = templateSettings.template_static_config.colorSettings.barcodeOrderColor %}
+{% assign valueProductColor = templateSettings.template_static_config.colorSettings.barcodeProductColor %}
+
+{% if templateSettings.style_config.colorStyle contains 'colorful' %}
+  {% assign colorOrderCode = templateSettings.style_config.color.colorful | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.colorful | ms_get_field: valueProductColor %}
+{% else %}
+  {% assign colorOrderCode = templateSettings.style_config.color.simple | ms_get_field: valueOrderColor %}
+  {% assign colorProductCode = templateSettings.style_config.color.simple | ms_get_field: valueProductColor %}
+{% endif %}
+
+{% assign total = orderTotal %}
+{% assign lineItems = order.lineItems %}
+{% assign title = label.draftOrderTitle %}
+{% assign isDisplayStamp = isPaid %}
+{% assign stampYesLabel = label.paidLabel %}
+{% assign documentNumberText = label.invoiceNumberText %}
+{% assign totalWeight = order.totalWeight %}
+{% assign totalQuantityOrdered = order.totalQuantityOrdered %}
+{% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
+{% assign templateAlignment = templateSettings.template_static_config.alignment.order %}
+{% assign pageId = documentId %}
+
+{% if templateSettings.heading_config.logoSize %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth
+    | times: templateSettings.heading_config.logoSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign logoWidth = templateSettings.template_static_config.logoWidth %}
+{% endif %}
+{% assign customImageWidth = templateSettings.template_static_config.customImageWidth
+  | times: templateSettings.other_config.customImageSize
+  | divided_by: 100
+%}
+
+<style>
+  @media print {
+    #{{ pageId }} .trademark {
+      display: none;
+    }
+  }
+
+  {% if templateSettings.style_config.colorStyle contains "colorful" %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.colorful.color1 }};
+      --color2: {{ templateSettings.style_config.color.colorful.color2 }};
+      --color3: {{ templateSettings.style_config.color.colorful.color3 }};
+      --color4: {{ templateSettings.style_config.color.colorful.color4 }};
+      --color5: {{ templateSettings.style_config.color.colorful.color5 }};
+      --color6: {{ templateSettings.style_config.color.colorful.color6 }};
+      --color7: {{ templateSettings.style_config.color.colorful.color7 }};
+    }
+  {% else %}
+    #{{ pageId }} {
+      --color1: {{ templateSettings.style_config.color.simple.color1 }};
+      --color2: {{ templateSettings.style_config.color.simple.color2 }};
+      --color3: {{ templateSettings.style_config.color.simple.color3 }};
+      --color4: {{ templateSettings.style_config.color.simple.color4 }};
+      --color5: {{ templateSettings.style_config.color.simple.color5 }};
+      --color6: {{ templateSettings.style_config.color.simple.color6 }};
+      --color7: {{ templateSettings.style_config.color.simple.color7 }};
+    }
+  {% endif %}
+
+  #{{ pageId }} .total-weight-container,
+  #{{ pageId }} .total-quantity-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #{{ pageId }} .total-weight-label,
+  #{{ pageId }} .total-quantity-label {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .content-footer-container {
+    margin-top: 10px;
+  }
+
+  #{{ pageId }} .content-footer-container p {
+    display: block;
+    font-feature-settings: unset !important;
+    font-style: unset !important;
+    font-weight: unset !important;
+    line-height: unset !important;
+    margin: unset !important;
+    color: var(--color1) !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .line-item-row:not(:has(+ .product-barcode-img-container)) {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td {
+    padding: 0 !important;
+  }
+
+  #{{ pageId }} .table-order-items .product-barcode-img-container td p {
+    margin: 0 0 16px 0;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .barcode-img {
+    margin-top: 16px;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .barcode-img svg {
+    width: 20%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #{{ pageId }} .order-barcode-img {
+    width: 100%;
+    height: auto;
+  }
+
+  #{{ pageId }} .order-barcode-img svg {
+    max-width: 60%;
+    height: 100%;
+    object-fit: cover;
+    color: #00000000 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(1) {
+    fill: #FFDAA7 !important;
+  }
+
+  #{{ pageId }} .wrap-svg-product svg path:nth-child(2) {
+    fill: #BA8973 !important;
+  }
+
+  #{{ pageId }} .strikethrough {
+    text-decoration: line-through;
+  }
+
+  #{{ pageId }} .tracking-url {
+    text-decoration: underline !important;
+    cursor: pointer;
+  }
+
+  #{{ pageId }} .tracking-info {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .description-value {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<style>
+  #{{ pageId }} {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+  }
+
+  #{{ pageId }} .template-background-end {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    z-index: -1;
+  }
+
+  #{{ pageId }} .template-background-end > svg {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  #{{ pageId }} .background-dynamic-theme svg {
+    color: var(--color4) !important;
+  }
+
+  #{{ pageId }} img, #{{ pageId }} svg, #{{ pageId }} tr {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .break-inside-avoid {
+    break-inside: avoid !important;
+  }
+
+  #{{ pageId }} .logo-img {
+    width: {{ logoWidth }}px;
+    padding-bottom: 16px;
+  }
+
+  #{{ pageId }} .custom-image-img {
+    width: {{ customImageWidth }}px;
+  }
+
+  #{{ pageId }} .signature-img {
+    max-width: 100%;
+    width: auto;
+    height: 101px;
+  }
+
+  .paid-box {
+    display: flex;
+    max-width: 200px;
+    transform: translate(-50%, -50%) rotate(-14.885deg);
+    padding: 10px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    border: 2px solid rgba(255, 41, 41, 0.60);
+    color: rgba(255, 41, 41, 0.60);
+    text-align: center;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: Inter;
+    font-size: 30px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 30px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+  }
+
+  #{{ pageId }} .title-type {
+    text-align: center;
+    font-family: {{ templateSettings.style_config.titleFont }};
+    font-size: {{ templateSettings.style_config.titleSize }}px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    text-transform: uppercase;
+    /* keep the title on one line; flex centering lets a long title spill evenly into the empty side columns */
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .section-title {
+    font-family: {{ templateSettings.style_config.headingFont }};
+    font-size: {{ templateSettings.style_config.headingSize }}px;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    text-transform: uppercase;
+    margin-bottom: 0;
+  }
+
+  #{{ pageId }} .color1 {
+    color: var(--color1) !important;
+    border-color: var(--color1) !important;
+  }
+
+  #{{ pageId }} .color2 {
+    color: var(--color2) !important;
+    border-color: var(--color2) !important;
+  }
+
+  #{{ pageId }} .color3 {
+    color: var(--color3) !important;
+    border-color: var(--color3) !important;
+  }
+
+  #{{ pageId }} .color4 {
+    color: var(--color4) !important;
+    border-color: var(--color4) !important;
+  }
+
+  #{{ pageId }} .color5 {
+    color: var(--color5) !important;
+    border-color: var(--color5) !important;
+  }
+
+  #{{ pageId }} .color6 {
+    color: var(--color6) !important;
+    border-color: var(--color6) !important;
+  }
+
+  #{{ pageId }} .item-detail {
+    padding-left: 20px !important;
+  }
+
+  #{{ pageId }} .table tr, #{{ pageId }} .table td {
+    border: none !important;
+  }
+
+  #{{ pageId }} .order-list-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .social-block a {
+    text-decoration: none;
+  }
+
+  #{{ pageId }} .social-block a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  #{{ pageId }} .social-block a svg path {
+    fill: var(--color3) !important;
+  }
+
+  #{{ pageId }} .store-info-section {
+    margin-bottom: 0;
+    text-transform: none;
+  }
+
+  #{{ pageId }} .store-info p {
+    max-width: 100%;
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} p {
+    color: var(--color1) !important;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: 150%;
+    margin: 0;
+  }
+
+  #{{ pageId }} .column-container p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .notes-container {
+    margin-bottom: 57px;
+  }
+
+  #{{ pageId }} .notes-container .section-title.note {
+    margin-bottom: 0;
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+  }
+
+  #{{ pageId }} .notes-container .text-notes {
+    font-weight: 400;
+  }
+
+  #{{ pageId }} .footer-notes {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 150%;
+    margin: 7px 0;
+  }
+
+  #{{ pageId }} .additional-footer-notes {
+    font-weight: 400;
+    margin-bottom: 7px;
+  }
+
+  #{{ pageId }} .trademark {
+    text-align: center;
+    font-style: italic;
+    margin-top: 120px;
+    font-size: 10px;
+  }
+
+  #{{ pageId }} .title-column-text {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  #{{ pageId }} .total-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label .label-additional {
+    font-weight: 300;
+  }
+
+  #{{ pageId }} .table-total-items .shipping-label-row span {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  #{{ pageId }} .total-label.item-detail {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .total-value {
+    line-height: 20px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+
+  #{{ pageId }} .grandTotal-label,
+  #{{ pageId }} .netPayment-label,
+  #{{ pageId }} .balance-label,
+  #{{ pageId }} .totalRefund-label {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .grandTotal-value,
+  #{{ pageId }} .netPayment-value,
+  #{{ pageId }} .balance-value,
+  #{{ pageId }} .totalRefund-value {
+    font-feature-settings: 'liga' off, 'clig' off;
+    font-family: {{ templateSettings.style_config.textFont }};
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  #{{ pageId }} .product-name-value {
+    font-weight: 700;
+  }
+
+  #{{ pageId }} .table-order-items {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 0px;
+  }
+
+  #{{ pageId }} .table-order-items thead tr th p,
+  #{{ pageId }} .table-order-items tbody tr td p {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  #{{ pageId }} .order-list-container .table th div p,
+  #{{ pageId }} .order-list-container .table td div p {
+    max-width: 100%;
+  }
+
+  #{{ pageId }} th.color3 {
+    background-color: var(--color3);
+    -webkit-print-color-adjust: exact;
+  }
+
+  #{{ pageId }} .grandTotal-label-row.color3 td,
+  #{{ pageId }} .netPayment-label-row.color3 td,
+  #{{ pageId }} .balance-label-row.color3 td,
+  #{{ pageId }} .totalRefund-label-row.color3 td {
+    background-color: var(--color3);
+    -webkit-print-color-adjust: exact;
+  }
+
+  #{{ pageId }} .table .refundSubtotal-label-row td {
+    border-top: 1px solid !important;
+  }
+
+  #{{ pageId }} .text-left-value-container {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  #{{ pageId }} .text-center-value-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  #{{ pageId }} .text-right-value-container {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #{{ pageId }} .customer-container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 2px solid !important;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .infor-overview > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .stamp-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 24px;
+    margin-bottom: 48px;
+    page-break-inside: avoid;
+  }
+
+  #{{ pageId }} .stamp-footer-col {
+    width: 30%;
+  }
+
+  #{{ pageId }} .stamp-footer-image {
+    min-height: {{ templateSettings.other_config.stampSize | default: 120 }}px;
+    display: flex;
+    align-items: flex-end;
+    padding-left: 16px;
+  }
+
+  #{{ pageId }} .stamp-footer-image img {
+    width: {{ templateSettings.other_config.stampSize | default: 120 }}px;
+    height: auto;
+  }
+
+  #{{ pageId }} .stamp-footer-line {
+    border-top: 1px solid #000;
+    margin-top: 8px;
+  }
+
+  #{{ pageId }} .stamp-footer-col p {
+    margin: 4px 0 0 16px;
+    font-weight: bold;
+    font-family: {{ templateSettings.style_config.textFont }};
+  }
+
+  #{{ pageId }} .signature-image {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    height: 109px;
+  }
+
+  #{{ pageId }}.preview-container {
+    position: relative;
+    padding: 24px;
+    max-width: 100% !important;
+  }
+
+  #{{ pageId }} .bonus-info-order-list {
+    padding-bottom: 16px;
+    padding-left: 32px;
+  }
+
+  #{{ pageId }} .order-items-table-container {
+    border-bottom: 1px solid var(--color3) !important;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .section-header-container {
+    border-bottom: 2px solid !important;
+    padding-bottom: 26px;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .table.table-total-items .subtotal-label-row td,
+  #{{ pageId }} .table.table-total-items .totalExcludeTax-label-row td {
+    border-bottom: 1px solid !important;
+  }
+
+  #{{ pageId }} .table.table-order-items .line-item-row:last-child,
+  #{{ pageId }} .table.table-order-items .product-barcode-img-container:last-child {
+    border: none !important;
+  }
+
+  #{{ pageId }} .table-total-items {
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    table-layout: fixed;
+  }
+
+  #{{ pageId }} .footer-and-total-container {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+
+  #{{ pageId }} .footer-and-total-container > div[class*="col-"] {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 0;
+  }
+  #{{ pageId }} .half-line-row > * {
+    word-wrap: break-word;
+  }
+
+  #{{ pageId }} .half-line-row.text-end {
+    width: 50%;
+    max-width: 50%;
+    overflow: hidden;
+  }
+
+  #{{ pageId }} .table-order-items th.image-title-column,
+  #{{ pageId }} .table-order-items td.product-image {
+    width: 32px;
+    height: 32px;
+  }
+
+  #{{ pageId }} .table-order-items td.product-image .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{ pageId }} .image-product {
+    width: 24px;
+    height: 24px;
+  }
+
+  #{{  pageId }} .table.table-total-items>:not(caption)>*>* {
+    padding: 4px;
+  }
+
+  #{{  pageId }} .table.table-order-items thead tr th {
+    padding: 5px 2px 5px 2px;
+    height: min-content;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+  #{{  pageId }} .table.table-order-items tbody tr td {
+    padding: 16px 2px 16px 2px;
+    max-width: {{ 100 | divided_by: column_count }}%;
+  }
+
+  #{{ pageId }} .manually-refund {
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: bold;
+    padding: 8px 0;
+    line-height: 1;
+    margin-bottom: 16px;
+    font-size: {{ templateSettings.style_config.textSize }}px;
+    background-color: var(--color3);
+    color: var(--color6);
+    -webkit-print-color-adjust: exact;
+  }
+</style>
+
+<div id="{{ pageId }}" class="container preview-container">
+  <div class="template-background-end">
+    <div class="background-dynamic-theme">
+      <svg xmlns="http://www.w3.org/2000/svg" width="158" height="100" viewBox="0 0 158 100" fill="none">
+        <g opacity="0.5">
+          <path opacity="0.5" d="M58.3969 10.3741L90.2689 -21.7892" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M60.4818 12.4458L92.3588 -19.7175" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M62.5716 14.512L94.4487 -17.6463" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M64.6615 16.5834L96.5385 -15.5799" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M66.7513 18.6548L98.6283 -13.5085" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M68.8412 20.7264L100.718 -11.4369" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M70.931 22.7978L102.808 -9.36549" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M73.0209 24.8692L104.898 -7.29411" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M75.1107 26.9406L106.988 -5.22273" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M77.2025 29.012L109.079 -3.15135" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M79.2924 31.0834L111.169 -1.07996" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M81.3822 33.1547L113.259 0.991424" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M83.472 35.2264L115.349 3.06305" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M85.5619 37.2977L117.439 5.13443" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M87.6517 39.3691L119.529 7.20581" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M89.7416 41.4405L121.619 9.27719" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M91.8314 43.5119L123.708 11.3486" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M93.9223 45.5833L125.794 13.4199" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M96.0072 47.6498L127.884 15.4915" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M98.097 49.7212L129.974 17.5628" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+          <path opacity="0.5" d="M100.187 51.7923L132.064 19.629" stroke="var(--color4)" stroke-width="2.1221" stroke-miterlimit="10"/>
+        </g>
+        <path opacity="0.5" d="M100.073 77.6776L177.678 -0.623779L99.3763 -78.2281L21.772 0.0732967L100.073 77.6776Z" stroke="url(#paint0_linear_{{ pageId }})" stroke-opacity="0.5" stroke-width="30" stroke-miterlimit="10"/>
+        <path opacity="0.5" d="M252.976 -20.9281C261.008 -12.8321 261.008 0.288118 252.976 8.38403L168.104 93.9281C160.072 102.024 147.056 102.024 139.024 93.9281C130.992 85.8321 130.992 72.7119 139.024 64.616L223.891 -20.9281C231.923 -29.024 244.944 -29.024 252.976 -20.9281Z" fill="url(#paint1_linear_{{ pageId }})"/>
+        <defs>
+          <linearGradient id="paint0_linear_{{ pageId }}" x1="110.345" y1="-0.192847" x2="65.6942" y2="78.0076" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--color4)"/>
+            <stop offset="1" stop-color="white"/>
+          </linearGradient>
+          <linearGradient id="paint1_linear_{{ pageId }}" x1="252.974" y1="-20.9294" x2="138.12" y2="93.0151" gradientUnits="userSpaceOnUse">
+            <stop stop-color="white"/>
+            <stop offset="1" stop-color="var(--color4)" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  </div>
+  <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
+    <header>
+      <div class="container">
+        <div class="row align-items-start">
+          <!-- Left Column -->
+          <div class="col-3 text-start"></div>
+          <!-- Center Column -->
+          <div class="col-6 text-center store-info">
+            {% if templateSettings.heading_config.showLogo %}
+              {% if templateLogo != empty %}
+                {% if templateLogo contains 'blob:'
+                  or templateLogo contains 'https://'
+                  or templateLogo contains 'http://'
+                %}
+                  <img src="{{ templateLogo }}" alt="logo" class="logo-img" />
+                {% else %}
+                  <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img" />
+                {% endif %}
+              {% endif %}
+            {% endif %}
+            <div class="{{ templateSettings.template_static_config.colorSettings.titleType }} title-type">
+              {{ title }}
+            </div>
+            {% assign storeName = templateSettings.heading_config.storeName
+              | default: generalSettings.storeName
+              | strip
+            %}
+            {% assign storeAddress = templateSettings.heading_config.address
+              | default: generalSettings.address
+              | strip
+            %}
+            {% assign storeCompanyName = templateSettings.heading_config.companyName
+              | default: generalSettings.companyName
+              | strip
+            %}
+            {% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+            {% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+            {% assign storeZipCode = templateSettings.heading_config.zipCode
+              | default: generalSettings.zipCode
+              | strip
+            %}
+            {% assign storeTaxNumber = templateSettings.heading_config.taxNumber
+              | default: generalSettings.taxNumber
+              | strip
+            %}
+            {% assign storeDomain = templateSettings.heading_config.storeDomain
+              | default: generalSettings.storeDomain
+              | strip
+            %}
+            {% assign storeRegistrationNumber = templateSettings.heading_config.registrationNumber
+              | default: generalSettings.registrationNumber
+              | strip
+            %}
+            {% assign storeAdditionalInfo = templateSettings.heading_config.additionalInfo
+              | default: generalSettings.additionalInfo
+              | strip
+            %}
+
+            {% if storeEmail != empty and templateSettings.heading_config.isShowEmail %}
+              {% assign emailZip = storeEmail %}
+            {% endif %}
+            {% if storeZipCode != empty and templateSettings.heading_config.isShowZipCode %}
+              {% if emailZip and emailZip != empty %}
+                {% assign emailZip = emailZip | append: ' | ' %}
+              {% endif %}
+              {% assign emailZip = emailZip | append: storeZipCode %}
+            {% endif %}
+            {% assign emailZip = emailZip | strip %}
+
+            {% if storeRegistrationNumber != empty and templateSettings.heading_config.isShowRegistrationNumber %}
+              {% assign taxRegistrationNumber = storeRegistrationNumber %}
+            {% endif %}
+            {% if storeTaxNumber != empty and templateSettings.heading_config.isShowTaxNumber %}
+              {% if taxRegistrationNumber and taxRegistrationNumber != empty %}
+                {% assign taxRegistrationNumber = taxRegistrationNumber | append: ' | ' %}
+              {% endif %}
+              {% assign taxRegistrationNumber = taxRegistrationNumber | append: storeTaxNumber %}
+            {% endif %}
+            {% assign taxRegistrationNumber = taxRegistrationNumber | strip %}
+
+            {% if storeName != empty and templateSettings.heading_config.isShowStoreName %}
+              <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title store-info-section">
+                {{ storeName }}
+              </h3>
+            {% endif %}
+            {% if storeCompanyName != empty and templateSettings.heading_config.isShowCompanyName %}
+              <p class="company-name">
+                {{ storeCompanyName }}
+              </p>
+            {% endif %}
+            {% if storeAddress != empty and templateSettings.heading_config.isShowAddress %}
+              <p class="address">
+                {{ storeAddress }}
+              </p>
+            {% endif %}
+            {% if emailZip and emailZip != '' %}
+              <p class="email-zip">{{ emailZip }}</p>
+            {% endif %}
+            {% if storeDomain != empty and templateSettings.heading_config.isShowStoreDomain %}
+              <p class="store-domain">
+                {{ storeDomain }}
+              </p>
+            {% endif %}
+            {% if storePhone != empty and templateSettings.heading_config.isShowPhone %}
+              <p class="phone">
+                {{ storePhone }}
+              </p>
+            {% endif %}
+            {% if taxRegistrationNumber and taxRegistrationNumber != '' %}
+              <p class="tax-registration-number">{{ taxRegistrationNumber }}</p>
+            {% endif %}
+            {% if storeAdditionalInfo != empty and templateSettings.heading_config.isShowAdditionalInfo %}
+              <p class="additional-info">
+                {{ storeAdditionalInfo }}
+              </p>
+            {% endif %}
+          </div>
+          <!-- Right Column -->
+          <div class="col-3 text-end"></div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  {% if customer.name and templateSettings.customer_config.isShowCustomerName %}
+    {% assign customerInfo = customer.name %}
+  {% endif %}
+  {% if customer.email and templateSettings.customer_config.isShowCustomerEmail %}
+    {% if customerInfo != '' %}
+      {% assign customerInfo = customerInfo | append: ' | ' %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.email %}
+  {% endif %}
+  {% if customer.phone and templateSettings.customer_config.isShowCustomerPhone %}
+    {% if customerInfo != '' %}
+      {% assign customerInfo = customerInfo | append: ' | ' %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.phone %}
+  {% endif %}
+  {% if templateSettings.customer_config.isShowCustomerMetafields %}
+    {% if customerInfo != '' %}
+      {% assign customerInfo = customerInfo | append: ' | ' %}
+    {% endif %}
+    {% assign hasTargetMetafield = false %}
+    {% assign targetMetafieldValue = '' %}
+    {% for dataMetafield in customer.dataMetafields %}
+      {% if dataMetafield.namespace == 'magestore' and dataMetafield.key == 'example' %}
+        {% assign hasTargetMetafield = true %}
+        {% assign targetMetafieldValue = dataMetafield.value %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+    {% if hasTargetMetafield %}
+      {% assign customerInfo = customerInfo | append: targetMetafieldValue %}
+    {% else %}
+      {% if templateSettings.customer_config.customerMetafieldsChoiceListSelected == 'all' %}
+        {% for dataMetafield in customer.dataMetafields %}
+          {% if not forloop.first %}
+            {% assign customerInfo = customerInfo | append: ' | ' %}
+          {% endif %}
+          {% assign customerMetafield = '' %}
+          {% if dataMetafield.format == 'date_time' %}
+            {% for item in dataMetafield.value %}
+              {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+              {% if forloop.first %}
+                {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+              {% else %}
+                {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% assign customerMetafield = dataMetafield.value %}
+          {% endif %}
+          {% assign customerInfo = customerInfo | append: customerMetafield %}
+        {% endfor %}
+      {% else %}
+        {% assign filteredItemCount = 0 %}
+        {% for dataMetafield in customer.dataMetafields %}
+          {% assign fullKeyMetafield = dataMetafield.namespace | append: '.' | append: dataMetafield.key %}
+          {% if templateSettings.customer_config.customerMetafieldsChoiceListSelected == 'exclude' %}
+            {%
+              if not templateSettings.customer_config.customerMetafieldsSelected contains dataMetafield.key
+              and not templateSettings.customer_config.customerMetafieldsSelected contains fullKeyMetafield
+            %}
+              {% if filteredItemCount > 0 %}
+                {% assign customerInfo = customerInfo | append: ' | ' %}
+              {% endif %}
+              {% assign customerMetafield = '' %}
+              {% if dataMetafield.format == 'date_time' %}
+                {% for item in dataMetafield.value %}
+                  {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                  {% if forloop.first %}
+                    {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+                  {% else %}
+                    {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                {% assign customerMetafield = dataMetafield.value %}
+              {% endif %}
+              {% assign customerInfo = customerInfo | append: customerMetafield %}
+              {% assign filteredItemCount = filteredItemCount | plus: 1 %}
+            {% endif %}
+          {% else %}
+            {% if templateSettings.customer_config.customerMetafieldsSelected contains dataMetafield.key
+              or templateSettings.customer_config.customerMetafieldsSelected contains fullKeyMetafield
+            %}
+              {% if filteredItemCount > 0 %}
+                {% assign customerInfo = customerInfo | append: ' | ' %}
+              {% endif %}
+              {% assign customerMetafield = '' %}
+              {% if dataMetafield.format == 'date_time' %}
+                {% for item in dataMetafield.value %}
+                  {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                  {% if forloop.first %}
+                    {% capture customerMetafield %}{{ formattedDateTime }}{% endcapture %}
+                  {% else %}
+                    {% capture customerMetafield %}{{ customerMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                {% assign customerMetafield = dataMetafield.value %}
+              {% endif %}
+              {% assign customerInfo = customerInfo | append: customerMetafield %}
+              {% assign filteredItemCount = filteredItemCount | plus: 1 %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+  {% if customer.addressPostcode and templateSettings.customer_config.isShowCustomerAddressPostcode %}
+    {% if customerInfo != '' %}
+      {% assign customerInfo = customerInfo | append: ' | ' %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customer.addressPostcode %}
+  {% endif %}
+
+  {% if customerTaxNumber != blank and templateSettings.customer_config.isShowTaxNumber %}
+    {% if customerInfo != '' %}
+      {% assign customerInfo = customerInfo | append: ' | ' %}
+    {% endif %}
+    {% assign customerInfo = customerInfo | append: customerTaxNumber %}
+  {% endif %}
+
+  {% assign customerInfo = customerInfo | strip %}
+  {% assign firstCharacterCustomer = customerInfo | slice: 0 %}
+  {% if firstCharacterCustomer and firstCharacterCustomer == '|' %}
+    {% assign customerInfo = customerInfo | remove_first: '|' %}
+  {% endif %}
+  {% if customerInfo and customerInfo != '' %}
+    <div class="customer-container {{ templateSettings.template_static_config.colorSettings.customerContainer }}">
+      <span class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
+        {{- label.customerSectionText -}}
+      </span>
+      <p class="{{ templateSettings.template_static_config.colorSettings.customerInfo }} customer-info">
+        {{ customerInfo }}
+      </p>
+    </div>
+  {% endif %}
+
+  {% assign alignmentOrderOverview = templateAlignment.orderOverview | default: defaultAlignment %}
+  {% assign alignmentShipping = templateAlignment.shipping | default: defaultAlignment %}
+  {% assign alignmentPayment = templateAlignment.payment | default: defaultAlignment %}
+
+  {% assign isShowOverview = templateSettings.order_config.isShowOrderAmount
+    or templateSettings.order_config.isShowDocumentNumber
+    or templateSettings.order_config.isShowOrderNumber
+    or templateSettings.order_config.isShowPurchaseOrderNumber
+    or templateSettings.order_config.isShowOrderDate
+    or templateSettings.order_config.isShowDueDate
+    or templateSettings.order_config.isShowCreatedAt
+    or templateSettings.order_config.isShowFulfillBy
+    or templateSettings.order_config.isShowRefundDate
+    or templateSettings.order_config.isShowOrderMetaFields
+    or templateSettings.order_config.isShowOrderTags
+    or templateSettings.order_config.isShowOrderAdditionalDetails
+    or templateSettings.order_config.isShowOrderEmail %}
+  {% assign isShowShipping = templateSettings.shipping_config.isShowShippingAddress
+    or templateSettings.shipping_config.isShowCustomerPhone
+    or templateSettings.shipping_config.isShowCustomerEmail
+    or templateSettings.shipping_config.isShowShippingAddress %}
+  {% assign isShowPayment = templateSettings.payment_config.isShowPaymentAddress
+    or templateSettings.payment_config.isShowPaymentMethod
+    or templateSettings.payment_config.isShowCard %}
+
+  {% assign numberColumn = 0 %}
+  {% if isShowOverview %}
+    {% assign numberColumn = numberColumn | plus: 1 %}
+  {% endif %}
+  {% if isShowShipping %}
+    {% assign numberColumn = numberColumn | plus: 1 %}
+  {% endif %}
+  {% if isShowPayment %}
+    {% assign numberColumn = numberColumn | plus: 1 %}
+  {% endif %}
+
+  {% if numberColumn == 1 %}
+    {% assign alignmentOrderOverview = defaultAlignment %}
+    {% assign alignmentShipping = defaultAlignment %}
+    {% assign alignmentPayment = defaultAlignment %}
+  {% endif %}
+
+  {% if numberColumn == 2 %}
+    {% if isShowShipping %}
+      {% if isShowOverview != true and isShowPayment == true %}
+        {% assign alignmentShipping = alignmentOrderOverview %}
+      {% endif %}
+      {% if isShowPayment != true and isShowOverview == true and templateAlignment.payment %}
+        {% assign alignmentShipping = templateAlignment.payment %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+
+  <div class="row infor-overview">
+    {% if isShowOverview %}
+      <div class="col-{{ 12 | divided_by: numberColumn }} mx-auto text-{{ alignmentOrderOverview }} column-container">
+        {% if documentType == 'invoice' %}
+          {% assign customDocumentNumber = customInvoiceNumber %}
+        {% elsif documentType == 'refund' %}
+          {% assign customDocumentNumber = refund.customRefundNumber %}
+        {% endif %}
+        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title order-overview-section">
+          {{ label.orderOverviewText }}
+        </h3>
+        {% if templateSettings.order_config.isShowOrderAmount %}
+          <p class="order-amount">{{ label.amountText }}: {{ order.total }}</p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowDocumentNumber %}
+          <p
+            class="document-name"
+            id="document-number-placeholder-{{ documentId }}"
+            data-order-id="{{ order.id }}"
+            data-order-name="{{ order.name }}"
+            data-custom-document-number="{{ customDocumentNumber }}"
+            data-prefix="{{ templateSettings.order_config.prefixDocumentNumber }}"
+            data-suffix="{{ templateSettings.order_config.suffixDocumentNumber }}"
+            data-label="{{ documentNumberText }}"
+          >
+            {{ documentNumberText }}:
+            {{ templateSettings.order_config.prefixDocumentNumber }}
+            {{- customDocumentNumber | default: order.name -}}
+            {{ templateSettings.order_config.suffixDocumentNumber }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowOrderNumber %}
+          <p class="order-number">
+            {{ label.orderNumberText }}: {{ templateSettings.order_config.prefixOrder -}}
+            {{- order.name -}}
+            {{- templateSettings.order_config.suffixOrder }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowPurchaseOrderNumber and po.name != blank %}
+          <p class="po-number">{{ label.poNumberText }}: {{ po.name }}</p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowOrderDate %}
+          <p class="order-date-format">
+            {{ label.orderDateText }}: {{ order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowDueDate %}
+          <p class="due-date-format">
+            {{ label.dueDateText }}: {{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowCreatedAt %}
+          {% assign createdAt = firstCreated[documentType] %}
+          {% if documentType == 'refund' %}
+            {% assign createdAt = refund.firstCreated %}
+          {% endif %}
+          <p class="created-at-format">
+            {{ label.createdAtText }}: {{ createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowFulfillBy %}
+          <p class="fulfill-by-format">
+            {{ label.fulfillByText }}: {{ order.fulfillBy | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowRefundDate %}
+          <p class="refund-date-format">
+            {{ label.refundDateText }}: {{ refund.refundDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}
+          </p>
+        {% endif %}
+        {% if templateSettings.order_config.isShowOrderMetaFields %}
+          {% assign hasTargetMetafield = false %}
+          {% assign targetMetafieldValue = '' %}
+          {% for dataMetafield in order.dataMetafields %}
+            {% if dataMetafield.namespace == 'magestore' and dataMetafield.key == 'example' %}
+              {% assign hasTargetMetafield = true %}
+              {% assign targetMetafieldValue = dataMetafield.value %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          {% if hasTargetMetafield %}
+            <p class="order-metafields">{{ targetMetafieldValue }}</p>
+          {% else %}
+            {% if templateSettings.order_config.orderMetafieldsChoiceListSelected == 'all' %}
+              {% for dataMetafield in order.dataMetafields %}
+                {% assign orderMetafield = '' %}
+                {% if dataMetafield.format == 'date_time' %}
+                  {% for item in dataMetafield.value %}
+                    {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                    {% if forloop.first %}
+                      {% capture orderMetafield %}{{ formattedDateTime }}{% endcapture %}
+                    {% else %}
+                      {% capture orderMetafield %}{{ orderMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  {% assign orderMetafield = dataMetafield.value %}
+                {% endif %}
+                <p class="order-metafields">{{ orderMetafield }}</p>
+              {% endfor %}
+            {% else %}
+              {% for dataMetafield in order.dataMetafields %}
+                {% assign fullKeyMetafield = dataMetafield.namespace | append: '.' | append: dataMetafield.key %}
+                {% if templateSettings.order_config.orderMetafieldsChoiceListSelected == 'exclude' %}
+                  {%
+                    if not templateSettings.order_config.orderMetafieldsSelected contains dataMetafield.key
+                    and not templateSettings.order_config.orderMetafieldsSelected contains fullKeyMetafield
+                  %}
+                    {% assign orderMetafield = '' %}
+                    {% if dataMetafield.format == 'date_time' %}
+                      {% for item in dataMetafield.value %}
+                        {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                        {% if forloop.first %}
+                          {% capture orderMetafield %}{{ formattedDateTime }}{% endcapture %}
+                        {% else %}
+                          {% capture orderMetafield %}{{ orderMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      {% assign orderMetafield = dataMetafield.value %}
+                    {% endif %}
+                    <p class="order-metafields">{{ orderMetafield }}</p>
+                  {% endif %}
+                {% else %}
+                  {% if templateSettings.order_config.orderMetafieldsSelected contains dataMetafield.key
+                    or templateSettings.order_config.orderMetafieldsSelected contains fullKeyMetafield
+                  %}
+                    {% assign orderMetafield = '' %}
+                    {% if dataMetafield.format == 'date_time' %}
+                      {% for item in dataMetafield.value %}
+                        {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                        {% if forloop.first %}
+                          {% capture orderMetafield %}{{ formattedDateTime }}{% endcapture %}
+                        {% else %}
+                          {% capture orderMetafield %}{{ orderMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      {% assign orderMetafield = dataMetafield.value %}
+                    {% endif %}
+                    <p class="order-metafields">{{ orderMetafield }}</p>
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+        {% endif %}
+
+        {% if templateSettings.order_config.isShowOrderAdditionalDetails %}
+          {% if order.additionalDetails == 'Additional details example' %}
+            <p class="additional-details-value">{{ order.additionalDetails }}</p>
+          {% else %}
+            {% if templateSettings.order_config.additionalChoiceListSelected == 'all' %}
+              {% for additional in order.additionalDetails %}
+                <p class="additional-details-value">{{ additional.key }}: {{ additional.value }}</p>
+              {% endfor %}
+            {% else %}
+              {% for additional in order.additionalDetails %}
+                {% if templateSettings.order_config.additionalChoiceListSelected == 'exclude' %}
+                  {% if not templateSettings.order_config.additionalDetailsSelected contains additional.key %}
+                    <p class="additional-details-value">{{ additional.key }}: {{ additional.value }}</p>
+                  {% endif %}
+                {% else %}
+                  {% if templateSettings.order_config.additionalDetailsSelected contains additional.key %}
+                    <p class="additional-details-value">{{ additional.key }}: {{ additional.value }}</p>
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+        {% endif %}
+        {% if templateSettings.order_config.isShowOrderTags %}
+          <p class="order-tags">{{ order.tags }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if isShowShipping %}
+      <div class="col-{{ 12 | divided_by: numberColumn }} mx-auto text-{{ alignmentShipping }} column-container">
+        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title shipping-section">
+          {{ label.shippingAddress.title }}
+        </h3>
+        {% if templateSettings.shipping_config.isShowShippingAddress %}
+          <p class="customer-name">{{ shippingAddress.customerName }}</p>
+          <p class="company-name">{{ shippingAddress.company }}</p>
+        {% endif %}
+        {% if templateSettings.shipping_config.isShowCustomerPhone %}
+          <p class="phone">{{ shippingAddress.phone }}</p>
+        {% endif %}
+        {% if templateSettings.shipping_config.isShowCustomerEmail %}
+          <p class="email">{{ shippingAddress.email }}</p>
+        {% endif %}
+        {% if templateSettings.shipping_config.isShowShippingAddress %}
+          <p class="address">{{ shippingAddress.address }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if isShowPayment %}
+      <div class="col-{{ 12 | divided_by: numberColumn }} mx-auto text-{{ alignmentPayment }} column-container">
+        <h3 class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title payment-info">
+          {{ label.paymentInfo.title }}
+        </h3>
+        {% if templateSettings.payment_config.isShowPaymentAddress %}
+          <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
+          <p class="company-label">{{ paymentInfo.company }}</p>
+          <p class="address-label">{{ paymentInfo.address }}</p>
+        {% endif %}
+        {% if templateSettings.payment_config.isShowPaymentMethod %}
+          <p class="payment-label">{{ paymentInfo.paymentMethod }}</p>
+        {% endif %}
+        {% if templateSettings.payment_config.isShowCard %}
+          <p class="card-label">{{ paymentInfo.cardType }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="order-list-container">
+    <div class="order-items-table-container">
+      <table class="table table-items table-order-items">
+        <thead>
+          <tr class="table-header">
+            {% if templateSettings.product_config.isShowProductImage %}
+              <th
+                class="image-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}"
+              ></th>
+            {% endif %}
+            <th class="item-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+              <div class="text-left-value-container">
+                <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                  {{ label.itemsLabel }}
+                </p>
+              </div>
+            </th>
+            {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+              <th class="fulfillmentLocation-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-left-value-container">
+                  <p class="text-start title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.fulfillmentLocationLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductQuantity %}
+              <th class="qty-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-center-value-container">
+                  <p class="text-center title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.qtyLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductUnitPrice %}
+              <th class="unit-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.unitPriceLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+              <th class="unit-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.compareAtPriceLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductPrice %}
+              <th class="price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.priceLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductDiscount %}
+              <th class="discount-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.discountLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTax %}
+              <th class="tax-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.taxLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTaxAmount %}
+              <th class="tax-amount-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.taxAmountLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+              <th class="price-excl-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.priceExcludeTaxLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+            {% if templateSettings.product_config.isShowProductTotal %}
+              <th class="total-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
+                <div class="text-right-value-container">
+                  <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
+                    {{ label.lineItems.totalLabel }}
+                  </p>
+                </div>
+              </th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+            <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+              {% if templateSettings.product_config.isShowProductImage %}
+                {% if item.image %}
+                  <td class="product-image">
+                    <p>
+                      <img src="{{ item.image }}" alt="{{ item.name }}" class="image-product" />
+                    </p>
+                  </td>
+                {% else %}
+                  <td class="product-image">
+                    <p>
+                      <div class="wrap-svg-product">
+                        <svg width="24" height="24" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M4.26667 4.16667H15.725L14.9417 3.33333H4.94167L4.26667 4.16667ZM17.1167 4.35833C17.3583 4.64167 17.5 5 17.5 5.41667V15.8333C17.5 16.2754 17.3244 16.6993 17.0118 17.0118C16.6993 17.3244 16.2754 17.5 15.8333 17.5H4.16667C3.72464 17.5 3.30072 17.3244 2.98816 17.0118C2.67559 16.6993 2.5 16.2754 2.5 15.8333V5.41667C2.5 5 2.64167 4.64167 2.88333 4.35833L4.03333 2.95833C4.26667 2.675 4.60833 2.5 5 2.5H15C15.3917 2.5 15.7333 2.675 15.9583 2.95833L17.1167 4.35833ZM5 15H10V12.5H5V15Z" fill="#FFDAA7"/>
+                          <path fill-rule="evenodd" clip-rule="evenodd" d="M15.8435 2.8327C15.7815 2.77366 15.7134 2.72137 15.6402 2.67676C15.4548 2.56381 15.2365 2.5 15 2.5H5C4.98043 2.5 4.96098 2.50044 4.94167 2.5013C4.67453 2.51328 4.43267 2.60725 4.23534 2.76121C4.16142 2.81888 4.09374 2.88498 4.03333 2.95833L2.88333 4.35833C2.69146 4.58328 2.56263 4.85551 2.51768 5.16667C2.50602 5.24743 2.5 5.33081 2.5 5.41667V15.8333C2.5 16.2754 2.67559 16.6993 2.98816 17.0118C3.30072 17.3244 3.72464 17.5 4.16667 17.5H15.8333C16.2754 17.5 16.6993 17.3244 17.0118 17.0118C17.3244 16.6993 17.5 16.2754 17.5 15.8333V5.41667C17.5 5.33081 17.494 5.24743 17.4823 5.16667C17.4374 4.85551 17.3085 4.58328 17.1167 4.35833L15.9583 2.95833C15.9512 2.94934 15.9439 2.94045 15.9365 2.93167C15.9073 2.89689 15.8763 2.86386 15.8435 2.8327ZM3.54588 5.16667H16.4541C16.4835 5.23835 16.5 5.32045 16.5 5.41667V15.8333C16.5 16.0101 16.4298 16.1797 16.3047 16.3047C16.1797 16.4298 16.0101 16.5 15.8333 16.5H4.16667C3.98986 16.5 3.82029 16.4298 3.69526 16.3047C3.57024 16.1797 3.5 16.0101 3.5 15.8333V5.41667C3.5 5.32045 3.51646 5.23835 3.54588 5.16667ZM4.26667 4.16667L4.94167 3.33333H14.9417L15.725 4.16667H4.26667ZM4 16V11.5H11V16H4ZM10 15H5V12.5H10V15Z" fill="#BA8973"/>
+                        </svg>
+                      </div>
+                    </p>
+                  </td>
+                {% endif %}
+              {% endif %}
+              <td class="column-product-info">
+                <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">
+                  {{ item.name }}
+                </p>
+                {% if templateSettings.product_config.isShowDescription %}
+                  <p class="text-start description-value">{{ item.description }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowSku %}
+                  <p class="text-start sku-value">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductWeight %}
+                  <p class="text-start weight-value">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductVariantName %}
+                  <p class="text-start variant-value">{{ item.variantName }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductVendor %}
+                  <p class="text-start vendor-value">{{ label.lineItems.vendorLabel }}: {{ item.vendor }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductCountryRegion %}
+                  <p class="text-start country-region-value">
+                    {{ label.lineItems.countryRegionLabel }}: {{ item.countryRegion }}
+                  </p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductMetafields %}
+                  {% assign hasTargetMetafield = false %}
+                  {% assign targetMetafieldValue = '' %}
+                  {% for dataMetafield in item.dataMetafields %}
+                    {% if dataMetafield.namespace == 'magestore' and dataMetafield.key == 'example' %}
+                      {% assign hasTargetMetafield = true %}
+                      {% assign targetMetafieldValue = dataMetafield.value %}
+                      {% break %}
+                    {% endif %}
+                  {% endfor %}
+                  {% if hasTargetMetafield %}
+                    <p class="text-start metafields-value">{{ targetMetafieldValue }}</p>
+                  {% else %}
+                    {% if templateSettings.product_config.productMetafieldsChoiceListSelected == 'all' %}
+                      {% for dataMetafield in item.dataMetafields %}
+                        {% assign itemMetafield = '' %}
+                        {% if dataMetafield.format == 'date_time' %}
+                          {% for item in dataMetafield.value %}
+                            {% assign formattedDateTime = item | date: dateTimeFormat, reversedTimezoneOffsetMinutes %}
+                            {% if forloop.first %}
+                              {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemMetafield = dataMetafield.value %}
+                        {% endif %}
+                        <p class="text-start metafields-value">{{ itemMetafield }}</p>
+                      {% endfor %}
+                    {% else %}
+                      {% for dataMetafield in item.dataMetafields %}
+                        {% assign fullKeyMetafield = dataMetafield.namespace
+                          | append: '.'
+                          | append: dataMetafield.key
+                        %}
+                        {% if templateSettings.product_config.productMetafieldsChoiceListSelected == 'exclude' %}
+                          {%
+                            if not templateSettings.product_config.productMetafieldsSelected contains dataMetafield.key
+                            and not templateSettings.product_config.productMetafieldsSelected contains fullKeyMetafield
+                          %}
+                            {% assign itemMetafield = '' %}
+                            {% if dataMetafield.format == 'date_time' %}
+                              {% for item in dataMetafield.value %}
+                                {% assign formattedDateTime = item
+                                  | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                                %}
+                                {% if forloop.first %}
+                                  {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                                {% else %}
+                                  {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                                {% endif %}
+                              {% endfor %}
+                            {% else %}
+                              {% assign itemMetafield = dataMetafield.value %}
+                            {% endif %}
+                            <p class="text-start metafields-value">{{ itemMetafield }}</p>
+                          {% endif %}
+                        {% else %}
+                          {% if templateSettings.product_config.productMetafieldsSelected contains dataMetafield.key
+                            or templateSettings.product_config.productMetafieldsSelected contains fullKeyMetafield
+                          %}
+                            {% assign itemMetafield = '' %}
+                            {% if dataMetafield.format == 'date_time' %}
+                              {% for item in dataMetafield.value %}
+                                {% assign formattedDateTime = item
+                                  | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                                %}
+                                {% if forloop.first %}
+                                  {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                                {% else %}
+                                  {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                                {% endif %}
+                              {% endfor %}
+                            {% else %}
+                              {% assign itemMetafield = dataMetafield.value %}
+                            {% endif %}
+                            <p class="text-start metafields-value">{{ itemMetafield }}</p>
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+                {% if templateSettings.product_config.isShowCommercialInvoiceHsCode %}
+                  <p class="text-start hs-code">{{ label.lineItems.hsCodeLabel }}: {{ item.hsCode }}</p>
+                {% endif %}
+                {% if templateSettings.product_config.isShowProductCustomAttributes %}
+                  {% if item.customAttributes == 'Attribute example' %}
+                    <p class="text-start attribute-value">{{ item.customAttributes }}</p>
+                  {% else %}
+                    {% if templateSettings.product_config.attributesChoiceListSelected == 'all' %}
+                      {% for attribute in item.customAttributes %}
+                        <p class="text-start attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                      {% endfor %}
+                    {% else %}
+                      {% for attribute in item.customAttributes %}
+                        {% if templateSettings.product_config.attributesChoiceListSelected == 'exclude' %}
+                          {% if not templateSettings.product_config.customAttributesSelected contains attribute.key %}
+                            <p class="text-start attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                          {% endif %}
+                        {% else %}
+                          {% if templateSettings.product_config.customAttributesSelected contains attribute.key %}
+                            <p class="text-start attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              </td>
+              {% if templateSettings.product_config.isShowProductFulfillmentLocation %}
+                <td>
+                  {% for location in item.fulfillmentLocation %}
+                    <div class="text-left-value-container">
+                      <p class="text-start fulfillmentLocation-value">
+                        {{ location -}}
+                        {%- unless forloop.last %}, {% endunless %}
+                      </p>
+                    </div>
+                  {% endfor %}
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductQuantity %}
+                <td>
+                  <div class="text-center-value-container">
+                    <p class="text-center qty-value">{{ item.qty }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductUnitPrice %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end unit-price-value">{{ item.unitPrice }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductCompareAtPrice %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end unit-price-value{% if templateSettings.product_config.isShowProductCompareAtPriceStrikethrough %} strikethrough{% endif %}">
+                      {{ item.compareAtPrice }}
+                    </p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductPrice %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end price-value">{{ item.price }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductDiscount %}
+                <td>
+                  <div class="text-right-value-container">
+                    <div class="wrapper-discount-tags">
+                      {% if templateSettings.product_config.isShowProductDiscountTag and item.discounts.size > 0 %}
+                        {% for discountTag in item.discounts %}
+                          <p class="text-end discount-value">
+                            <span class="d-block">{{ discountTag.title }}</span>
+                            <span class="d-block">{{ discountTag.valuePositive }}</span>
+                          </p>
+                        {% endfor %}
+                      {% else %}
+                        <p class="text-end discount-value">{{ item.discount }}</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTax %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end tax-description-value">{{ item.taxDescription }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTaxAmount %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end tax-amount-value">{{ item.taxAmount }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductPriceExcludeTax %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end price-excl-tax-value">{{ item.priceExcludeTax }}</p>
+                  </div>
+                </td>
+              {% endif %}
+              {% if templateSettings.product_config.isShowProductTotal %}
+                <td>
+                  <div class="text-right-value-container">
+                    <p class="text-end price-row-total-value">{{ item.rowTotal }}</p>
+                  </div>
+                </td>
+              {% endif %}
+            </tr>
+            {% if templateSettings.product_config.isShowProductBarcode and item.barcode %}
+              <tr class="product-barcode-img-container {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
+                <td colspan="{{ column_count }}" class="barcode-cell">
+                  <p class="text-start barcode-img">
+                    {{
+                      item.barcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: colorProductCode,
+                        background: 'transparent',
+                        fontSize: 12,
+                        height: 30,
+                        margin: 0,
+                        marginBottom: 4,
+                        width: 1,
+                        textMargin: -1,
+                        displayValue: true
+                      | raw
+                    }}
+                  </p>
+                </td>
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if templateSettings.product_config.isShowProductTotalWeight
+        or templateSettings.product_config.isShowProductTotalQuantity
+      %}
+        <div class="bonus-info-order-list {{ templateSettings.template_static_config.colorSettings.bonusInfoOrderList }}">
+          {% if templateSettings.product_config.isShowProductTotalWeight %}
+            <div class="total-weight-container">
+              <p class="total-weight-label {{ templateSettings.template_static_config.colorSettings.totalWeightQtyLabel }}">
+                {{ label.totalWeightLabel }}:
+              </p>
+              <p class="total-weight-value {{ templateSettings.template_static_config.colorSettings.totalWeightQtyValue }}">
+                {{ totalWeight }}
+              </p>
+            </div>
+          {% endif %}
+          {% if templateSettings.product_config.isShowProductTotalQuantity %}
+            <div class="total-quantity-container">
+              <p class="total-quantity-label {{ templateSettings.template_static_config.colorSettings.totalWeightQtyLabel }}">
+                {{ label.totalQuantityLabel }}:
+              </p>
+              <p class="total-quantity-value {{ templateSettings.template_static_config.colorSettings.totalWeightQtyValue }}">
+                {{ totalQuantityOrdered }}
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="row footer-and-total-container">
+    <div class="col-6 mx-auto text-start half-line-row">
+      {% if templateSettings.other_config.isShowOrderNotes %}
+        <div class="notes-container">
+          <h3 class="{{ templateSettings.template_static_config.colorSettings.notesTitle }} section-title note">
+            {{ label.notesText }}
+          </h3>
+          <p class="{{ templateSettings.template_static_config.colorSettings.notesText }} text-notes">
+            {{ order.notes }}
+          </p>
+        </div>
+      {% endif %}
+
+      {% if templateSettings.other_config.isShowOrderBarcode %}
+        {% if templateSettings.other_config.barcodeType == 'custom_image' %}
+          {% if templateSettings.other_config.customImageUrl != empty %}
+            {% if templateSettings.other_config.customImageUrl contains 'blob:'
+              or templateSettings.other_config.customImageUrl contains 'https://'
+              or templateSettings.other_config.customImageUrl contains 'http://'
+            %}
+              <img src="{{ templateSettings.other_config.customImageUrl }}" alt="image" class="custom-image-img" />
+            {% else %}
+              <img
+                src="{{ baseUrl }}{{ templateSettings.other_config.customImageUrl }}"
+                alt="image"
+                class="custom-image-img"
+              />
+            {% endif %}
+          {% endif %}
+        {% else %}
+          <div class="order-barcode-img">
+            {% if templateSettings.other_config.barcodeType == 'QR' %}
+              {{ documentSymbolContent | ms_qr: color: colorOrderCode, width: 56, margin: 0 | raw }}
+            {% else %}
+              {{
+                documentSymbolContent
+                | ms_barcode:
+                  format: templateSettings.other_config.barcodeType,
+                  lineColor: colorOrderCode,
+                  background: 'transparent',
+                  fontSize: 20,
+                  height: 80,
+                  margin: 0,
+                  marginBottom: 5,
+                  width: 2,
+                  textMargin: 0,
+                  displayValue: true
+                | raw
+              }}
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+      {% if templateSettings.other_config.isShowFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentFooterNotesDetail %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.footerNotes }} footer-notes">
+            {{ templateSettings.other_config.footerNotesDetail }}
+          </p>
+        {% else %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.footerNotes }} footer-notes">
+            {{ label.thankYouText }}
+          </p>
+        {% endif %}
+      {% endif %}
+      {% if templateSettings.other_config.isShowAdditionalFooterNotes %}
+        {% if templateSettings.other_config.enableCustomContentAdditionalFooterNotes %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.additionalFooterNotesDetail }} additional-footer-notes">
+            {{ templateSettings.other_config.additionalFooterNotesDetail }}
+          </p>
+        {% else %}
+          <p class="{{ templateSettings.template_static_config.colorSettings.additionalFooterNotesDetail }} additional-footer-notes">
+            {{ label.additionalFooterNotesDetail }}
+          </p>
+        {% endif %}
+      {% endif %}
+
+      {% assign socialPlatforms = 'facebookLink, googlePlusLink, instagramLink, twitterLink, tiktokLink, linkedInLink, youtubeLink, pinterestLink'
+        | split: ', '
+      %}
+      {% assign socialLinks = templateSettings.other_config %}
+
+      {% assign targetFacebook = '_blank' %}
+      {% assign targetGooglePlusUrls = '_blank' %}
+      {% assign targetInstagramUrls = '_blank' %}
+      {% assign targetTwitterUrls = '_blank' %}
+      {% assign targetTiktokUrls = '_blank' %}
+      {% assign targetLinkedinUrls = '_blank' %}
+      {% assign targetYoutubeUrls = '_blank' %}
+      {% assign targetPinterestUrls = '_blank' %}
+
+      {% for platform in socialPlatforms %}
+        {% assign platformUrl = socialLinks[platform] %}
+
+        {% if platformUrl contains 'http://' or platformUrl contains 'https://' %}
+          {% assign fullPlatformUrl = platformUrl %}
+        {% elsif platformUrl != '' %}
+          {% assign fullPlatformUrl = 'https://' | append: platformUrl %}
+        {% else %}
+          {% assign fullPlatformUrl = '#' | append: platformUrl %}
+        {% endif %}
+
+        {% if platform == 'facebookLink' %}
+          {% assign facebookUrls = fullPlatformUrl %}
+        {% elsif platform == 'googlePlusLink' %}
+          {% assign googlePlusUrls = fullPlatformUrl %}
+        {% elsif platform == 'instagramLink' %}
+          {% assign instagramUrls = fullPlatformUrl %}
+        {% elsif platform == 'twitterLink' %}
+          {% assign twitterUrls = fullPlatformUrl %}
+        {% elsif platform == 'tiktokLink' %}
+          {% assign tiktokUrls = fullPlatformUrl %}
+        {% elsif platform == 'linkedInLink' %}
+          {% assign linkedinUrls = fullPlatformUrl %}
+        {% elsif platform == 'youtubeLink' %}
+          {% assign youtubeUrls = fullPlatformUrl %}
+        {% elsif platform == 'pinterestLink' %}
+          {% assign pinterestUrls = fullPlatformUrl %}
+        {% endif %}
+      {% endfor %}
+
+      {% if facebookUrls == '#' or facebookUrls == '' %}
+        {% assign targetFacebook = '' %}
+      {% endif %}
+
+      {% if googlePlusUrls == '#' or googlePlusUrls == '' %}
+        {% assign targetGooglePlusUrls = '' %}
+      {% endif %}
+
+      {% if instagramUrls == '#' or instagramUrls == '' %}
+        {% assign targetInstagramUrls = '' %}
+      {% endif %}
+
+      {% if twitterUrls == '#' or twitterUrls == '' %}
+        {% assign targetTwitterUrls = '' %}
+      {% endif %}
+
+      {% if tiktokUrls == '#' or tiktokUrls == '' %}
+        {% assign targetTiktokUrls = '' %}
+      {% endif %}
+
+      {% if linkedinUrls == '#' or linkedinUrls == '' %}
+        {% assign targetLinkedinUrls = '' %}
+      {% endif %}
+
+      {% if youtubeUrls == '#' or youtubeUrls == '' %}
+        {% assign targetYoutubeUrls = '' %}
+      {% endif %}
+
+      {% if pinterestUrls == '#' or pinterestUrls == '' %}
+        {% assign targetPinterestUrls = '' %}
+      {% endif %}
+
+      <div class="social-block">
+        {% if templateSettings.other_config.isShowFacebook %}
+          <a
+            href="{{ facebookUrls }}"
+            target="{{ targetFacebook }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H8.78125V12.3125H6.75V9.95977H8.78125V8.16662C8.78125 6.12676 9.97559 5 11.803 5C12.6782 5 13.5938 5.15896 13.5938 5.15896V7.16194H12.585C11.5912 7.16194 11.2812 7.78935 11.2812 8.433V9.95977H13.5L13.1454 12.3125H11.2812V18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404Z" fill="#E1ACAC"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowGooglePlus %}
+          <a
+            href="{{ googlePlusUrls }}"
+            target="{{ targetGooglePlusUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM10.1122 6.69C10.9388 6.69 11.6735 6.97 12.2602 7.51L13.8673 5.935C12.8929 5.045 11.6275 4.5 10.1122 4.5C7.91836 4.5 6.02551 5.735 5.10204 7.535C4.71939 8.275 4.5 9.11 4.5 10C4.5 10.89 4.71939 11.725 5.10204 12.465V12.47C6.02551 14.265 7.91836 15.5 10.1122 15.5C11.6275 15.5 12.898 15.01 13.8265 14.17C14.8878 13.21 15.5 11.8 15.5 10.125C15.5 9.735 15.4643 9.36 15.398 9H10.1122V11.13H13.1327C13 11.815 12.602 12.395 12.0051 12.785C11.5051 13.115 10.8673 13.315 10.1122 13.315C8.65306 13.315 7.41326 12.35 6.96938 11.05H6.96272L6.96939 11.045C6.85714 10.715 6.79082 10.365 6.79082 10C6.79082 9.635 6.85714 9.28499 6.96939 8.95499C7.41327 7.65499 8.65306 6.69 10.1122 6.69Z" fill="#E1ACAC"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowTwitter %}
+          <a
+            href="{{ twitterUrls }}"
+            target="{{ targetTwitterUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM14.5971 6.84775C14.2444 7.0041 13.7978 7.15085 13.3975 7.19964C13.8046 6.95811 14.4504 6.45506 14.5971 6C14.2168 6.22353 13.529 6.46226 13.0804 6.54864C12.7221 6.16875 12.211 6 11.6448 6C10.5571 6 9.79856 6.92172 9.79856 7.9994V8.79916C8.19904 8.79916 6.63951 7.58073 5.669 6.39988C5.49825 6.68819 5.40228 7.02569 5.40228 7.38239C5.40228 8.10977 6.07048 8.84795 6.59952 9.19904C6.27682 9.18904 5.6658 8.94272 5.39988 8.79916V8.82195C5.39988 9.76847 6.06408 10.4111 6.96421 10.5902C6.93009 10.5996 6.89442 10.6141 6.85242 10.6311C6.69209 10.6961 6.43946 10.7986 5.82855 10.7986C6.07888 11.5723 7.3373 11.9814 8.19904 11.9982C7.52484 12.5208 6.3228 12.798 5.39988 12.798C5.35776 12.798 5.32075 12.7986 5.28624 12.7991C5.19002 12.8007 5.11332 12.802 5 12.7888C5.87094 13.3406 7.08737 13.5977 8.19904 13.5977C11.8208 13.5977 13.7974 10.8314 13.7974 8.25132C13.7974 8.16655 13.7946 7.88263 13.7902 7.79946C14.1272 7.56198 14.2896 7.3148 14.4997 6.99507C14.5308 6.94777 14.5632 6.89843 14.5971 6.84775Z" fill="#E1ACAC"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowInstagram %}
+          <a
+            href="{{ instagramUrls }}"
+            target="{{ targetInstagramUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M7.77916 10.0002C7.77916 8.77554 8.77553 7.77917 10.0002 7.77917C11.2249 7.77917 12.2213 8.77554 12.2213 10.0002C12.2213 11.2249 11.2249 12.2213 10.0002 12.2213C8.77553 12.2213 7.77916 11.2249 7.77916 10.0002Z" fill="#E1ACAC"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M5.11394 7.33496C5.11394 6.11028 6.1103 5.11391 7.33499 5.11391H12.6655C13.8902 5.11391 14.8866 6.11028 14.8866 7.33496V12.6655C14.8866 13.8902 13.8902 14.8865 12.6655 14.8865H7.33499C6.1103 14.8865 5.11394 13.8902 5.11394 12.6655V7.33496ZM6.89075 10.0002C6.89075 11.7149 8.28601 13.1097 10.0002 13.1097C11.7144 13.1097 13.1097 11.7149 13.1097 10.0002C13.1097 8.28557 11.7144 6.89075 10.0002 6.89075C8.28601 6.89075 6.89075 8.28557 6.89075 10.0002ZM13.3318 7.33496C13.6998 7.33496 13.9981 7.03664 13.9981 6.66865C13.9981 6.30065 13.6998 6.00233 13.3318 6.00233C12.9638 6.00233 12.6655 6.30065 12.6655 6.66865C12.6655 7.03664 12.9638 7.33496 13.3318 7.33496Z" fill="#E1ACAC"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M5.56568 18L14.4499 17.9916C16.4044 17.9898 18.0022 16.3893 18 14.4343L17.9916 5.55013C17.9893 3.5956 16.3889 1.99822 14.4343 2L5.55013 2.00844C3.5956 2.01066 1.99822 3.61115 2 5.56567L2.00844 14.4499C2.01066 16.4044 3.61115 18.0018 5.56568 18ZM7.33499 15.775H12.6655C14.3797 15.775 15.775 14.3801 15.775 12.6655V7.33496C15.775 5.62031 14.3797 4.22549 12.6655 4.22549H7.33499C5.62078 4.22549 4.22552 5.62031 4.22552 7.33496V12.6655C4.22552 14.3801 5.62078 15.775 7.33499 15.775Z" fill="#E1ACAC"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowTiktok %}
+          <a
+            href="{{ tiktokUrls }}"
+            target="{{ targetTiktokUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.19283C2 5.04847 2 6.16858 2 8.40879V11.6088C2 13.849 2 14.9691 2.43597 15.8248C2.81947 16.5774 3.43139 17.1893 4.18404 17.5728C5.03969 18.0088 6.15979 18.0088 8.4 18.0088H11.6C13.8402 18.0088 14.9603 18.0088 15.816 17.5728C16.5686 17.1893 17.1805 16.5774 17.564 15.8248C18 14.9691 18 13.849 18 11.6088V8.40879C18 6.16858 18 5.04847 17.564 4.19283C17.1805 3.44018 16.5686 2.82826 15.816 2.44476C14.9603 2.00879 13.8402 2.00879 11.6 2.00879H8.4C6.15979 2.00879 5.03969 2.00879 4.18404 2.44476C3.43139 2.82826 2.81947 3.44018 2.43597 4.19283ZM11.5262 6.00879C11.6746 7.26611 12.3758 8.01477 13.5897 8.09155V9.5025C12.8846 9.56964 12.2655 9.33929 11.5457 8.90741V11.5469C11.5457 14.9062 7.88362 15.9524 6.41487 13.5481C5.46956 12.0028 6.05062 9.28174 9.08382 9.17615V10.6686C8.95198 10.6906 8.81624 10.7188 8.68148 10.7533C8.57991 10.7792 8.47933 10.8085 8.38265 10.8414C7.70589 11.067 7.32698 11.4989 7.43245 12.2523C7.63948 13.6968 10.2879 14.124 10.0672 11.3021V6.01355L11.5262 6.00879Z" fill="#4E9B11"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowLinkedIn %}
+          <a
+            href="{{ linkedinUrls }}"
+            target="{{ targetLinkedinUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM5.99902 7.99816H7.59854V13.9964H5.99902V7.99816ZM6.79398 7.1984H6.78519C6.30773 7.1984 5.99902 6.8425 5.99902 6.39824C5.99902 5.94437 6.31733 5.59888 6.80318 5.59888C7.28984 5.59888 7.58935 5.94437 7.59854 6.39824C7.59854 6.8425 7.28984 7.1984 6.79398 7.1984ZM14.3965 10.1975C14.3965 8.98266 13.412 7.99816 12.1972 7.99816C11.4526 7.99816 10.7956 8.36925 10.3977 8.93548V7.99816H8.79818V13.9964H10.3977V10.7973C10.3977 10.1347 10.9347 9.59768 11.5973 9.59768C12.2599 9.59768 12.797 10.1347 12.797 10.7973V13.9964H14.3965V10.1975Z" fill="#4E9B11"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowYoutube %}
+          <a
+            href="{{ youtubeUrls }}"
+            target="{{ targetYoutubeUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8.86008 8.32993V11.4432L11.8316 9.89175L8.86008 8.32993Z" fill="#4E9B11"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM14.9498 6.69221C15.2803 7.02749 15.3877 7.79104 15.3877 7.79104C15.3877 7.79104 15.4978 8.68834 15.5 9.58435V10.4239C15.5 11.3217 15.3905 12.2177 15.3905 12.2177C15.3905 12.2177 15.2833 12.9821 14.9526 13.3174C14.5744 13.7158 14.1561 13.7565 13.92 13.7795C13.8946 13.782 13.8714 13.7843 13.8505 13.7868C12.3124 13.8975 10.0002 13.9017 10.0002 13.9017C10.0002 13.9017 7.14016 13.8761 6.25956 13.7915C6.21708 13.7833 6.16548 13.777 6.10703 13.7699C5.82758 13.7358 5.39142 13.6825 5.04522 13.3178C4.71678 12.9819 4.60939 12.2184 4.60939 12.2184C4.60939 12.2184 4.5 11.3206 4.5 10.4246V9.58495C4.5 8.68705 4.60946 7.79104 4.60946 7.79104C4.60946 7.79104 4.71457 7.02749 5.04529 6.69221C5.42182 6.29536 5.83854 6.254 6.07514 6.23052C6.10157 6.22789 6.12576 6.22549 6.14739 6.22284C7.68634 6.10999 9.99545 6.10999 9.99545 6.10999H9.99947C9.99947 6.10999 12.3096 6.10999 13.8477 6.22284C13.8685 6.22533 13.8918 6.2276 13.9171 6.23008C14.1527 6.25311 14.5717 6.29408 14.9498 6.69221Z" fill="#4E9B11"/>
+            </svg>
+          </a>
+        {% endif %}
+        {% if templateSettings.other_config.isShowPinterest %}
+          <a
+            href="{{ pinterestUrls }}"
+            target="{{ targetPinterestUrls }}"
+            onclick="if (this.getAttribute('href') === '#' || this.getAttribute('href') === '') event.preventDefault();"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.43597 4.18404C2 5.03969 2 6.15979 2 8.4V11.6C2 13.8402 2 14.9603 2.43597 15.816C2.81947 16.5686 3.43139 17.1805 4.18404 17.564C5.03969 18 6.15979 18 8.4 18H11.6C13.8402 18 14.9603 18 15.816 17.564C16.5686 17.1805 17.1805 16.5686 17.564 15.816C18 14.9603 18 13.8402 18 11.6V8.4C18 6.15979 18 5.03969 17.564 4.18404C17.1805 3.43139 16.5686 2.81947 15.816 2.43597C14.9603 2 13.8402 2 11.6 2H8.4C6.15979 2 5.03969 2 4.18404 2.43597C3.43139 2.81947 2.81947 3.43139 2.43597 4.18404ZM10.1277 4.5C6.94157 4.5 5.25 6.51129 5.25 8.70094C5.25 9.71927 5.82634 10.9867 6.74851 11.3904C6.88818 11.4515 6.96315 11.4251 6.99523 11.2977C7.00493 11.2598 7.03001 11.164 7.06027 11.0484C7.10703 10.8697 7.16629 10.6433 7.20021 10.5104C7.2181 10.4404 7.20931 10.3803 7.14912 10.3115C6.84389 9.9633 6.59974 9.32357 6.59974 8.7271C6.59974 7.19587 7.83249 5.71431 9.93262 5.71431C11.746 5.71431 13.0157 6.87654 13.0157 8.5386C13.0157 10.4164 12.0072 11.7175 10.6952 11.7175C9.97067 11.7175 9.42812 11.1538 9.60214 10.4626C9.67742 10.165 9.77796 9.85894 9.87574 9.56126C10.0491 9.03368 10.2137 8.53244 10.2137 8.15146C10.2137 7.61853 9.90992 7.17371 9.27991 7.17371C8.53916 7.17371 7.94436 7.89406 7.94436 8.85953C7.94436 9.4739 8.16525 9.88987 8.16525 9.88987C8.16525 9.88987 7.4336 12.7991 7.29958 13.3405C7.15121 13.9383 7.20904 14.7781 7.27324 15.3271C7.43975 15.3885 7.60631 15.4499 7.77845 15.5C8.07996 15.0391 8.52954 14.2832 8.69618 13.6804C8.78617 13.3555 9.15639 12.0301 9.15639 12.0301C9.39687 12.4619 10.0998 12.8274 10.848 12.8274C13.0742 12.8274 14.6786 10.9021 14.6786 8.50949C14.6786 6.21572 12.6886 4.5 10.1277 4.5Z" fill="#4E9B11"/>
+            </svg>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-6 mx-auto text-end half-line-row">
+      <table class="table table-items table-total-items break-inside-avoid {{ templateSettings.template_static_config.colorSettings.tableTotalItems }}">
+        <tbody>
+          {% if templateSettings.grand_total_config.isShowSubtotal %}
+            <tr class="{{ total.subtotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p class="text-start total-label {{ total.subtotal.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.subtotalText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.subtotal.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.subtotal.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowDiscount %}
+            <tr class="{{ total.discount.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-8 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                <p class="text-start total-label {{ total.discount.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.discountText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.discount.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowDiscountTag and total.discount.details %}
+            {% for itemDetail in total.discount.details %}
+              <tr class="{{ item.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <td class="col-8 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                  <p class="text-start total-label item-detail {{ item.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                    {{ itemDetail.label }}
+                  </p>
+                </td>
+                <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                  <div class="text-right-value-container">
+                    <p class="text-end total-value {{ total.discount.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                      {{ itemDetail.value }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowShipping %}
+            <tr class="{{ total.shipping.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                <p class="text-start total-label {{ total.shipping.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  <span>{{ label.shippingText }}</span>
+                  {% if templateSettings.grand_total_config.isShowShippingRateName %}
+                    <span class="label-additional">{{ total.shipping.shippingRateName }}</span>
+                  {% endif %}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  {% if total.shipping.details.size > 0 %}
+                    <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                      <span class="strikethrough">{{ total.shipping.originalValue }}</span>
+                      {% if total.shipping.isFreeShipping %}
+                        <span>Free</span>
+                      {% else %}
+                        <span>{{ total.shipping.value }}</span>
+                      {% endif %}
+                    </p>
+                  {% elsif total.shipping.isFreeShipping %}
+                    <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                      Free
+                    </p>
+                  {% else %}
+                    <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                      {{ total.shipping.value }}
+                    </p>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% if templateSettings.grand_total_config.isShowShippingDiscountTag and total.shipping.details %}
+              {% for itemDetail in total.shipping.details %}
+                <tr class="{{ item.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                  <td
+                    class="col-12 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}"
+                    colspan="3"
+                  >
+                    <p class="text-start total-label item-detail {{ item.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                      {{ itemDetail.label }}
+                      <span class="label-additional">({{ itemDetail.value }})</span>
+                    </p>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowTotalExcludeTax %}
+            <tr class="{{ total.totalExcludeTax.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                <p class="text-start total-label {{ total.totalExcludeTax.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.totalExcludeTaxText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.totalExcludeTax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.totalExcludeTax.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+
+          {% if templateSettings.grand_total_config.isShowDuties %}
+            <tr class="{{ total.duties.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-8 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                <p class="text-start total-label {{ total.duties.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.dutiesLabel }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.duties.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.duties.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+
+          {% if templateSettings.grand_total_config.isShowTaxVatGst %}
+            {% if hasTaxAmount %}
+              <tr class="{{ total.tax.code }}-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <td class="col-8 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}" colspan="2">
+                  <p class="text-start total-label {{ total.tax.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                    {{ label.taxText }}
+                  </p>
+                </td>
+                <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                  <div class="text-right-value-container">
+                    <p class="text-end total-value {{ total.tax.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                      {{ total.tax.value }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+              {% if templateSettings.grand_total_config.isShowGroupTaxLines and total.tax.details %}
+                {% for itemDetail in total.tax.details %}
+                  <tr class="{{ item.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                    <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <p class="text-start total-label item-detail {{ item.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                        {{ itemDetail.label }}
+                      </p>
+                    </td>
+                    <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <p class="text-start total-value {{ item.code }}-description {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                        {{ item.description }}
+                      </p>
+                    </td>
+                    <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                      <div class="text-right-value-container">
+                        <p class="text-end total-value {{ item.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                          {{ itemDetail.value }}
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% endif %}
+            {% endif %}
+            {% if templateSettings.grand_total_config.isShowTaxExempt and taxExempt %}
+              <tr class="tax-exempt-row">
+                <td colspan="3">
+                  <p class="text-start">{{ templateSettings.grand_total_config.taxExemptMessage }}</p>
+                </td>
+              </tr>
+            {% endif %}
+          {% endif %}
+
+          <tr class="{{ total.grandTotal.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+            <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <p class="text-start total-label {{ total.grandTotal.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                {{ label.grandTotalText }}
+              </p>
+            </td>
+            <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <p
+                class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightLabel }}"
+              ></p>
+            </td>
+            <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <div class="text-right-value-container">
+                <p class="text-end total-value {{ total.grandTotal.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                  {{ total.grandTotal.value }}
+                </p>
+              </div>
+            </td>
+          </tr>
+          {% if templateSettings.grand_total_config.isShowOrderPaidByCustomer %}
+            <tr class="{{ total.paid.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p class="text-start total-label {{ total.paid.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.paidByCustomerText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.paid.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.paid.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowOrderRefundAmount %}
+            <tr class="{{ total.refund.code }}-label-row {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p class="text-start total-label {{ total.refund.code }}-label {{ templateSettings.template_static_config.colorSettings.totalLabel }}">
+                  {{ label.refundedText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.totalValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.refund.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+                    {{ total.refund.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowOrderNetPayment %}
+            <tr class="{{ total.netPayment.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p class="text-start total-label {{ total.netPayment.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                  {{ label.netPaymentText }}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.netPayment.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                    {{ total.netPayment.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+          {% if templateSettings.grand_total_config.isShowBalance %}
+            <tr class="{{ total.balance.code }}-label-row {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p class="text-start total-label {{ total.balance.code }}-label {{ templateSettings.template_static_config.colorSettings.highlightLabel }}">
+                  {% if total.balance.valueNumber >= 0 %}
+                    {{ label.balanceText }}
+                  {% else %}
+                    {{ label.refundOwedText }}
+                  {% endif %}
+                </p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <p
+                  class="text-start total-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}"
+                ></p>
+              </td>
+              <td class="col-4 {{ templateSettings.template_static_config.colorSettings.highlightLabelRow }}">
+                <div class="text-right-value-container">
+                  <p class="text-end total-value {{ total.balance.code }}-value {{ templateSettings.template_static_config.colorSettings.highlightValue }}">
+                    {{ total.balance.value }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if templateSettings.other_config.isShowSignature and templateSettings.other_config.isShowStampFooter != true %}
+    {% if templateSettings.other_config.signatureUrl != empty %}
+      <div class="signature-image">
+        {% if templateSettings.other_config.signatureUrl contains 'blob:'
+          or templateSettings.other_config.signatureUrl contains 'https://'
+          or templateSettings.other_config.signatureUrl contains 'http://'
+        %}
+          <img src="{{ templateSettings.other_config.signatureUrl }}" class="signature-img" alt="signature" />
+        {% else %}
+          <img
+            src="{{ baseUrl }}{{ templateSettings.other_config.signatureUrl }}"
+            class="signature-img"
+            alt="signature"
+          />
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endif %}
+
+  {% if templateSettings.other_config.isShowStampFooter %}
+    {% comment %} stamp reuses the Signature upload: a custom image_upload field (stampUrl) printed as a broken image for the merchant, likely an unsaved blob: URL {% endcomment %}
+    {% assign stampSrc = templateSettings.other_config.signatureUrl %}
+    {% unless stampSrc contains 'blob:' or stampSrc contains 'https://' or stampSrc contains 'http://' %}
+      {% assign stampSrc = baseUrl | append: stampSrc %}
+    {% endunless %}
+    <div class="stamp-footer">
+      <div class="stamp-footer-col">
+        <div class="stamp-footer-image">
+          {% if templateSettings.other_config.signatureUrl != empty %}
+            <img src="{{ stampSrc }}" alt="stamp" />
+          {% endif %}
+        </div>
+        <div class="stamp-footer-line"></div>
+        <p>OGGO Sport Development LTD</p>
+      </div>
+      <div class="stamp-footer-col">
+        <div class="stamp-footer-image"></div>
+        <div class="stamp-footer-line"></div>
+        <p>Signature of</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if templateSettings.other_config.isShowCustomFooterText %}
+    <div class="content-footer-container">
+      {{ templateSettings.other_config.contentFooterText | raw }}
+    </div>
+  {% endif %}
+
+  {% if not templateSettings.trademark_config.isRemoveTradeMark %}
+    <p class="text-center trademark">{{ label.createByMagestore }}</p>
+  {% endif %}
+</div>

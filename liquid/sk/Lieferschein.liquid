@@ -1,0 +1,553 @@
+{% comment %}
+  SK STRANDKÖRBE & KAMINE – LIEFERSCHEIN – MS ORDER PRINTER
+  Benutzerdefinierte Vorlage / A4. Gesamte Bestellung, keine Teillieferungslogik.
+  Abholung: Bestellungen und Bestellentwuerfe per Custom Query node(id: $id).
+{% endcomment %}
+{% assign lineItems = order.lineItems %}
+{% assign performance_time = '' %}
+{% for metafield in order.dataMetafields %}
+  {% if metafield.namespace == 'custom' and metafield.key == 'leistungszeitpunkt' %}
+    {% assign performance_time = metafield.value %}
+  {% endif %}
+{% endfor %}
+{% if performance_time == blank %}
+  {% assign performance_time = order.metafields.custom.leistungszeitpunkt.value %}
+{% endif %}
+{% if performance_time == blank %}
+  {% assign performance_time = order.metafields.custom.leistungszeitpunkt %}
+{% endif %}
+{% assign order_date = order.createdAt | default: order.created_at %}
+{% comment %}
+  ABHOLUNG – gleiche Logik in allen SK-Vorlagen (Rechnung, Lieferschein, Angebot, Auftragsbestaetigung).
+  Custom Query: node(id: $id) { ... on Order { fulfillmentOrders } ... on DraftOrder { shippingLine } }
+  Bestellung: alle nicht stornierten Fulfillment Orders = PICK_UP.
+  Bestellentwurf: shippingLine.deliveryCategory = pick-up (oder Titel exakt aus pickup_labels).
+{% endcomment %}
+{% assign is_store_pickup = false %}
+{% assign pickup_source = custom.node | default: custom %}
+{% assign fulfillment_nodes = pickup_source.fulfillmentOrders.nodes %}
+{% if fulfillment_nodes != blank %}
+  {% assign fulfillment_count = 0 %}
+  {% assign fulfillment_pickup_count = 0 %}
+  {% for fulfillment_node in fulfillment_nodes %}
+    {% unless fulfillment_node.status == 'CANCELLED' %}
+      {% assign fulfillment_count = fulfillment_count | plus: 1 %}
+      {% if fulfillment_node.deliveryMethod.methodType == 'PICK_UP' %}
+        {% assign fulfillment_pickup_count = fulfillment_pickup_count | plus: 1 %}
+      {% endif %}
+    {% endunless %}
+  {% endfor %}
+  {% if fulfillment_count > 0 and fulfillment_pickup_count == fulfillment_count %}
+    {% assign is_store_pickup = true %}
+  {% endif %}
+{% elsif pickup_source.shippingLine != blank %}
+  {% assign pickup_labels = 'abholung|zur abholung|selbstabholung|abholung in der filiale|abholung im geschäft|abholung in unserer ausstellung|local pickup|local pick-up|pickup|pick up|pick-up|pick_up|store pickup|in-store pickup' | split: '|' %}
+  {% assign draft_category = pickup_source.shippingLine.deliveryCategory | strip | downcase %}
+  {% assign draft_title = pickup_source.shippingLine.title | strip | downcase %}
+  {% if draft_category contains 'pick' or pickup_labels contains draft_title %}
+    {% assign is_store_pickup = true %}
+  {% endif %}
+{% endif %}
+
+<div
+  style="
+    width:100%;
+    box-sizing:border-box;
+    padding:7mm 10mm;
+    margin:0 auto;
+    background-color:#ffffff;
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:9pt;
+    line-height:1.35;
+    color:#00003e;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  "
+>
+  <!-- LOGO -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      border-collapse:collapse;
+      margin-bottom:12px;
+    "
+  >
+    <tr>
+      <td
+        align="center"
+        style="text-align:center;padding:0;"
+      >
+        <img
+          src="https://cdn.shopify.com/s/files/1/1048/4806/4852/files/SK-Logo-00003E-transparent.png?v=1788033411"
+          alt="SK Strandkörbe und Kamine"
+          width="260"
+          style="
+            display:inline-block;
+            width:260px;
+            max-width:100%;
+            height:auto;
+            border:0;
+            margin:0 auto;
+          "
+        >
+      </td>
+    </tr>
+  </table>
+
+  <!-- UNTERNEHMENSZEILE -->
+
+  <div
+    style="
+      text-align:center;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:8pt;
+      font-weight:bold;
+      color:#00003e;
+      padding-bottom:9px;
+      margin-bottom:14px;
+      border-bottom:2px solid #00003e;
+    "
+  >
+    SK Strandkörbe &amp; Kamine · Stephan Kosser · Falkenseer Chaussee 21 · 13583 Berlin
+  </div>
+
+  <!-- ADRESSBEREICH -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      margin-bottom:15px;
+      border-bottom:1px solid #e5e0d7;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:9pt;
+      color:#00003e;
+      line-height:1.35;
+    "
+  >
+    <tr>
+      <!-- ABSENDER -->
+      <td
+        width="50%"
+        valign="top"
+        style="width:50%;padding:2px 16px 13px 0;vertical-align:top;border:0;font-size:9pt;line-height:1.35;color:#00003e;"
+      >
+        <div style="font-size:9pt;font-weight:bold;margin-bottom:5px;">Absender</div>
+        <div>SK Strandkörbe &amp; Kamine</div>
+        <div>Stephan Kosser</div>
+        <div>Falkenseer Chaussee 21</div>
+        <div>13583 Berlin</div>
+        <div>Deutschland</div>
+        <div style="margin-top:3px;">Telefon: 030 83031512</div>
+      </td>
+
+      <!-- LIEFERANSCHRIFT -->
+
+      <td
+        width="50%"
+        valign="top"
+        style="
+          width:50%;
+          padding:2px 0 13px 0;
+          vertical-align:top;
+          border:0;
+          font-family:Arial,Helvetica,sans-serif;
+          font-size:9pt;
+          color:#00003e;
+          line-height:1.35;
+        "
+      >
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            margin-bottom:5px;
+            color:#00003e;
+          "
+        >
+          {% if is_store_pickup %}
+            Abholung in unserer Ausstellung
+          {% else %}
+            Lieferanschrift
+          {% endif %}
+        </div>
+
+        {% if is_store_pickup %}
+          <div style="margin:0;padding:0;line-height:1.35;">SK Strandkörbe &amp; Kamine</div>
+          <div style="margin:0;padding:0;line-height:1.35;">Falkenseer Chaussee 21</div>
+          <div style="margin:0;padding:0;line-height:1.35;">13583 Berlin</div>
+          {% assign pickup_customer = paymentInfo.customerName
+            | default: customer.name
+            | default: shippingAddress.customerName
+          %}
+          {% if pickup_customer != blank %}
+            <div style="margin-top:3px;line-height:1.35;">Kunde: {{ pickup_customer | escape }}</div>
+          {% endif %}
+
+        {% elsif shippingAddress.address != blank %}
+          {% if shippingAddress.company != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ shippingAddress.company | escape }}
+            </div>
+          {% endif %}
+
+          {% if shippingAddress.customerName != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ shippingAddress.customerName | escape }}
+            </div>
+          {% endif %}
+
+          <div
+            style="
+              margin:0;
+              padding:0;
+              line-height:1.35;
+              white-space:pre-line;
+              overflow-wrap:break-word;
+            "
+          >
+            {{ shippingAddress.address }}
+          </div>
+
+          {% if shippingAddress.phone != blank %}
+            <div
+              style="
+                margin-top:3px;
+                line-height:1.35;
+              "
+            >
+              Telefon: {{ shippingAddress.phone | escape }}
+            </div>
+          {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <!-- DOKUMENTTITEL -->
+
+  <div
+    style="
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:19pt;
+      font-weight:bold;
+      color:#00003e;
+      letter-spacing:0.2px;
+      line-height:1.15;
+      margin-top:10px;
+      margin-bottom:7px;
+    "
+  >
+    LIEFERSCHEIN
+  </div>
+
+  <!-- BESTELLINFORMATIONEN -->
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    bgcolor="#f5f2ec"
+    style="width:100%;table-layout:fixed;border-collapse:collapse;background-color:#f5f2ec;margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;color:#00003e;"
+  >
+    <tr>
+      <td
+        width="33%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="width:33%;border:0;border-right:1px solid #e5e0d7;padding:10px 6px;vertical-align:top;overflow-wrap:break-word;"
+      >
+        <div style="font-size:7.5pt;font-weight:bold;margin-bottom:4px;">Bestellnummer</div>
+        <div style="font-size:9pt;font-weight:bold;">{{ order.name | escape }}</div>
+      </td>
+      <td
+        width="33%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="width:33%;border:0;border-right:1px solid #e5e0d7;padding:10px 6px;vertical-align:top;"
+      >
+        <div style="font-size:7.5pt;font-weight:bold;margin-bottom:4px;">Bestelldatum</div>
+        <div style="font-size:9pt;font-weight:bold;">
+          {% if order_date != blank %}{{ order_date | date: '%d.%m.%Y' }}{% else %}—{% endif %}
+        </div>
+      </td>
+      <td
+        width="34%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="width:34%;border:0;padding:10px 6px;vertical-align:top;overflow-wrap:break-word;"
+      >
+        <div style="font-size:7.5pt;font-weight:bold;margin-bottom:4px;">Leistungszeitpunkt</div>
+        <div style="font-size:9pt;font-weight:bold;">
+          {% if performance_time != blank %}{{ performance_time | escape }}{% else %}—{% endif %}
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- EINLEITUNG -->
+
+  <div
+    style="
+      margin-top:12px;
+      margin-bottom:14px;
+      font-family:Arial,Helvetica,sans-serif;
+      color:#00003e;
+    "
+  >
+    <div
+      style="
+        font-size:11pt;
+        font-weight:bold;
+        line-height:1.3;
+        margin-bottom:5px;
+        color:#00003e;
+      "
+    >
+      Für die Momente, die Dir gehören.
+    </div>
+
+    <div
+      style="
+        font-size:9pt;
+        font-weight:normal;
+        line-height:1.35;
+        color:#00003e;
+      "
+    >
+      Vielen Dank für Deinen Einkauf bei SK Strandkörbe &amp; Kamine.<br>
+      Nachfolgend findest Du die zu Deiner Bestellung erfassten Artikel:
+    </div>
+  </div>
+
+  <!-- ARTIKELTABELLE -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      margin-top:7px;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:9pt;
+      line-height:1.35;
+      color:#00003e;
+    "
+  >
+    <thead style="display:table-header-group;">
+      <tr>
+        <th
+          width="82%"
+          align="left"
+          bgcolor="#f5f2ec"
+          style="
+            width:82%;
+            text-align:left;
+            padding:8px 7px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Beschreibung
+        </th>
+
+        <th
+          width="18%"
+          align="center"
+          bgcolor="#f5f2ec"
+          style="
+            width:18%;
+            text-align:center;
+            padding:8px 2px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Menge
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+        <tr
+          style="
+            page-break-inside:avoid;
+            break-inside:avoid;
+          "
+        >
+          <!-- ARTIKELBESCHREIBUNG -->
+
+          <td
+            width="82%"
+            valign="top"
+            style="
+              width:82%;
+              padding:9px 7px;
+              border:0;
+              {% unless forloop.last %}border-bottom:1px solid #e5e0d7;{% endunless %}
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              line-height:1.35;
+              color:#00003e;
+              overflow-wrap:break-word;
+            "
+          >
+            <div
+              style="
+                font-size:9.5pt;
+                font-weight:bold;
+                line-height:1.3;
+                color:#00003e;
+                margin-bottom:3px;
+              "
+            >
+              {{ item.name | escape }}
+            </div>
+
+            {% if item.sku != blank %}
+              <div
+                style="
+                  margin-top:2px;
+                  font-size:8pt;
+                  line-height:1.3;
+                  color:#595969;
+                "
+              >
+                Art.-Nr.: {{ item.sku | escape }}
+              </div>
+            {% endif %}
+
+            {% if item.variantName != blank %}
+              {% unless item.variantName == 'Default Title' %}
+                <div
+                  style="
+                    margin-top:2px;
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                  "
+                >
+                  {{ item.variantName | escape }}
+                </div>
+              {% endunless %}
+            {% endif %}
+
+            {% for attribute in item.customAttributes %}
+              {% assign first_character = attribute.key | slice: 0, 1 %}
+
+              {% if attribute.value != blank and first_character != '_' %}
+                <div
+                  style="
+                    margin-top:2px;
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                  "
+                >
+                  {{ attribute.key | escape }}:
+                  {{ attribute.value | escape }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </td>
+          <td
+            width="18%"
+            align="center"
+            valign="top"
+            style="width:18%;padding:9px 2px;border:0;{% unless forloop.last %}border-bottom:1px solid #e5e0d7;{% endunless %}text-align:center;vertical-align:top;font-size:9pt;color:#00003e;"
+          >
+            {{ item.qty }}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- GOOGLE-BEWERTUNG -->
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="width:100%;border-collapse:collapse;border-top:1px solid #e5e0d7;margin-top:16px;page-break-inside:avoid;"
+  >
+    <tr>
+      <td valign="middle" style="padding:10px 15px 0 0;font-size:8.5pt;line-height:1.4;">
+        <div style="font-size:10pt;font-weight:bold;margin-bottom:5px;">Zufrieden mit Deiner Beratung?</div>
+        Wir freuen uns über Deine Bewertung bei Google.<br>
+        Scanne einfach den QR-Code und teile Deine Erfahrung mit uns.
+      </td>
+      <td width="65" align="right" valign="middle" style="padding:10px 0 0;">
+        <a href="https://g.page/r/CWncUtEcwZ8YEAE/review"
+          ><img
+            src="https://cdn.shopify.com/s/files/1/1048/4806/4852/files/QR-SK-bewertungen-Google.png?v=1795437579"
+            alt="QR-Code zur Google-Bewertung"
+            width="60"
+            height="60"
+            style="display:block;width:60px;height:60px;border:0;"
+        ></a>
+      </td>
+    </tr>
+  </table>
+
+  <!-- FUSSZEILE -->
+
+  <div
+    style="
+      margin-top:10px;
+      padding-top:9px;
+      border-top:2px solid #00003e;
+      text-align:center;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:8pt;
+      line-height:1.35;
+      color:#00003e;
+      page-break-inside:avoid;
+      break-inside:avoid;
+    "
+  >
+    <strong
+      style="
+        font-family:Arial,Helvetica,sans-serif;
+        font-size:8pt;
+        font-weight:bold;
+        color:#00003e;
+      "
+    >
+      SK Strandkörbe &amp; Kamine · Stephan Kosser
+    </strong>
+
+    <br>
+
+    Falkenseer Chaussee 21 · 13583 Berlin · Tel. 030 83031512 · info@sk-shopping.de · www.sk-shopping.de
+
+    <br>
+
+    IBAN: DE23 1004 0048 0422 1362 00 · BIC: COBADEFFXXX
+
+    <br>
+
+    USt-IdNr.: DE155515036 · Steuernummer: 19/394/01078
+  </div>
+</div>

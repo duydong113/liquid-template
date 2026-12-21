@@ -2413,25 +2413,64 @@
     | default: invoice.note
     | strip
   %}
-  {% if order_note_content != blank %}
+  {% assign order_attribs = order.attributes
+    | default: order.customAttributes
+    | default: order.note_attributes
+    | default: order.noteAttributes
+    | default: order.additionalDetails
+  %}
+  {% assign has_order_attribs = false %}
+  {% if order_attribs and order_attribs.size > 0 %}
+    {% for attr in order_attribs %}
+      {% assign a_key = attr.first | default: attr.key | default: attr.name | strip %}
+      {% assign a_val = attr.last | default: attr.value | strip %}
+      {% assign a_key_low = a_key | downcase %}
+      {% if a_val != blank %}
+        {% unless a_key_low contains 'tax' or a_key_low contains 'vat' or a_key_low contains 'btw' or a_key_low contains 'mwst' or a_key_low contains 'exempt' or a_key_low contains 'vrijgesteld' or a_key_low contains 'country' or a_key_low contains 'status' or a_key_low contains 'checkout' %}
+          {% assign has_order_attribs = true %}
+          {% break %}
+        {% endunless %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% if order_note_content != blank or has_order_attribs %}
     <div class="notes-container notes-above-items" style="margin-bottom: 20px;">
       <p
         class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} address-section-title"
         style="font-weight: 700; margin-bottom: 6px;"
       >
         {% if doc_language == 'de' -%}
-          Anmerkungen
+          Anmerkungen & Bestelldaten
         {%- elsif doc_language == 'en' -%}
-          Notes
+          Notes & Order Details
         {%- elsif doc_language == 'fr' -%}
-          Remarques
+          Remarques & Détails de commande
         {%- else -%}
-          Opmerkingen
+          Opmerkingen & Bestelgegevens
         {%- endif %}
       </p>
-      <p class="text-notes" style="font-size: 12px; line-height: 1.45; color: #222 !important; white-space: pre-wrap;">
-        {{ order_note_content }}
-      </p>
+      {% if order_note_content != blank %}
+        <p class="text-notes" style="font-size: 12px; line-height: 1.45; color: #222 !important; white-space: pre-wrap; margin-bottom: 6px;">
+          {{ order_note_content }}
+        </p>
+      {% endif %}
+      {% if has_order_attribs %}
+        <div class="order-attributes-list" style="margin-top: 4px;">
+          {% for attr in order_attribs %}
+            {% assign a_key = attr.first | default: attr.key | default: attr.name | strip %}
+            {% assign a_val = attr.last | default: attr.value | strip %}
+            {% assign a_key_low = a_key | downcase %}
+            {% if a_val != blank %}
+              {% unless a_key_low contains 'tax' or a_key_low contains 'vat' or a_key_low contains 'btw' or a_key_low contains 'mwst' or a_key_low contains 'exempt' or a_key_low contains 'vrijgesteld' or a_key_low contains 'country' or a_key_low contains 'status' or a_key_low contains 'checkout' %}
+                <p style="margin: 2px 0; font-size: 11px; line-height: 1.4; color: #333;">
+                  <strong style="color: #111;">{{ a_key }}:</strong> {{ a_val }}
+                </p>
+              {% endunless %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
   {% endif %}
 
@@ -2900,7 +2939,6 @@
                         </span>
                       </p>
                     {% endif %}
-                    {% assign item_properties = item.customAttributes | default: item.properties %}
                     {% assign part_of_val = item.bundle_parent.title
                       | default: item.bundle_parent.name
                       | default: item.bundleParent.title
@@ -2925,16 +2963,32 @@
                       {% assign part_of_val = item.parent %}
                     {% endif %}
                     {% if part_of_val == blank %}
-                      {% for p in item_properties %}
-                        {% assign p_key_low = p.key | default: p.name | downcase | strip %}
-                        {% if p_key_low contains 'onderdeel van'
-                          or p_key_low contains 'part of'
-                          or p_key_low contains 'teil von'
-                        %}
-                          {% assign part_of_val = p.value %}
-                          {% break %}
-                        {% endif %}
-                      {% endfor %}
+                      {% if item.customAttributes %}
+                        {% for p in item.customAttributes %}
+                          {% assign p_key_low = p.first | default: p.key | default: p.name | downcase | strip %}
+                          {% if p_key_low contains 'onderdeel van'
+                            or p_key_low contains 'part of'
+                            or p_key_low contains 'teil von'
+                            or p_key_low contains 'fait partie de'
+                          %}
+                            {% assign part_of_val = p.last | default: p.value %}
+                            {% break %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
+                      {% if part_of_val == blank and item.properties %}
+                        {% for p in item.properties %}
+                          {% assign p_key_low = p.first | default: p.key | default: p.name | downcase | strip %}
+                          {% if p_key_low contains 'onderdeel van'
+                            or p_key_low contains 'part of'
+                            or p_key_low contains 'teil von'
+                            or p_key_low contains 'fait partie de'
+                          %}
+                            {% assign part_of_val = p.last | default: p.value %}
+                            {% break %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
                     {% endif %}
                     {% if part_of_val == blank and item.product.title != blank and item.product.title != item.name %}
                       {% assign part_of_val = item.product.title %}
@@ -3056,106 +3110,148 @@
                           {{ part_of_val }}
                         </p>
                       {% endif %}
-                      {% if item_properties and item_properties.size > 0 %}
-                        {% assign prop_length_val = '' %}
-                        {% assign prop_width_val = '' %}
-                        {% assign prop_thick_val = '' %}
-                        {% assign prop_thick_is_material = false %}
-                        {% assign prop_tpi_val = '' %}
-                        {% assign prop_dimension_val = '' %}
 
-                        {% for prop in item_properties %}
-                          {% assign prop_key = prop.first | default: prop.key | default: prop.name | strip %}
-                          {% assign prop_value = prop.last | default: prop.value | strip %}
-                          {% if prop_value == blank %}
+                      {% assign prop_dimension_val = '' %}
+                      {% assign prop_length_val = '' %}
+                      {% assign prop_width_val = '' %}
+                      {% assign prop_thick_val = '' %}
+                      {% assign prop_thick_is_material = false %}
+                      {% assign prop_tpi_val = '' %}
+                      {% assign seen_props = '||' %}
+                      {% assign other_props_html = '' %}
+
+                      {% comment %} Source 1: item.customAttributes {% endcomment %}
+                      {% if item.customAttributes %}
+                        {% for prop in item.customAttributes %}
+                          {% assign p_key = prop.first | default: prop.key | default: prop.name | strip %}
+                          {% assign p_val = prop.last | default: prop.value | strip %}
+                          {% if p_val == blank %}{% continue %}{% endif %}
+                          {% assign orig_first_c = p_key | slice: 0 %}
+                          {% assign clean_key = p_key %}
+                          {% if orig_first_c == '_' %}
+                            {% assign clean_key = clean_key | slice: 1, clean_key.size | strip %}
+                          {% endif %}
+                          {% assign key_low = clean_key | downcase %}
+
+                          {% if key_low contains 'onderdeel van' or key_low contains 'part of' or key_low contains 'teil von' or key_low contains 'fait partie de' or key_low contains 'btw' or key_low contains 'vat' or key_low contains 'tva' or key_low contains 'mwst' or key_low contains 'tax' or key_low contains 'excl' or key_low contains 'incl' or key_low contains 'exkl' or key_low contains 'inkl' or key_low == 'ht' or key_low contains ' ht' or key_low contains '(ht)' or key_low contains 'hors taxe' or key_low == 'ttc' or key_low contains ' ttc' or key_low contains '(ttc)' or key_low contains 'price' or key_low contains 'prijs' or key_low contains 'preis' or key_low contains 'prix' or key_low contains '_rule' or key_low contains '_discount' or key_low contains '_bundle' or key_low contains '_charge' or key_low contains '__hudtex' %}
                             {% continue %}
                           {% endif %}
 
-                          {% assign first_char = prop_key | slice: 0 %}
-                          {% assign key_to_check = prop_key %}
-                          {% if first_char == '_' %}
-                            {% assign key_to_check = prop_key | slice: 1, prop_key.size %}
-                          {% endif %}
-                          {% assign key_lower = key_to_check | downcase %}
-
-                          {% if key_lower contains 'onderdeel van'
-                            or key_lower contains 'part of'
-                            or key_lower contains 'teil von'
-                            or key_lower contains 'fait partie de'
-                            or key_lower contains 'btw'
-                            or key_lower contains 'vat'
-                            or key_lower contains 'tva'
-                            or key_lower contains 'mwst'
-                            or key_lower contains 'tax'
-                            or key_lower contains 'excl'
-                            or key_lower contains 'incl'
-                            or key_lower contains 'exkl'
-                            or key_lower contains 'inkl'
-                            or key_lower == 'ht'
-                            or key_lower contains ' ht'
-                            or key_lower contains '(ht)'
-                            or key_lower contains 'hors taxe'
-                            or key_lower == 'ttc'
-                            or key_lower contains ' ttc'
-                            or key_lower contains '(ttc)'
-                            or key_lower contains 'price'
-                            or key_lower contains 'prijs'
-                            or key_lower contains 'preis'
-                            or key_lower contains 'prix'
-                          %}
-                            {% continue %}
-                          {% endif %}
-
-                          {% if key_lower contains 'length'
-                            or key_lower contains 'lengte'
-                            or key_lower contains 'läng'
-                            or key_lower contains 'lang'
-                            or key_lower contains 'longueur'
-                          %}
-                            {% assign prop_length_val = prop_value %}
-                          {% elsif key_lower contains 'width'
-                            or key_lower contains 'breedte'
-                            or key_lower contains 'breite'
-                            or key_lower contains 'largeur'
-                          %}
-                            {% assign prop_width_val = prop_value %}
-                          {% elsif key_lower contains 'thick'
-                            or key_lower contains 'dikte'
-                            or key_lower contains 'dicke'
-                            or key_lower contains 'materiaaldikte'
-                            or key_lower contains 'stärke'
-                            or key_lower contains 'starke'
-                            or key_lower contains 'paisseur'
-                            or prop_key contains 'Épaisseur'
-                            or prop_key contains 'épaisseur'
-                            or prop_key contains 'Epaisseur'
-                            or prop_key contains 'epaisseur'
-                          %}
-                            {% assign prop_thick_val = prop_value %}
-                            {% if key_lower contains 'materiaal' %}
-                              {% assign prop_thick_is_material = true %}
+                          {% if key_low contains 'length' or key_low contains 'lengte' or key_low contains 'läng' or key_low contains 'lang' or key_low contains 'laeng' or key_low contains 'longueur' or key_low == 'l' %}
+                            {% if prop_length_val == '' %}{% assign prop_length_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'width' or key_low contains 'breedte' or key_low contains 'breite' or key_low contains 'largeur' or key_low == 'w' or key_low == 'b' %}
+                            {% if prop_width_val == '' %}{% assign prop_width_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'thick' or key_low contains 'dikte' or key_low contains 'dicke' or key_low contains 'materiaaldikte' or key_low contains 'stärke' or key_low contains 'starke' or key_low contains 'staerke' or key_low contains 'paisseur' or p_key contains 'Épaisseur' or p_key contains 'épaisseur' or p_key contains 'Epaisseur' or p_key contains 'epaisseur' or key_low == 't' or key_low == 'd' or key_low == 's' %}
+                            {% if prop_thick_val == '' %}
+                              {% assign prop_thick_val = p_val %}
+                              {% if key_low contains 'materiaal' %}{% assign prop_thick_is_material = true %}{% endif %}
                             {% endif %}
-                          {% elsif key_lower contains 'tpi'
-                            or key_lower contains 'teeth per inch'
-                            or key_lower contains 'dents'
-                            or key_lower contains 'zähne'
-                            or key_lower contains 'tanden'
-                          %}
-                            {% assign prop_tpi_val = prop_value %}
-                          {% elsif key_lower contains 'dimension'
-                            or key_lower contains 'abmessung'
-                            or key_lower contains 'afmeting'
-                            or key_lower contains 'maße'
-                            or key_lower contains 'masse'
-                            or key_lower contains 'format'
-                            or key_lower contains 'size'
-                            or key_lower contains 'größe'
-                            or key_lower contains 'grosse'
-                          %}
-                            {% assign prop_dimension_val = prop_value %}
+                          {% elsif key_low contains 'tpi' or key_low contains 'teeth' or key_low contains 'zähne' or key_low contains 'zaehne' or key_low contains 'zahnteilung' or key_low contains 'teilung' or key_low contains 'tandverdeling' or key_low contains 'tanden' or key_low contains 'tand' or key_low contains 'dents' or key_low contains 'denture' %}
+                            {% if prop_tpi_val == '' %}{% assign prop_tpi_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'dimension' or key_low contains 'abmessung' or key_low contains 'afmeting' or key_low contains 'maße' or key_low contains 'masse' or key_low contains 'format' or key_low contains 'size' or key_low contains 'größe' or key_low contains 'groesse' or key_low contains 'grosse' or key_low contains 'bandmaß' or key_low contains 'bandmass' or key_low contains 'bandmaße' or key_low contains 'maat' %}
+                            {% if prop_dimension_val == '' %}{% assign prop_dimension_val = p_val %}{% endif %}
+                          {% else %}
+                            {% if orig_first_c == '_' %}{% continue %}{% endif %}
+                            {% if key_low contains 'group' or key_low contains 'bundle' or key_low contains 'rule' or key_low contains 'charge' or key_low contains 'token' or key_low contains 'hash' or key_low contains 'cart' or key_low contains 'session' %}{% continue %}{% endif %}
+                            {% if key_low contains 'id' or key_low contains 'uuid' or key_low contains 'guid' %}{% continue %}{% endif %}
+                            {% if p_val.size > 25 and p_val contains '-' %}{% continue %}{% endif %}
+                            {% assign prop_sig = clean_key | downcase | append: '::' | append: p_val | downcase %}
+                            {% unless seen_props contains prop_sig %}
+                              {% assign seen_props = seen_props | append: prop_sig | append: '||' %}
+                              {% capture op_item %}
+                                <span class="property-item"><span class="property-label">{{ clean_key }}:</span> {{ p_val }}</span>
+                              {% endcapture %}
+                              {% assign other_props_html = other_props_html | append: op_item %}
+                            {% endunless %}
                           {% endif %}
                         {% endfor %}
+                      {% endif %}
 
+                      {% comment %} Source 2: item.properties {% endcomment %}
+                      {% if item.properties %}
+                        {% for prop in item.properties %}
+                          {% assign p_key = prop.first | default: prop.key | default: prop.name | strip %}
+                          {% assign p_val = prop.last | default: prop.value | strip %}
+                          {% if p_val == blank %}{% continue %}{% endif %}
+                          {% assign orig_first_c = p_key | slice: 0 %}
+                          {% assign clean_key = p_key %}
+                          {% if orig_first_c == '_' %}
+                            {% assign clean_key = clean_key | slice: 1, clean_key.size | strip %}
+                          {% endif %}
+                          {% assign key_low = clean_key | downcase %}
+
+                          {% if key_low contains 'onderdeel van' or key_low contains 'part of' or key_low contains 'teil von' or key_low contains 'fait partie de' or key_low contains 'btw' or key_low contains 'vat' or key_low contains 'tva' or key_low contains 'mwst' or key_low contains 'tax' or key_low contains 'excl' or key_low contains 'incl' or key_low contains 'exkl' or key_low contains 'inkl' or key_low == 'ht' or key_low contains ' ht' or key_low contains '(ht)' or key_low contains 'hors taxe' or key_low == 'ttc' or key_low contains ' ttc' or key_low contains '(ttc)' or key_low contains 'price' or key_low contains 'prijs' or key_low contains 'preis' or key_low contains 'prix' or key_low contains '_rule' or key_low contains '_discount' or key_low contains '_bundle' or key_low contains '_charge' or key_low contains '__hudtex' %}
+                            {% continue %}
+                          {% endif %}
+
+                          {% if key_low contains 'length' or key_low contains 'lengte' or key_low contains 'läng' or key_low contains 'lang' or key_low contains 'laeng' or key_low contains 'longueur' or key_low == 'l' %}
+                            {% if prop_length_val == '' %}{% assign prop_length_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'width' or key_low contains 'breedte' or key_low contains 'breite' or key_low contains 'largeur' or key_low == 'w' or key_low == 'b' %}
+                            {% if prop_width_val == '' %}{% assign prop_width_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'thick' or key_low contains 'dikte' or key_low contains 'dicke' or key_low contains 'materiaaldikte' or key_low contains 'stärke' or key_low contains 'starke' or key_low contains 'staerke' or key_low contains 'paisseur' or p_key contains 'Épaisseur' or p_key contains 'épaisseur' or p_key contains 'Epaisseur' or p_key contains 'epaisseur' or key_low == 't' or key_low == 'd' or key_low == 's' %}
+                            {% if prop_thick_val == '' %}
+                              {% assign prop_thick_val = p_val %}
+                              {% if key_low contains 'materiaal' %}{% assign prop_thick_is_material = true %}{% endif %}
+                            {% endif %}
+                          {% elsif key_low contains 'tpi' or key_low contains 'teeth' or key_low contains 'zähne' or key_low contains 'zaehne' or key_low contains 'zahnteilung' or key_low contains 'teilung' or key_low contains 'tandverdeling' or key_low contains 'tanden' or key_low contains 'tand' or key_low contains 'dents' or key_low contains 'denture' %}
+                            {% if prop_tpi_val == '' %}{% assign prop_tpi_val = p_val %}{% endif %}
+                          {% elsif key_low contains 'dimension' or key_low contains 'abmessung' or key_low contains 'afmeting' or key_low contains 'maße' or key_low contains 'masse' or key_low contains 'format' or key_low contains 'size' or key_low contains 'größe' or key_low contains 'groesse' or key_low contains 'grosse' or key_low contains 'bandmaß' or key_low contains 'bandmass' or key_low contains 'bandmaße' or key_low contains 'maat' %}
+                            {% if prop_dimension_val == '' %}{% assign prop_dimension_val = p_val %}{% endif %}
+                          {% else %}
+                            {% if orig_first_c == '_' %}{% continue %}{% endif %}
+                            {% if key_low contains 'group' or key_low contains 'bundle' or key_low contains 'rule' or key_low contains 'charge' or key_low contains 'token' or key_low contains 'hash' or key_low contains 'cart' or key_low contains 'session' %}{% continue %}{% endif %}
+                            {% if key_low contains 'id' or key_low contains 'uuid' or key_low contains 'guid' %}{% continue %}{% endif %}
+                            {% if p_val.size > 25 and p_val contains '-' %}{% continue %}{% endif %}
+                            {% assign prop_sig = clean_key | downcase | append: '::' | append: p_val | downcase %}
+                            {% unless seen_props contains prop_sig %}
+                              {% assign seen_props = seen_props | append: prop_sig | append: '||' %}
+                              {% capture op_item %}
+                                <span class="property-item"><span class="property-label">{{ clean_key }}:</span> {{ p_val }}</span>
+                              {% endcapture %}
+                              {% assign other_props_html = other_props_html | append: op_item %}
+                            {% endunless %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
+
+                      {% comment %} Source 3: item.options_with_values {% endcomment %}
+                      {% if item.options_with_values %}
+                        {% for opt in item.options_with_values %}
+                          {% assign o_name = opt.name | strip %}
+                          {% assign o_val = opt.value | strip %}
+                          {% if o_val == blank or o_val == 'Default Title' or o_val == 'default title' %}{% continue %}{% endif %}
+                          {% assign o_low = o_name | downcase %}
+                          {% if o_low contains 'title' %}{% continue %}{% endif %}
+
+                          {% if o_low contains 'length' or o_low contains 'lengte' or o_low contains 'läng' or o_low contains 'lang' or o_low contains 'laeng' or o_low contains 'longueur' %}
+                            {% if prop_length_val == '' %}{% assign prop_length_val = o_val %}{% endif %}
+                          {% elsif o_low contains 'width' or o_low contains 'breedte' or o_low contains 'breite' or o_low contains 'largeur' %}
+                            {% if prop_width_val == '' %}{% assign prop_width_val = o_val %}{% endif %}
+                          {% elsif o_low contains 'thick' or o_low contains 'dikte' or o_low contains 'dicke' or o_low contains 'materiaaldikte' or o_low contains 'stärke' or o_low contains 'starke' or o_low contains 'staerke' or o_low contains 'paisseur' or o_name contains 'Épaisseur' or o_name contains 'épaisseur' %}
+                            {% if prop_thick_val == '' %}
+                              {% assign prop_thick_val = o_val %}
+                              {% if o_low contains 'materiaal' %}{% assign prop_thick_is_material = true %}{% endif %}
+                            {% endif %}
+                          {% elsif o_low contains 'tpi' or o_low contains 'teeth' or o_low contains 'zahn' or o_low contains 'tand' or o_low contains 'dents' %}
+                            {% if prop_tpi_val == '' %}{% assign prop_tpi_val = o_val %}{% endif %}
+                          {% elsif o_low contains 'dimension' or o_low contains 'abmessung' or o_low contains 'afmeting' or o_low contains 'maße' or o_low contains 'masse' or o_low contains 'format' or o_low contains 'size' or o_low contains 'größe' or o_low contains 'groesse' or o_low contains 'maat' %}
+                            {% if prop_dimension_val == '' %}{% assign prop_dimension_val = o_val %}{% endif %}
+                          {% else %}
+                            {% if o_low contains 'id' or o_low contains 'group' or o_low contains 'bundle' or o_low contains 'uuid' or o_low contains 'guid' or o_low contains 'token' or o_low contains 'hash' %}{% continue %}{% endif %}
+                            {% if o_val.size > 25 and o_val contains '-' %}{% continue %}{% endif %}
+                            {% assign prop_sig = o_name | downcase | append: '::' | append: o_val | downcase %}
+                            {% unless seen_props contains prop_sig %}
+                              {% assign seen_props = seen_props | append: prop_sig | append: '||' %}
+                              {% capture op_item %}
+                                <span class="property-item"><span class="property-label">{{ o_name }}:</span> {{ o_val }}</span>
+                              {% endcapture %}
+                              {% assign other_props_html = other_props_html | append: op_item %}
+                            {% endunless %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endif %}
+
+                      {% if prop_dimension_val != blank or prop_length_val != blank or prop_width_val != blank or prop_thick_val != blank or prop_tpi_val != blank or other_props_html != blank %}
                         <div class="item-custom-properties">
                           {% if prop_dimension_val != blank %}
                             <span class="property-item">
@@ -3239,100 +3335,8 @@
                             </span>
                           {% endif %}
 
-                          {% for prop in item_properties %}
-                            {% assign prop_key = prop.first | default: prop.key | default: prop.name | strip %}
-                            {% assign prop_value = prop.last | default: prop.value | strip %}
-                            {% if prop_value == blank %}
-                              {% continue %}
-                            {% endif %}
-                            {% assign first_char = prop_key | slice: 0 %}
-                            {% if first_char == '_' %}
-                              {% continue %}
-                            {% endif %}
-
-                            {% assign key_lower = prop_key | downcase %}
-                            {% if key_lower contains 'onderdeel van'
-                              or key_lower contains 'part of'
-                              or key_lower contains 'teil von'
-                              or key_lower contains 'fait partie de'
-                              or key_lower contains 'btw'
-                              or key_lower contains 'vat'
-                              or key_lower contains 'tva'
-                              or key_lower contains 'mwst'
-                              or key_lower contains 'tax'
-                              or key_lower contains 'excl'
-                              or key_lower contains 'incl'
-                              or key_lower contains 'exkl'
-                              or key_lower contains 'inkl'
-                              or key_lower == 'ht'
-                              or key_lower contains ' ht'
-                              or key_lower contains '(ht)'
-                              or key_lower contains 'hors taxe'
-                              or key_lower == 'ttc'
-                              or key_lower contains ' ttc'
-                              or key_lower contains '(ttc)'
-                              or key_lower contains 'price'
-                              or key_lower contains 'prijs'
-                              or key_lower contains 'preis'
-                              or key_lower contains 'prix'
-                              or key_lower contains 'length'
-                              or key_lower contains 'lengte'
-                              or key_lower contains 'läng'
-                              or key_lower contains 'lang'
-                              or key_lower contains 'longueur'
-                              or key_lower contains 'width'
-                              or key_lower contains 'breedte'
-                              or key_lower contains 'breite'
-                              or key_lower contains 'largeur'
-                              or key_lower contains 'thick'
-                              or key_lower contains 'dikte'
-                              or key_lower contains 'dicke'
-                              or key_lower contains 'materiaaldikte'
-                              or key_lower contains 'stärke'
-                              or key_lower contains 'starke'
-                              or key_lower contains 'paisseur'
-                              or prop_key contains 'Épaisseur'
-                              or prop_key contains 'épaisseur'
-                              or prop_key contains 'Epaisseur'
-                              or prop_key contains 'epaisseur'
-                              or key_lower contains 'tpi'
-                              or key_lower contains 'teeth per inch'
-                              or key_lower contains 'dents'
-                              or key_lower contains 'zähne'
-                              or key_lower contains 'tanden'
-                              or key_lower contains 'dimension'
-                              or key_lower contains 'abmessung'
-                              or key_lower contains 'afmeting'
-                              or key_lower contains 'maße'
-                              or key_lower contains 'masse'
-                              or key_lower contains 'format'
-                              or key_lower contains 'size'
-                              or key_lower contains 'größe'
-                              or key_lower contains 'grosse'
-                            %}
-                              {% continue %}
-                            {% endif %}
-
-                            <span class="property-item">
-                              <span class="property-label">{{ prop_key }}:</span> {{ prop_value }}
-                            </span>
-                          {% endfor %}
+                          {{ other_props_html | raw }}
                         </div>
-                      {% elsif item_variant == blank %}
-                        {% if item.options_with_values and item.options_with_values.size > 0 %}
-                          <div class="item-custom-properties">
-                            {% for opt in item.options_with_values %}
-                              {% assign opt_name_low = opt.name | downcase %}
-                              {% if opt.value != blank and opt.value != 'Default Title' and opt.value != 'default title' %}
-                                {% unless opt_name_low contains 'title' %}
-                                  <span class="property-item">
-                                    <span class="property-label">{{ opt.name }}:</span> {{ opt.value }}
-                                  </span>
-                                {% endunless %}
-                              {% endif %}
-                            {% endfor %}
-                          </div>
-                        {% endif %}
                       {% endif %}
                     {% endif %}
                   </div>

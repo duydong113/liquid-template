@@ -730,7 +730,6 @@
 </style>
 
 <div id="{{ pageId }}" class="container preview-container">
-
   <div class="section-header-container {{ templateSettings.template_static_config.colorSettings.sectionHeaderContainer }}">
     <header>
       <div class="container-fluid">
@@ -1983,18 +1982,29 @@
               </td>
               <td class="col-4 {{ templateSettings.template_static_config.colorSettings.totalLabelRow }}">
                 <div class="text-right-value-container">
+                  {% assign shippingValueClean = total.shipping.value
+                    | remove: '£'
+                    | remove: '$'
+                    | remove: '€'
+                    | strip
+                  %}
                   {% if total.shipping.details.size > 0 %}
                     <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
                       <span class="strikethrough">{{ total.shipping.originalValue }}</span>
                       {% if total.shipping.isFreeShipping %}
-                        <span>Free</span>
+                        <span>TBC</span>
                       {% else %}
                         <span>{{ total.shipping.value }}</span>
                       {% endif %}
                     </p>
-                  {% elsif total.shipping.isFreeShipping %}
+                  {% elsif total.shipping.isFreeShipping
+                    or total.shipping.value == 'Free'
+                    or total.shipping.value == 'FREE'
+                    or shippingValueClean == '0.00'
+                    or shippingValueClean == '0'
+                  %}
                     <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                      Free
+                      TBC
                     </p>
                   {% else %}
                     <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">

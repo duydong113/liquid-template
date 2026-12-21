@@ -9,6 +9,7 @@ A comprehensive skill set for creating and maintaining Liquid templates for e-co
 3. **template-examples.md** - Runnable code examples for each pattern
 4. **TEMPLATE-CHEATSHEET.md** - Quick reference guide for common tasks
 5. **README.md** - This file
+6. **ms-order-printer-app/SKILL.md** - Real Claude Code skill (`ms-order-printer-app`): product knowledge of the MS Order Printer app (screens, settings, plans, FAQ, CS flow)
 
 ## 🎯 When to Use This Skill
 

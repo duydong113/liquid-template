@@ -1,0 +1,39 @@
+<!-- Please write your code here -->
+<div id="{{ pageId }}" class="preview-container">
+  <div class="preview-paper">
+    <div class="sample-div">
+      <!-- HTML and Liquid goes here -->
+      <p>{{ shippingAddress.customerName }}</p>
+      <p>{{ shippingAddress.company }}</p>
+      <p>{{ shippingAddress.address1 }}</p>
+      <p>{{ shippingAddress.address2 }}</p>
+      <p>
+        {{ shippingAddress.city }}
+        {{ shippingAddress.province }}
+        {{ shippingAddress.zip }}
+      </p>
+      <p>{{ shippingAddress.country }}</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  @page {
+    size: 100mm 150mm;
+    margin: 0;
+  }
+
+  #{{ pageId }} .preview-paper {
+    width: 100mm;
+    height: 150mm;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: #fff;
+  }
+
+  #{{ pageId }} .sample-div {
+    font-size: 20px;
+    font-family: Arial, sans-serif;
+    padding: 8px;
+  }
+</style>

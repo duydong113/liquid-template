@@ -808,9 +808,9 @@
     </header>
   </div>
 
-  {% if customer.name and templateSettings.customer_config.isShowCustomerName %}
-    {% assign customerInfo = customer.name %}
-  {% endif %}
+  {% comment %} KLT: customer name shown bold on its own line; falls back to address company {% endcomment %}
+  {% assign customerDisplayName = customer.name | default: paymentInfo.company | default: shippingAddress.company | strip %}
+  {% assign customerInfo = '' %}
   {% if customer.email and templateSettings.customer_config.isShowCustomerEmail %}
     {% if customerInfo != '' %}
       {% assign customerInfo = customerInfo | append: ' | ' %}
@@ -934,14 +934,18 @@
   {% if firstCharacterCustomer and firstCharacterCustomer == '|' %}
     {% assign customerInfo = customerInfo | remove_first: '|' %}
   {% endif %}
-  {% if customerInfo and customerInfo != '' %}
-    <div class="customer-container {{ templateSettings.template_static_config.colorSettings.customerContainer }}">
-      <span class="{{ templateSettings.template_static_config.colorSettings.sectionTitle }} section-title">
-        {{- label.customerSectionText -}}
-      </span>
-      <p class="{{ templateSettings.template_static_config.colorSettings.customerInfo }} customer-info">
-        {{ customerInfo }}
-      </p>
+  {% if customerDisplayName != '' or customerInfo != '' %}
+    <div class="customer-container {{ templateSettings.template_static_config.colorSettings.customerContainer }}" style="flex-direction: column; align-items: flex-start; gap: 2px;">
+      {% if customerDisplayName != '' %}
+        <p class="{{ templateSettings.template_static_config.colorSettings.customerInfo }} customer-info" style="font-weight: 700;">
+          {{ customerDisplayName }}
+        </p>
+      {% endif %}
+      {% if customerInfo != '' %}
+        <p class="{{ templateSettings.template_static_config.colorSettings.customerInfo }} customer-info" style="font-weight: 400;">
+          {{ customerInfo }}
+        </p>
+      {% endif %}
     </div>
   {% endif %}
 

@@ -207,9 +207,7 @@
       style="box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 34px; padding: 7px 0 6px; border-bottom: 1px solid #cfc5ba; font-size: 9.6px !important;"
     >
       <span style="box-sizing: border-box;">注文番号&nbsp; {{ orderNumber | default: fullOrderName | escape }}</span>
-      <span style="box-sizing: border-box;"
-        >注文日&nbsp; {{ order.orderDate | date: '%Y/%m/%d', reversedTimezoneOffsetMinutes -}}
-      </span>
+      <span style="box-sizing: border-box;">注文日&nbsp; {{ order.orderDate | date: '%Y/%m/%d', -540 -}}</span>
     </div>
 
     <div

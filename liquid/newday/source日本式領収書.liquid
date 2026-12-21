@@ -1,0 +1,154 @@
+{% comment %}source 日本式領収書・表示確認用。金額はアプリの計算済みデータを使用。{% endcomment %}
+{% assign pageId = documentId %}
+{% assign total = orderTotal %}
+{% assign storeName = templateSettings.heading_config.storeName | default: generalSettings.storeName | strip %}
+{% assign companyName = templateSettings.heading_config.companyName | default: generalSettings.companyName | strip %}
+{% assign storeAddress = templateSettings.heading_config.address | default: generalSettings.address | strip %}
+{% assign storeZip = templateSettings.heading_config.zipCode | default: generalSettings.zipCode | strip %}
+{% assign storePhone = templateSettings.heading_config.phone | default: generalSettings.phone | strip %}
+{% assign storeEmail = templateSettings.heading_config.email | default: generalSettings.email | strip %}
+{% assign registrationNumber = templateSettings.heading_config.registrationNumber
+  | default: generalSettings.registrationNumber
+  | strip
+%}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign receiptDate = firstCreated[documentType] %}
+{% if documentType == 'refund' %}
+  {% assign receiptDate = refund.firstCreated %}
+{% endif %}
+{% comment %}firstCreated có thể trả về object → in ra "[object Object]"; khi đó dùng ngày tạo đơn.{% endcomment %}
+{% assign receiptDateText = receiptDate | date: '%Y年%m月%d日', reversedTimezoneOffsetMinutes | append: '' %}
+{% if receiptDateText == blank or receiptDateText contains 'object' %}
+  {% assign receiptDateText = order.createdAt | date: '%Y年%m月%d日', reversedTimezoneOffsetMinutes | append: '' %}
+{% endif %}
+<style>
+  #{{ pageId }}.source-receipt {
+    box-sizing: border-box; width: 180mm; max-width: 100%; margin: 0 auto;
+    padding: 12mm 8mm; color: #222; background: #fff;
+    font-family: 'Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif;
+    font-size: 13px; line-height: 1.8; text-align: left;
+  }
+  #{{ pageId }}.source-receipt * { box-sizing: border-box; }
+  #{{ pageId }}.source-receipt p { margin: 0; color: #222; font: inherit; }
+  #{{ pageId }} .sr-title { margin: 0 0 18px; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: .35em; padding-left: .35em; }
+  #{{ pageId }} .sr-meta { text-align: right; font-size: 12px; margin-bottom: 22px; }
+  #{{ pageId }} .sr-recipient { min-height: 40px; width: 85%; border-bottom: 1px solid #444; font-size: 20px; padding: 0 6px 8px; margin-bottom: 24px; overflow-wrap: anywhere; }
+  #{{ pageId }} .sr-amount { border-top: 2px solid #333; border-bottom: 2px solid #333; padding: 14px 8px; text-align: center; margin-bottom: 20px; }
+  #{{ pageId }} .sr-amount-label { display: inline-block; font-size: 15px; margin-right: 22px; }
+  #{{ pageId }} .sr-amount-value { display: inline-block; font-size: 30px; font-weight: 700; }
+  #{{ pageId }} .sr-purpose { padding: 0 6px; margin-bottom: 24px; }
+  #{{ pageId }} .sr-issuer { width: 58%; margin: 0 0 28px auto; font-size: 12px; overflow-wrap: anywhere; text-align: right; }
+  #{{ pageId }} .sr-company { font-size: 14px; font-weight: 400; }
+  #{{ pageId }} .sr-detail-title { margin: 20px 0 8px; font-size: 14px; font-weight: 700; }
+  #{{ pageId }} .sr-items { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+  #{{ pageId }} .sr-items th { background: #f3f3f3; text-align: left; border-top: 1px solid #999; border-bottom: 1px solid #999; padding: 7px; }
+  #{{ pageId }} .sr-items td { border-bottom: 1px solid #ddd; padding: 8px 7px; vertical-align: top; overflow-wrap: anywhere; }
+  #{{ pageId }} .sr-items .sr-number { text-align: right; width: 25%; }
+  #{{ pageId }} .sr-totals { width: 58%; margin: 16px 0 0 auto; border-collapse: collapse; font-size: 12px; }
+  #{{ pageId }} .sr-totals td { padding: 4px 6px; border-bottom: 1px solid #ddd; }
+  #{{ pageId }} .sr-totals td:last-child { text-align: right; }
+  #{{ pageId }} .sr-notice { border: 1px solid #999; padding: 10px; margin-bottom: 16px; font-size: 12px; }
+  #{{ pageId }} .sr-trademark { margin-top: 28px; text-align: center; font-size: 10px; color: #666; }
+  @media print {
+    #{{ pageId }}.source-receipt { width: 180mm; max-width: 100%; padding: 8mm; }
+    #{{ pageId }} .sr-items tr, #{{ pageId }} .sr-issuer, #{{ pageId }} .sr-amount { break-inside: avoid; }
+  }
+</style>
+<div id="{{ pageId }}" class="source-receipt">
+  <h1 class="sr-title">領収書</h1>
+  <div class="sr-meta">
+    <div>No.{{ order.name | escape }}</div>
+    {% if receiptDateText != blank and receiptDateText contains '年' %}
+      <div>{{ receiptDateText }}</div>
+    {% endif %}
+  </div>
+  <div class="sr-recipient">
+    {{ customer.name | escape -}}
+    {%- if customer.name != blank %} 御中{% else %}（宛名未設定）{% endif %}
+  </div>
+  {% comment %}領収金額 = 支払済み − 返金（netPayment）。一部返金の注文も領収書として表示する。{% endcomment %}
+  {% assign isReceiptStatus = false %}
+  {% if displayFinancialStatus == 'PAID' or displayFinancialStatus == 'PARTIALLY_REFUNDED' %}
+    {% assign isReceiptStatus = true %}
+  {% endif %}
+  {% if isReceiptStatus and total.netPayment.valueNumber > 0 %}
+    <div class="sr-amount">
+      <span class="sr-amount-label">領収金額</span
+      ><span class="sr-amount-value">{{ total.netPayment.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}－</span>
+    </div>
+    <div class="sr-purpose">
+      <p>但し、商品代等として</p>
+      <p>上記金額を正に領収いたしました。</p>
+    </div>
+  {% else %}
+    <div class="sr-notice">
+      表示確認用：支払い完了と領収金額を確認できないため、領収済みの文言は表示していません。未入金・一部入金・返金のある注文は個別確認が必要です。
+    </div>
+    <div class="sr-amount">
+      <span class="sr-amount-label">注文合計（参考）</span
+      ><span class="sr-amount-value">{{ total.grandTotal.value }}</span>
+    </div>
+  {% endif %}
+  <div class="sr-issuer">
+    <div class="sr-company">{{ companyName | default: storeName | escape }}</div>
+    {% assign addressParts = storeAddress | split: '2-1-1' %}
+    <div>
+      {{ addressParts[0] | escape -}}
+      {%- if addressParts.size > 1 -%}
+        2-1-1<br>
+        {{ addressParts[1] | strip | escape }}
+      {% endif %}
+    </div>
+    {% if storePhone != blank %}
+      <div>{{ storePhone | escape }}</div>
+    {% endif %}
+    {% if registrationNumber != blank %}
+      <div>登録番号：{{ registrationNumber | escape }}</div>
+    {% endif %}
+  </div>
+  <h2 class="sr-detail-title">内訳</h2>
+  <table class="sr-items">
+    <tbody>
+      <tr>
+        <td>商品代</td>
+        <td class="sr-number">{{ total.totalExcludeTax.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+      </tr>
+      {% if total.tax.details != blank %}
+        {% for taxDetail in total.tax.details %}
+          <tr>
+            <td>消費税（{{ taxDetail.label | escape }}）</td>
+            <td class="sr-number">{{ taxDetail.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td>消費税（税率内訳未取得）</td>
+          <td class="sr-number">{{ total.tax.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+        </tr>
+      {% endif %}
+      {% if total.refund.valueNumber > 0 %}
+        <tr>
+          <td>お支払い済み</td>
+          <td class="sr-number">{{ total.paid.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+        </tr>
+        <tr>
+          <td>返金額</td>
+          <td class="sr-number">－{{ total.refund.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+        </tr>
+        <tr>
+          <td>領収金額（返金後）</td>
+          <td class="sr-number">{{ total.netPayment.value | replace: '¥', '￥' | replace: 'JPY', '￥' }}</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  /* CSS goes here, start with sample .sample-div */
+  .sample-div {
+    font-size: 20px;
+    font-family: Arial, sans-serif;
+    padding: 8px;
+  }
+</style>

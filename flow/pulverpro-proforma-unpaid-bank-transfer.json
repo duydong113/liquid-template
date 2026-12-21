@@ -1,0 +1,76 @@
+{
+  "__metadata": {
+    "version": 0.1
+  },
+  "root": {
+    "steps": [
+      {
+        "step_id": "order_created",
+        "config_field_values": [],
+        "task_id": "shopify::admin::order_created",
+        "task_version": "0.1",
+        "task_type": "TRIGGER",
+        "name": null
+      },
+      {
+        "step_id": "unpaid_bank_transfer",
+        "task_id": "shopify::flow::condition",
+        "task_version": "0.1",
+        "task_type": "CONDITION",
+        "config_field_values": [
+          {
+            "config_field_id": "condition",
+            "value": "(order.displayFinancialStatus == 'PENDING') && (order.paymentGatewayNames any? |paymentGatewayNames_item| (paymentGatewayNames_item == 'Bank Deposit'))"
+          }
+        ]
+      },
+      {
+        "step_id": "send_proforma_email",
+        "task_id": "019b2b1d-ae1b-70f8-afba-d1176010d594",
+        "task_version": "1.0",
+        "task_type": "ACTION",
+        "config_field_values": [
+          {
+            "config_field_id": "customer_id",
+            "value": "{\"value\":\"\",\"default_value\":\"order.customer.id\"}"
+          },
+          {
+            "config_field_id": "order_id",
+            "value": "{\"value\":\"{{ order.id }}\",\"default_value\":\"order.id\"}"
+          },
+          {
+            "config_field_id": "template-id-field",
+            "value": "MS0001"
+          },
+          {
+            "config_field_id": "send-email-to-field",
+            "value": "{{ order.email }}"
+          },
+          {
+            "config_field_id": "cc-recipients-field",
+            "value": ""
+          },
+          {
+            "config_field_id": "bcc-recipients-field",
+            "value": ""
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from_step_id": "order_created",
+        "from_port_id": "output",
+        "to_step_id": "unpaid_bank_transfer",
+        "to_port_id": "input"
+      },
+      {
+        "from_step_id": "unpaid_bank_transfer",
+        "from_port_id": "true",
+        "to_step_id": "send_proforma_email",
+        "to_port_id": "input"
+      }
+    ],
+    "patched_fields": []
+  }
+}

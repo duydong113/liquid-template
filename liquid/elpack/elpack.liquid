@@ -55,7 +55,7 @@
   onerror="this.href='/public/assets/bootstrap/bootstrap.min.css'; this.integrity=''; this.onerror=null;"
 >
 <link
-  href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Inter:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&family=Archivo+Narrow&&family=Albert+Sans&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Inter:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,700&family=Jockey+One&family=Amiko&family=Joan&family=Poppins&family=Archivo+Narrow&family=Albert+Sans&display=swap"
   rel="stylesheet"
 >
 
@@ -88,11 +88,8 @@
 {% assign totalWeight = invoice.totalWeight %}
 {% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
 {% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
-{% assign pageId = documentId | default: 'preview-container' %}
-{% assign pageIdFirstChar = pageId | slice: 0, 1 %}
-{% if '0123456789' contains pageIdFirstChar %}
-  {% assign pageId = 'doc-' | append: pageId %}
-{% endif %}
+{% assign templateAlignment = templateSettings.template_static_config.alignment.invoice %}
+{% assign pageId = documentId %}
 
 {% if templateSettings.heading_config.logoSize %}
   {% assign logoWidth = templateSettings.template_static_config.logoWidth
@@ -123,56 +120,38 @@
     border-collapse: collapse;
     margin-top: 0px;
   }
-
   @page {
-    size: auto;
+    /* Keep continuation pages clear of the physical top edge. */
     margin: 5mm 0 0;
   }
-
-  .business-footer-wrapper,
-  [id="{{ pageId }}"] .business-footer-wrapper,
   #{{ pageId }} .business-footer-wrapper {
-    margin-top: auto !important;
+    margin-top: auto;
     padding-top: 16px;
     background: transparent;
-    border-top: 1px solid var(--color3);
     break-inside: avoid;
     page-break-inside: avoid;
     -webkit-region-break-inside: avoid;
   }
 
   @media print {
-    .preview-container,
-    [id="{{ pageId }}"].preview-container,
     #{{ pageId }}.preview-container {
-      min-height: 297mm !important;
-      display: flex !important;
-      flex-direction: column !important;
-      box-sizing: border-box !important;
-      background: transparent !important;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    .exclude-header-container,
-    [id="{{ pageId }}"] .exclude-header-container,
     #{{ pageId }} .exclude-header-container {
-      display: flex !important;
-      flex-direction: column !important;
-      flex-grow: 1 !important;
-      padding-left: 18px;
-      padding-right: 18px;
-      box-sizing: border-box !important;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
     }
 
-    .business-footer-wrapper,
-    [id="{{ pageId }}"] .business-footer-wrapper,
     #{{ pageId }} .business-footer-wrapper {
-      margin-top: auto !important;
-      padding-top: 16px !important;
-      background: transparent !important;
-      border-top: 1px solid var(--color3) !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      -webkit-region-break-inside: avoid !important;
+      margin-top: auto;
+      padding-top: 16px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      -webkit-region-break-inside: avoid;
       font-family: {{ templateSettings.style_config.textFont }} !important;
       font-weight: 300 !important;
       font-synthesis: none !important;
@@ -283,14 +262,12 @@
     padding-right: 24px;
   }
 
-  .exclude-header-container,
-  [id="{{ pageId }}"] .exclude-header-container,
   #{{ pageId }} .exclude-header-container {
     padding-left: 18px;
     padding-right: 18px;
-    display: flex !important;
-    flex-direction: column !important;
-    flex-grow: 1 !important;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
   }
 
   #{{ pageId }} .ustg-note {
@@ -723,17 +700,15 @@
       height: 100%;
     }
 
-    .preview-container,
-    [id="{{ pageId }}"].preview-container,
     #{{ pageId }}.preview-container {
       position: relative;
       padding: 0;
       max-width: 100% !important;
       background: var(--color5);
-      display: flex !important;
-      flex-direction: column !important;
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
-      box-sizing: border-box !important;
+      box-sizing: border-box;
     }
 
      #{{ pageId }} .table-order-items td.product-image {
@@ -1271,13 +1246,11 @@
               {{ templateSettings.order_config.suffixDocumentNumber }}
             </p>
           {% endif %}
-          {% if templateSettings.order_config.isShowOrderNumber %}
-            <p class="order-number">
-              {{ label.orderNumberText }}: {{ templateSettings.order_config.prefixOrder -}}
-              {{- order.name -}}
-              {{- templateSettings.order_config.suffixOrder }}
-            </p>
-          {% endif %}
+          <p class="order-number">
+            Bestellnummer: {{ templateSettings.order_config.prefixOrder -}}
+            {{- order.name -}}
+            {{- templateSettings.order_config.suffixOrder }}
+          </p>
           {% if templateSettings.order_config.isShowPurchaseOrderNumber %}
             <p class="po-number">{{ label.poNumberText }}: {{ po.name }}</p>
           {% endif %}
@@ -1289,7 +1262,7 @@
             <p class="created-at-format">Rechnungsdatum: {{ order.orderDate | date: '%d.%m.%Y' }}</p>
           {% endif %}
           {% if customerInfo and customerInfo != '' %}
-            <p class="customer-number-summary">K: {{ customerInfo }}</p>
+            <p class="customer-number-summary">Kundennummer: {{ customerInfo }}</p>
           {% endif %}
           {% if templateSettings.order_config.isShowFulfillBy %}
             <p class="fulfill-by-format">
@@ -1427,7 +1400,7 @@
             {{ label.paymentInfo.title }}
           </h3>
           {% if templateSettings.payment_config.isShowPaymentAddress %}
-            <p class="company-label">{{ paymentInfo.company }}</p>
+            <p class="company-lable">{{ paymentInfo.company }}</p>
             <p class="customer-name-label">{{ paymentInfo.customerName }}</p>
             <p class="address-label">{{ paymentInfo.address }}</p>
           {% endif %}
@@ -1488,7 +1461,7 @@
                 <th class="unit-price-title-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
                   <div class="text-right-value-container">
                     <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
-                      Preis/VE
+                      Einzelpreis netto
                     </p>
                   </div>
                 </th>
@@ -1542,7 +1515,7 @@
                 <th class="total-column {{ templateSettings.template_static_config.colorSettings.tableOrderItemsTh }}">
                   <div class="text-right-value-container">
                     <p class="text-end title-column-text {{ templateSettings.template_static_config.colorSettings.titleColumnText }}">
-                      Gesamtsumme
+                      Gesamtpreis netto
                     </p>
                   </div>
                 </th>
@@ -1551,6 +1524,29 @@
           </thead>
           <tbody>
             {% for item in lineItems %}
+              {% comment %} German format "1.234,50 €" for the net price columns. shortcut: handles amounts below 1.000.000 € per line. {% endcomment %}
+              {% assign unitNetCents = item.discountedUnitPriceExcludeTaxValueNumber | times: 100 | round %}
+              {% assign totalNetCents = item.discountedUnitPriceExcludeTaxValueNumber | times: item.qty | times: 100 | round %}
+              {% assign netCentsCsv = unitNetCents | append: ',' | append: totalNetCents %}
+              {% assign netFmtList = '' %}
+              {% assign netCentsArr = netCentsCsv | split: ',' %}
+              {% for cents in netCentsArr %}
+                {% assign cv = cents | plus: 0 %}
+                {% assign intPart = cv | divided_by: 100 | floor %}
+                {% assign decPart = cv | modulo: 100 | plus: 100 | append: '' | slice: 1, 2 %}
+                {% if intPart >= 1000 %}
+                  {% assign hi = intPart | divided_by: 1000 | floor %}
+                  {% assign lo = intPart | modulo: 1000 | plus: 1000 | append: '' | slice: 1, 3 %}
+                  {% assign intStr = hi | append: '.' | append: lo %}
+                {% else %}
+                  {% assign intStr = intPart | append: '' %}
+                {% endif %}
+                {% unless forloop.first %}{% assign netFmtList = netFmtList | append: '|' %}{% endunless %}
+                {% assign netFmtList = netFmtList | append: intStr | append: ',' | append: decPart | append: ' €' %}
+              {% endfor %}
+              {% assign netFmtArr = netFmtList | split: '|' %}
+              {% assign unitNetFmt = netFmtArr.first %}
+              {% assign totalNetFmt = netFmtArr.last %}
               <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
                 <td class="product-image">
                   <p>{{ forloop.index }}</p>
@@ -1729,10 +1725,7 @@
                 {% if templateSettings.product_config.isShowProductUnitPrice %}
                   <td>
                     <div class="text-right-value-container">
-                      <p class="text-end unit-price-value">
-                        {% assign netto = item.discountedUnitPriceExcludeTaxValueNumber | round: 2 -%}
-                        {{- netto }} €
-                      </p>
+                      <p class="text-end unit-price-value">{{ unitNetFmt }}</p>
                     </div>
                   </td>
                 {% endif %}
@@ -1788,9 +1781,7 @@
                 {% if templateSettings.product_config.isShowProductTotal %}
                   <td>
                     <div class="text-right-value-container">
-                      <p class="text-end unit-price-value">
-                        {{ item.discountedUnitPriceExcludeTaxValueNumber | times: item.qty | round: 2 }} €
-                      </p>
+                      <p class="text-end unit-price-value">{{ totalNetFmt }}</p>
                     </div>
                   </td>
                 {% endif %}
@@ -2172,14 +2163,14 @@
                       <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
                         <span class="strikethrough">{{ total.shipping.originalValue | replace: '$', '€' }}</span>
                         {% if total.shipping.isFreeShipping %}
-                          <span>Free</span>
+                          <span>0,00 €</span>
                         {% else %}
                           <span>{{ total.shipping.value | replace: '$', '€' }}</span>
                         {% endif %}
                       </p>
                     {% elsif total.shipping.isFreeShipping %}
                       <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
-                        Free
+                        0,00 €
                       </p>
                     {% else %}
                       <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
@@ -2477,47 +2468,3 @@
     <div class="paid-box">{{ current_status_label }}</div>
   {% endif %}
 {% endif %}
-
-<script>
-(function() {
-  function adjustFooterPosition() {
-    var container = document.getElementById('{{ pageId }}')
-      || document.querySelector('[id="{{ pageId }}"]')
-      || document.querySelector('.preview-container');
-    if (!container) return;
-
-    container.style.minHeight = '0px';
-
-    var ruler = document.createElement('div');
-    ruler.style.cssText = 'position:absolute;top:0;left:0;height:297mm;visibility:hidden;pointer-events:none;';
-    container.appendChild(ruler);
-    var pageHeight = ruler.offsetHeight || 1122;
-    container.removeChild(ruler);
-
-    var totalHeight = container.scrollHeight;
-    var pages = Math.ceil(totalHeight / pageHeight);
-    if (pages < 1) pages = 1;
-
-    container.style.minHeight = 'calc(' + (pages * 297) + 'mm - 25px)';
-  }
-
-  // Chạy ngay lập tức khi nạp script
-  adjustFooterPosition();
-  setTimeout(adjustFooterPosition, 50);
-  setTimeout(adjustFooterPosition, 200);
-  setTimeout(adjustFooterPosition, 600);
-  setTimeout(adjustFooterPosition, 1200);
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', adjustFooterPosition);
-  }
-
-  window.addEventListener('load', function() {
-    adjustFooterPosition();
-    setTimeout(adjustFooterPosition, 300);
-  });
-
-  window.addEventListener('beforeprint', adjustFooterPosition);
-  window.addEventListener('resize', adjustFooterPosition);
-})();
-</script>

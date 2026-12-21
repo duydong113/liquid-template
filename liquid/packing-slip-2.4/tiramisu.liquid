@@ -106,7 +106,8 @@
 <style>
   @page {
     size: 105mm 148mm;
-    margin: 2mm 3mm;
+    {% # !important: the print view was applying ~13mm margins (with URL/date header) over this %}
+    margin: 2mm 3mm !important;
   }
 
   @media print {
@@ -117,6 +118,12 @@
       background: #fff !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
+    }
+
+    {% # The app wraps each slip in a page-sized (A4) box; on A6 paper that box spills into a blank 2nd page %}
+    *:has(> #{{ pageId }}) {
+      height: auto !important;
+      min-height: 0 !important;
     }
 
     #{{ pageId }}.preview-container {
@@ -166,7 +173,7 @@
   #{{ pageId }} {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     line-height: 1.15;
   }
 
@@ -198,7 +205,9 @@
   #{{ pageId }}.preview-container {
     position: relative;
     padding: 4px 6px;
-    max-width: 100% !important;
+    {% # A6 width so the editor preview matches the printed page %}
+    max-width: 105mm !important;
+    margin: 0 auto;
     box-sizing: border-box;
   }
 
@@ -241,7 +250,7 @@
 
   #{{ pageId }} .section-title {
     font-family: {{ templateSettings.style_config.headingFont }};
-    font-size: calc({{ templateSettings.style_config.headingSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.headingSize }}px * 0.54);
     font-feature-settings: 'liga' off, 'clig' off;
     font-style: normal;
     font-weight: 700;
@@ -302,7 +311,7 @@
   #{{ pageId }} .order-name-title {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: Inter;
-    font-size: 12px;
+    font-size: 10px;
     font-style: normal;
     font-weight: 600;
     line-height: 1;
@@ -332,11 +341,15 @@
     line-height: 1.15;
   }
 
+  #{{ pageId }} .store-info p.phone {
+    white-space: nowrap;
+  }
+
   #{{ pageId }} p {
     color: var(--color1) !important;
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     font-style: normal;
     font-weight: 300;
     line-height: 1.15;
@@ -423,7 +436,7 @@
   #{{ pageId }} .title-column-text {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     font-style: normal;
     font-weight: 700;
     line-height: normal;
@@ -432,7 +445,7 @@
   #{{ pageId }} .total-label {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     font-style: normal;
     font-weight: 700;
     line-height: 1.15;
@@ -470,7 +483,7 @@
   #{{ pageId }} .totalRefund-label {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     font-style: normal;
     font-weight: 700;
     line-height: 1.15;
@@ -482,7 +495,7 @@
   #{{ pageId }} .totalRefund-value {
     font-feature-settings: 'liga' off, 'clig' off;
     font-family: {{ templateSettings.style_config.textFont }};
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     font-style: normal;
     font-weight: 700;
     line-height: 1.15;
@@ -751,7 +764,7 @@
     padding: 2px 0;
     line-height: 1;
     margin-bottom: 3px;
-    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.72);
+    font-size: calc({{ templateSettings.style_config.textSize }}px * 0.54);
     border-top: 1px solid var(--color3) !important;
     border-bottom: 1px solid var(--color3) !important;
   }

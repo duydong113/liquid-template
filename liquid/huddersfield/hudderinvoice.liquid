@@ -1,0 +1,919 @@
+{% # ===== Base Assign Logic ===== %}
+{% assign pageId = documentId %}
+
+{% # Font setting variable %}
+{% assign bodyFont = templateSettings.style_config.bodyFont | default: 'Helvetica, Arial, sans-serif' %}
+{% assign titleFont = templateSettings.style_config.titleFont | default: 'Helvetica, Arial, sans-serif' %}
+{% assign subtitleFont = templateSettings.style_config.subtitleFont | default: 'Helvetica, Arial, sans-serif' %}
+{% assign headingFont = templateSettings.style_config.headingFont | default: 'Helvetica, Arial, sans-serif' %}
+
+{% assign allowGoogleFonts = generalSettings.googleFontList %}
+{% assign fontWeights = generalSettings.googleFontWeight %}
+{% assign uniqueFonts = allowGoogleFonts | uniq %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+{% capture googleFontsQuery %}
+  {% assign isFirst = true %}
+  {% for font in uniqueFonts %}
+    {% assign fontClean = font | strip %}
+    {% if fontClean != blank %}
+      {% if isFirst == false %}&{% endif %}
+      family={{ fontClean | replace: ' ', '+' }}:{{ fontWeights }}
+      {% assign isFirst = false %}
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+
+{% assign cleanQuery = googleFontsQuery | strip_newlines | remove: ' ' %}
+{% if cleanQuery != blank %}
+  <link href="https://fonts.googleapis.com/css2?{{ cleanQuery }}&display=swap" rel="stylesheet">
+{% endif %}
+
+{% # Trademark %}
+{% assign isRemoveTradeMark = templateSettings.trademark_config.isRemoveTradeMark %}
+
+{% # Logo %}
+{% assign isShowHeaderLogo = templateSettings.logo_config.isShowLogo %}
+{% if isShowHeaderLogo == nil %}
+  {% assign isShowHeaderLogo = true %}
+{% endif %}
+{% assign defaultLogoWidth = 320 %}
+{% if templateSettings.logo_config.logoSize %}
+  {% assign logoWidth = defaultLogoWidth | times: templateSettings.logo_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = defaultLogoWidth %}
+{% endif %}
+{% assign templateLogo = templateSettings.logo_config.logoUrl | default: generalSettings.logoUrl %}
+
+{% # Font and Color config %}
+{% assign bodySize = templateSettings.style_config.bodySize | default: 13 %}
+{% assign titleSize = templateSettings.style_config.titleSize | default: 28 %}
+{% assign subtitleSize = templateSettings.style_config.subtitleSize | default: 13 %}
+{% assign headingSize = templateSettings.style_config.headingSize | default: 14 %}
+
+{% assign bodyColor = templateSettings.style_config.color1 | default: '#000000' %}
+{% assign headingColor = templateSettings.style_config.color2 | default: '#000000' %}
+{% assign accentColor = templateSettings.style_config.color3 | default: '#000000' %}
+{% assign borderColor = templateSettings.style_config.color4 | default: '#e0e0e0' %}
+{% assign footerColor = templateSettings.style_config.color5 | default: '#333333' %}
+
+{% # Store config %}
+{% if templateSettings.store_config.storeName == null %}
+  {% assign storeName = generalSettings.storeName | strip %}
+{% else %}
+  {% assign storeName = templateSettings.store_config.storeName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.address == null %}
+  {% assign storeAddress = generalSettings.address | strip %}
+{% else %}
+  {% assign storeAddress = templateSettings.store_config.address | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.companyName == null %}
+  {% assign storeCompanyName = generalSettings.companyName | strip %}
+{% else %}
+  {% assign storeCompanyName = templateSettings.store_config.companyName | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.taxNumber == null %}
+  {% assign storeTaxNumber = generalSettings.taxNumber | strip %}
+{% else %}
+  {% assign storeTaxNumber = templateSettings.store_config.taxNumber | strip %}
+{% endif %}
+
+{% if templateSettings.store_config.registrationNumber == null %}
+  {% assign storeRegistrationNumber = generalSettings.registrationNumber | strip %}
+{% else %}
+  {% assign storeRegistrationNumber = templateSettings.store_config.registrationNumber | strip %}
+{% endif %}
+
+{% assign isShowHeaderStoreName = templateSettings.store_config.isShowStoreName %}
+{% assign isShowHeaderCompanyName = templateSettings.store_config.isShowCompanyName %}
+{% assign isShowHeaderAddress = templateSettings.store_config.isShowAddress %}
+{% assign isShowHeaderTaxNumber = templateSettings.store_config.isShowTaxNumber %}
+{% assign isShowHeaderRegistrationNumber = templateSettings.store_config.isShowRegistrationNumber %}
+{% assign isShowHeaderInvoiceNumber = templateSettings.store_config.isShowInvoice %}
+
+{% # Billing config %}
+{% assign isShowBillingName = templateSettings.billing_config.isShowBillingName %}
+{% if isShowBillingName == nil %}{% assign isShowBillingName = true %}{% endif %}
+{% assign billingCustomerName = paymentInfo.customerName | default: billingAddress.name %}
+{% assign isShowBillingCompany = templateSettings.billing_config.isShowBillingCompany %}
+{% if isShowBillingCompany == nil %}{% assign isShowBillingCompany = true %}{% endif %}
+{% assign billingCompany = paymentInfo.company | default: billingAddress.company %}
+{% assign isShowBillingAddress1 = templateSettings.billing_config.isShowBillingAddress1 %}
+{% if isShowBillingAddress1 == nil %}{% assign isShowBillingAddress1 = true %}{% endif %}
+{% assign address1Billing = paymentInfo.address1 | default: billingAddress.address1 %}
+{% assign isShowBillingAddress2 = templateSettings.billing_config.isShowBillingAddress2 %}
+{% if isShowBillingAddress2 == nil %}{% assign isShowBillingAddress2 = true %}{% endif %}
+{% assign address2Billing = paymentInfo.address2 | default: billingAddress.address2 %}
+{% assign isShowBillingCountry = templateSettings.billing_config.isShowBillingCountry %}
+{% if isShowBillingCountry == nil %}{% assign isShowBillingCountry = true %}{% endif %}
+{% assign countryBilling = paymentInfo.country | default: billingAddress.country %}
+{% assign isShowBillingPhone = templateSettings.billing_config.isShowBillingPhone %}
+{% if isShowBillingPhone == nil %}{% assign isShowBillingPhone = true %}{% endif %}
+{% assign phoneBilling = paymentInfo.phone | default: billingAddress.phone %}
+{% assign isShowBillingEmail = templateSettings.billing_config.isShowBillingEmail %}
+{% if isShowBillingEmail == nil %}{% assign isShowBillingEmail = true %}{% endif %}
+{% assign billingEmail = customer.email | default: order.email %}
+{% assign isShowBillingTaxNumber = templateSettings.billing_config.isShowTaxNumber %}
+{% assign customerTaxNumber = customer.taxNumber %}
+
+{% # Shipping config %}
+{% assign isShowShippingName = templateSettings.shipping_config.isShowShippingName %}
+{% if isShowShippingName == nil %}{% assign isShowShippingName = true %}{% endif %}
+{% assign shippingCustomerName = shippingAddress.customerName | default: shippingAddress.name %}
+{% assign isShowShippingCompany = templateSettings.shipping_config.isShowShippingCompany %}
+{% if isShowShippingCompany == nil %}{% assign isShowShippingCompany = true %}{% endif %}
+{% assign shippingCompany = shippingAddress.company %}
+{% assign isShowShippingAddress1 = templateSettings.shipping_config.isShowShippingAddress1 %}
+{% if isShowShippingAddress1 == nil %}{% assign isShowShippingAddress1 = true %}{% endif %}
+{% assign shippingAddress1 = shippingAddress.address1 %}
+{% assign isShowShippingAddress2 = templateSettings.shipping_config.isShowShippingAddress2 %}
+{% if isShowShippingAddress2 == nil %}{% assign isShowShippingAddress2 = true %}{% endif %}
+{% assign shippingAddress2 = shippingAddress.address2 %}
+{% assign isShowShippingCountry = templateSettings.shipping_config.isShowShippingCountry %}
+{% if isShowShippingCountry == nil %}{% assign isShowShippingCountry = true %}{% endif %}
+{% assign shippingCountry = shippingAddress.country %}
+{% assign isShowShippingPhone = templateSettings.shipping_config.isShowShippingPhone %}
+{% if isShowShippingPhone == nil %}{% assign isShowShippingPhone = true %}{% endif %}
+{% assign shippingPhone = shippingAddress.phone %}
+{% assign isShowShippingEmail = templateSettings.shipping_config.isShowShippingEmail %}
+{% if isShowShippingEmail == nil %}{% assign isShowShippingEmail = true %}{% endif %}
+{% assign shippingEmail = customer.email | default: order.email %}
+
+{% # Order config %}
+{% assign settingDateTimeFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateTimeFormat = settingDateTimeFormat | default: '%B %d, %Y' %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign isShowOrderNumber = templateSettings.order_config.isShowOrderNumber %}
+{% assign isShowDocumentNumber = templateSettings.order_config.isShowDocumentNumber %}
+{% assign isShowPurchaseOrderNumber = templateSettings.order_config.isShowPurchaseOrderNumber %}
+{% assign isShowOrderDate = templateSettings.order_config.isShowOrderDate %}
+
+{% capture fullOrderName %}{{ templateSettings.order_config.prefixOrder }}{{ order.name }}{{ templateSettings.order_config.suffixOrder }}{% endcapture %}
+{% capture fullInvoiceName %}{{ templateSettings.store_config.invoicePrefix }}{{ invoiceName | default: order.name }}{{ templateSettings.store_config.invoiceSuffix }}{% endcapture %}
+
+{% # Product config %}
+{% assign lineItems = invoice.lineItems | default: order.lineItems %}
+
+{% # Total config %}
+{% assign total = orderTotal %}
+{% assign subtotal = total.subtotal.value | default: order.subtotalPrice %}
+{% assign discountAmount = total.discount.value | default: order.totalDiscounts %}
+{% assign shipping = total.shipping.value | default: order.shippingPrice %}
+{% assign totalTax = total.tax.value | default: order.totalTax %}
+{% assign grandTotal = total.grandTotal.value | default: order.totalPrice %}
+
+{% # Payment Method %}
+{% capture transactionsValue %}
+  {%- if paymentInfo.paymentMethodName != blank -%}{{ paymentInfo.paymentMethodName }}
+  {%- elsif order.paymentGatewayNames.size > 0 -%}{{ order.paymentGatewayNames | join: ', ' }}
+  {%- else -%}Credit Or Debit Card{%- endif -%}
+{% endcapture %}
+{% assign transactionsValue = transactionsValue | strip %}
+
+{% # Signature and stamp config %}
+{% assign isShowSignature = templateSettings.signature_stamp_config.isShowSignature %}
+{% if isShowSignature == nil %}
+  {% assign isShowSignature = true %}
+{% endif %}
+{% assign defaultSignatureWidth = 160 %}
+{% if templateSettings.signature_stamp_config.signatureSize %}
+  {% assign signatureWidth = defaultSignatureWidth
+    | times: templateSettings.signature_stamp_config.signatureSize
+    | divided_by: 100
+  %}
+{% else %}
+  {% assign signatureWidth = defaultSignatureWidth %}
+{% endif %}
+{% assign signatureUrl = templateSettings.signature_stamp_config.signatureUrl | default: generalSettings.signatureUrl %}
+{% assign signatureName = templateSettings.signature_stamp_config.signatureName | default: 'Rian Taylor, Managing Director' %}
+
+{% # Labels %}
+{% assign invoiceTitleLabel = label.invoiceTitle | default: 'INVOICE' %}
+{% assign orderNumberLabel = label.orderNumberText | default: 'Order Number' %}
+{% assign invoiceNumberLabel = label.invoiceNumberText | default: 'Invoice Number' %}
+{% assign orderDateTextLabel = label.orderDateText | default: 'Order Date' %}
+{% assign poNumberTextLabel = label.poNumberText | default: 'P.O Number' %}
+
+{% # Combined Billing Address City/Province/Zip %}
+{% assign combinedBillingAddress = '' %}
+{% if paymentInfo.city != blank or billingAddress.city != blank %}
+  {% assign bCity = paymentInfo.city | default: billingAddress.city %}
+  {% assign combinedBillingAddress = bCity %}
+{% endif %}
+{% if paymentInfo.province != blank or billingAddress.province != blank %}
+  {% assign bProv = paymentInfo.province | default: billingAddress.province %}
+  {% if combinedBillingAddress != blank %}
+    {% assign combinedBillingAddress = combinedBillingAddress | append: ', ' | append: bProv %}
+  {% else %}
+    {% assign combinedBillingAddress = bProv %}
+  {% endif %}
+{% endif %}
+{% if paymentInfo.zip != blank or billingAddress.zip != blank %}
+  {% assign bZip = paymentInfo.zip | default: billingAddress.zip %}
+  {% if combinedBillingAddress != blank %}
+    {% assign combinedBillingAddress = combinedBillingAddress | append: ' ' | append: bZip %}
+  {% else %}
+    {% assign combinedBillingAddress = bZip %}
+  {% endif %}
+{% endif %}
+
+<div id="{{ pageId }}" class="content-container preview-container hudder-doc hudder-invoice">
+  <div class="main-content">
+    {% # ===== Header: Logo (Left) + Store Address (Right) ===== %}
+    <div class="hudder-header">
+      <div class="hudder-logo-box">
+        {% if isShowHeaderLogo and templateLogo != blank and templateLogo != empty %}
+          {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+            <img src="{{ templateLogo }}" alt="Huddersfield Logo" class="hudder-logo-img" style="max-width: {{ logoWidth }}px;">
+          {% else %}
+            <img src="{{ baseUrl }}{{ templateLogo }}" alt="Huddersfield Logo" class="hudder-logo-img" style="max-width: {{ logoWidth }}px;">
+          {% endif %}
+        {% else %}
+          <div class="hudder-fallback-logo">
+            <span class="hudder-brand-title">Huddersfield</span>
+            <span class="hudder-brand-sub">Majestic Suiting Cloth</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="hudder-store-details">
+        <p class="hudder-company-name"><strong>Huddersfield Textiles Ltd</strong></p>
+        <p class="hudder-company-line">The Old Dye Works, Birkhouse Lane</p>
+        <p class="hudder-company-line">Paddock,</p>
+        <p class="hudder-company-line">Huddersfield,</p>
+        <p class="hudder-company-line">West Yorkshire, UK.</p>
+        <p class="hudder-company-line">HD1 4SF</p>
+      </div>
+    </div>
+
+    {% # ===== Document Title ===== %}
+    <div class="hudder-title-row">
+      <h1 class="hudder-main-title">INVOICE</h1>
+    </div>
+
+    {% # ===== Overview: Billing Address (Left) + Invoice Info (Right) ===== %}
+    <div class="hudder-overview-grid hudder-invoice-overview">
+      <div class="hudder-col-address">
+        <p class="hudder-section-label"><strong>Billing Address:</strong></p>
+        {% if billingCustomerName != blank %}<p class="hudder-info-line">{{ billingCustomerName }}</p>{% endif %}
+        {% if billingCompany != blank %}<p class="hudder-info-line">{{ billingCompany }}</p>{% endif %}
+        {% if address1Billing != blank %}<p class="hudder-info-line">{{ address1Billing }}</p>{% endif %}
+        {% if address2Billing != blank %}<p class="hudder-info-line">{{ address2Billing }}</p>{% endif %}
+        {% if combinedBillingAddress != blank %}<p class="hudder-info-line">{{ combinedBillingAddress }}</p>{% endif %}
+        {% if countryBilling != blank %}<p class="hudder-info-line">{{ countryBilling }}</p>{% endif %}
+        {% if billingEmail != blank %}<p class="hudder-info-line">{{ billingEmail }}</p>{% endif %}
+        {% if phoneBilling != blank %}<p class="hudder-info-line">{{ phoneBilling }}</p>{% endif %}
+      </div>
+
+      <div class="hudder-col-meta">
+        <table class="hudder-meta-table">
+          <tr>
+            <td class="hudder-meta-title-cell" colspan="2">
+              <strong>Invoice Info</strong>&nbsp;&nbsp;&nbsp;&nbsp;:
+            </td>
+          </tr>
+          <tr>
+            <td class="hudder-meta-lbl">Invoice Number:</td>
+            <td class="hudder-meta-val">{{ fullInvoiceName | default: invoiceName | default: order.orderNumber | default: order.name | remove: '#' }}</td>
+          </tr>
+          <tr>
+            <td class="hudder-meta-lbl">Order Number:</td>
+            <td class="hudder-meta-val">{{ fullOrderName | default: order.orderNumber | default: order.name | remove: '#' }}</td>
+          </tr>
+          <tr>
+            <td class="hudder-meta-lbl">Order Date:</td>
+            <td class="hudder-meta-val">{{ order.orderDate | date: '%B %d, %Y' | default: order.createdAt | date: '%B %d, %Y' }}</td>
+          </tr>
+          <tr>
+            <td class="hudder-meta-lbl">Payment Method:</td>
+            <td class="hudder-meta-val">{{ transactionsValue }}</td>
+          </tr>
+          <tr>
+            <td class="hudder-meta-lbl">P.O Number:</td>
+            <td class="hudder-meta-val">{{ po.name }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    {% # ===== Line Items Table ===== %}
+    <div class="hudder-table-container">
+      <table class="hudder-items-table">
+        <thead>
+          <tr class="hudder-table-header">
+            <th class="th-prod">Product</th>
+            <th class="th-ref">Client Ref</th>
+            <th class="th-rrp">RRP</th>
+            <th class="th-trade">Trade Price</th>
+            <th class="th-length">Length</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in lineItems %}
+            {% assign titleTranslation = item.productTranslations | where: 'key', 'title' | first %}
+            {% assign itemName = titleTranslation.value | default: item.name | default: item.title %}
+
+            {% # --- Extract Length (Never Rounded) --- %}
+            {% assign itemLength = '' %}
+            {% if item.customAttributes %}
+              {% for attr in item.customAttributes %}
+                {% assign attrKeyLower = attr.key | downcase | strip %}
+                {% if attrKeyLower == 'net length'
+                  or attrKeyLower == 'net_length'
+                  or attrKeyLower == 'length'
+                  or attrKeyLower == 'total length'
+                  or attrKeyLower == 'total_length'
+                  or attrKeyLower == 'cut length'
+                  or attrKeyLower == 'cut_length'
+                  or attrKeyLower == 'meterage'
+                %}
+                  {% assign itemLength = attr.value | remove: ' m' | remove: 'm' | strip %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if itemLength == blank and item.properties %}
+              {% for prop in item.properties %}
+                {% assign propKeyLower = prop.name | default: prop.first | default: prop.key | downcase | strip %}
+                {% if propKeyLower == 'net length'
+                  or propKeyLower == 'net_length'
+                  or propKeyLower == 'length'
+                  or propKeyLower == 'total length'
+                  or propKeyLower == 'total_length'
+                  or propKeyLower == 'cut length'
+                  or propKeyLower == 'cut_length'
+                  or propKeyLower == 'meterage'
+                %}
+                  {% assign propVal = prop.value | default: prop.last %}
+                  {% assign itemLength = propVal | remove: ' m' | remove: 'm' | strip %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if itemLength == blank and item.customAttributes %}
+              {% for attr in item.customAttributes %}
+                {% if attr.key == '__hudtex_measurement_data' %}
+                  {% if attr.value contains '"netLength":' %}
+                    {% assign p1 = attr.value | split: '"netLength":' %}
+                    {% assign p2 = p1[1] | split: ',' | first | split: '}' | first | remove: '"' | strip %}
+                    {% assign itemLength = p2 | remove: ' m' | remove: 'm' | strip %}
+                  {% elsif attr.value contains '"length":' %}
+                    {% assign p1 = attr.value | split: '"length":' %}
+                    {% assign p2 = p1[1] | split: ',' | first | split: '}' | first | remove: '"' | strip %}
+                    {% assign itemLength = p2 | remove: ' m' | remove: 'm' | strip %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if itemLength == blank and item.discounts %}
+              {% for disc in item.discounts %}
+                {% if disc.title contains 'm length' %}
+                  {% assign discParts = disc.title | split: 'm length' %}
+                  {% assign candidateLength = discParts[0] | split: ' ' | last | strip %}
+                  {% if candidateLength != blank %}
+                    {% assign itemLength = candidateLength %}
+                    {% break %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if itemLength == blank %}
+              {% assign itemLength = item.qty | default: item.quantity %}
+            {% endif %}
+
+            {% # --- Extract Client Ref --- %}
+            {% assign clientRef = '' %}
+            {% if item.customAttributes %}
+              {% for attr in item.customAttributes %}
+                {% assign attrKeyLower = attr.key | downcase | strip %}
+                {% if attrKeyLower == 'customer_ref'
+                  or attrKeyLower == 'customer ref'
+                  or attrKeyLower == 'customer order ref'
+                  or attrKeyLower == 'client ref'
+                  or attrKeyLower == 'client_ref'
+                  or attrKeyLower == 'reference'
+                  or attrKeyLower == 'ref'
+                %}
+                  {% assign clientRef = attr.value | strip %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% if clientRef == blank and item.properties %}
+              {% for prop in item.properties %}
+                {% assign propKeyLower = prop.name | default: prop.first | default: prop.key | downcase | strip %}
+                {% if propKeyLower == 'customer_ref'
+                  or propKeyLower == 'customer ref'
+                  or propKeyLower == 'customer order ref'
+                  or propKeyLower == 'client ref'
+                  or propKeyLower == 'client_ref'
+                  or propKeyLower == 'reference'
+                  or propKeyLower == 'ref'
+                %}
+                  {% assign clientRef = prop.value | default: prop.last | strip %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% # --- Pricing --- %}
+            {% assign rrpPrice = item.compareAtPrice %}
+            {% if rrpPrice == blank or rrpPrice == '£0.00' or rrpPrice == '0' %}
+              {% assign rrpPrice = item.originalUnitPrice | default: item.unitPrice %}
+            {% endif %}
+            {% assign tradePrice = item.unitPrice | default: item.price %}
+
+            <tr class="hudder-item-row">
+              <td class="td-prod">{{ itemName }}</td>
+              <td class="td-ref">{{ clientRef }}</td>
+              <td class="td-rrp">{{ rrpPrice }}</td>
+              <td class="td-trade">{{ tradePrice }}</td>
+              <td class="td-length">{{ itemLength }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% # ===== Totals Section (Subtotal, Shipping, Total) ===== %}
+    <div class="hudder-totals-wrapper">
+      <table class="hudder-totals-table">
+        <tr class="hudder-total-row subtotal-row">
+          <td class="hudder-total-lbl"><strong>Subtotal</strong></td>
+          <td class="hudder-total-val">{{ subtotal }}</td>
+        </tr>
+        {% if discountAmount != blank and discountAmount != '£0.00' and discountAmount != '0' %}
+          <tr class="hudder-total-row discount-row">
+            <td class="hudder-total-lbl"><strong>Discount</strong></td>
+            <td class="hudder-total-val">-{{ discountAmount }}</td>
+          </tr>
+        {% endif %}
+        <tr class="hudder-total-row shipping-row">
+          <td class="hudder-total-lbl"><strong>Shipping</strong></td>
+          <td class="hudder-total-val">{{ shipping }}</td>
+        </tr>
+        {% if totalTax != blank and totalTax != '£0.00' and totalTax != '0' %}
+          <tr class="hudder-total-row tax-row">
+            <td class="hudder-total-lbl"><strong>VAT / Tax</strong></td>
+            <td class="hudder-total-val">{{ totalTax }}</td>
+          </tr>
+        {% endif %}
+        <tr class="hudder-total-row grand-total-row">
+          <td class="hudder-total-lbl"><strong>Total</strong></td>
+          <td class="hudder-total-val"><strong>{{ grandTotal }}</strong></td>
+        </tr>
+      </table>
+    </div>
+
+    {% # ===== Bank Details & Legal Exporter Text ===== %}
+    <div class="hudder-bank-legal-section">
+      <div class="hudder-bank-box">
+        <p class="hudder-bank-title"><strong>Bank Details</strong></p>
+        <p class="hudder-bank-detail">Yorkshire Bank, 40 New Street, Huddersfield, HD1 2BT</p>
+        <p class="hudder-bank-detail">Sort Code: 05 04 69 | Account Number: 17034448 | IBAN – GB51YORK05046917034448 | SWIFT/BIC – YORKGB21469</p>
+      </div>
+
+      <div class="hudder-legal-box">
+        <p class="hudder-legal-paragraph">
+          Huddersfield Textiles Ltd is a limited liability company, registered in England and Wales, registered number 09861167. Registered office: The Old Dye Works, Birkhouse Lane, Paddock, Huddersfield, West Yorkshire, UK. HD1 4SF. Registered VAT number GB233234442. EORI Number GB233234442000.
+        </p>
+        <p class="hudder-legal-paragraph">
+          I/We hereby certify that the information contained in this invoice is true and correct and that the contents of this shipment are as stated above. The exporter of the products covered by this document, (Customs Authorisation No. GB16581/14) declares that, except where otherwise clearly indicated, these products are of United Kingdom preferential origin.
+        </p>
+        <p class="hudder-origin-city">Huddersfield, England</p>
+      </div>
+    </div>
+
+    {% # ===== Carbon Neutral Footer ===== %}
+    <div class="hudder-footer-wrapper">
+      <div class="hudder-footer-divider"></div>
+      <div class="hudder-carbon-note">
+        <p>Huddersfield Textiles Ltd is now a certified carbon</p>
+        <p>neutral business.</p>
+        <p>Certificate No: BCNB – CNSB1495</p>
+      </div>
+    </div>
+
+    {% # ===== Signature Area (Settings Controlled) ===== %}
+    {% if isShowSignature %}
+      <div class="hudder-signature-section">
+        {% if signatureUrl != blank and signatureUrl != empty %}
+          <div class="hudder-signature-img-wrap">
+            {% if signatureUrl contains 'blob:' or signatureUrl contains 'https://' or signatureUrl contains 'http://' %}
+              <img src="{{ signatureUrl }}" alt="Signature" class="hudder-signature-img" style="max-width: {{ signatureWidth }}px;">
+            {% else %}
+              <img src="{{ baseUrl }}{{ signatureUrl }}" alt="Signature" class="hudder-signature-img" style="max-width: {{ signatureWidth }}px;">
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if signatureName != blank %}
+          <p class="hudder-signature-name">{{ signatureName }}</p>
+        {% elsif signatureUrl == blank %}
+          <p class="hudder-signature-name">Rian Taylor, Managing Director</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  /* ========== Reset & Container ========== */
+  #{{ pageId }}.hudder-doc {
+    font-family: {{ bodyFont }};
+    font-size: {{ bodySize }}px;
+    color: {{ bodyColor }};
+    line-height: 1.4;
+    background: #ffffff;
+    padding: 28px 32px;
+    box-sizing: border-box;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  #{{ pageId }} * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ========== Header ========== */
+  #{{ pageId }} .hudder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 28px;
+    gap: 25px;
+  }
+
+  #{{ pageId }} .hudder-logo-box {
+    flex: 0 0 auto;
+    width: {{ logoWidth }}px;
+    max-width: 58%;
+  }
+
+  #{{ pageId }} .hudder-logo-img {
+    width: 100%;
+    max-width: {{ logoWidth }}px;
+    height: auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  #{{ pageId }} .hudder-fallback-logo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #{{ pageId }} .hudder-brand-title {
+    font-family: Georgia, serif;
+    font-size: 38px;
+    font-weight: bold;
+    color: #9c1d23;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+  }
+
+  #{{ pageId }} .hudder-brand-sub {
+    font-family: 'Brush Script MT', cursive, Georgia, serif;
+    font-size: 19px;
+    font-style: italic;
+    color: #a32228;
+    margin-top: 4px;
+  }
+
+  #{{ pageId }} .hudder-store-details {
+    flex: 0 0 auto;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #000000;
+    padding-top: 4px;
+  }
+
+  #{{ pageId }} .hudder-company-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 3px;
+    color: #000000;
+  }
+
+  #{{ pageId }} .hudder-company-line {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  /* ========== Title ========== */
+  #{{ pageId }} .hudder-title-row {
+    margin-top: 10px;
+    margin-bottom: 22px;
+  }
+
+  #{{ pageId }} .hudder-main-title {
+    font-size: {{ titleSize }}px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #000000;
+    text-transform: uppercase;
+  }
+
+  /* ========== Overview Section ========== */
+  #{{ pageId }} .hudder-overview-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 26px;
+    gap: 30px;
+  }
+
+  #{{ pageId }} .hudder-col-address {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #000000;
+  }
+
+  #{{ pageId }} .hudder-section-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .hudder-info-line {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .hudder-col-meta {
+    flex: 1;
+  }
+
+  #{{ pageId }} .hudder-meta-table {
+    width: auto;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  #{{ pageId }} .hudder-meta-title-cell {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #000000;
+    padding-bottom: 4px;
+  }
+
+  #{{ pageId }} .hudder-meta-lbl {
+    width: 140px;
+    color: #000000;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 2px 0;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .hudder-meta-val {
+    color: #000000;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 2px 0 2px 18px;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  /* ========== Table ========== */
+  #{{ pageId }} .hudder-table-container {
+    margin-bottom: 12px;
+    overflow-x: auto;
+  }
+
+  #{{ pageId }} .hudder-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  #{{ pageId }} .hudder-table-header th {
+    background: #000000;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 8px 12px;
+    text-align: left;
+    border: none;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .hudder-table-header th.th-prod {
+    width: 40%;
+    text-align: left;
+  }
+
+  #{{ pageId }} .hudder-table-header th.th-ref {
+    width: 24%;
+    text-align: left;
+  }
+
+  #{{ pageId }} .hudder-table-header th.th-rrp {
+    width: 12%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .hudder-table-header th.th-trade {
+    width: 13%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .hudder-table-header th.th-length {
+    width: 11%;
+    text-align: right;
+  }
+
+  #{{ pageId }} .hudder-item-row td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #e0e0e0;
+    vertical-align: middle;
+    color: #000000;
+    font-size: 12.5px;
+  }
+
+  #{{ pageId }} .hudder-item-row td.td-prod {
+    text-align: left;
+  }
+
+  #{{ pageId }} .hudder-item-row td.td-ref {
+    text-align: left;
+  }
+
+  #{{ pageId }} .hudder-item-row td.td-rrp {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .hudder-item-row td.td-trade {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  #{{ pageId }} .hudder-item-row td.td-length {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* ========== Totals ========== */
+  #{{ pageId }} .hudder-totals-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+    margin-bottom: 25px;
+  }
+
+  #{{ pageId }} .hudder-totals-table {
+    width: 310px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .hudder-totals-table td {
+    padding: 5px 8px;
+    vertical-align: middle;
+  }
+
+  #{{ pageId }} .hudder-total-lbl {
+    text-align: left;
+    font-weight: 700;
+    color: #000000;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .hudder-total-val {
+    text-align: right;
+    white-space: nowrap;
+    color: #000000;
+    font-size: 13px;
+  }
+
+  #{{ pageId }} .hudder-total-row.subtotal-row td {
+    border-top: 1px solid #000000;
+    padding-top: 7px;
+  }
+
+  #{{ pageId }} .hudder-total-row.grand-total-row td {
+    border-top: 2px solid #000000;
+    border-bottom: 3px double #000000;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  /* ========== Bank & Legal Section ========== */
+  #{{ pageId }} .hudder-bank-legal-section {
+    margin-top: 28px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #000000;
+  }
+
+  #{{ pageId }} .hudder-bank-box {
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .hudder-bank-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 3px;
+  }
+
+  #{{ pageId }} .hudder-bank-detail {
+    margin: 0;
+    font-size: 12.5px;
+  }
+
+  #{{ pageId }} .hudder-legal-box {
+    margin-bottom: 18px;
+  }
+
+  #{{ pageId }} .hudder-legal-paragraph {
+    margin-bottom: 9px;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: justify;
+  }
+
+  #{{ pageId }} .hudder-origin-city {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #000000;
+  }
+
+  /* ========== Signature Section ========== */
+  #{{ pageId }} .hudder-signature-section {
+    margin-top: 18px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  #{{ pageId }} .hudder-signature-img-wrap {
+    margin-bottom: 5px;
+  }
+
+  #{{ pageId }} .hudder-signature-img {
+    display: block;
+    height: auto;
+  }
+
+  #{{ pageId }} .hudder-signature-name {
+    font-size: 13px;
+    color: #000000;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  /* ========== Footer Carbon Neutral ========== */
+  #{{ pageId }} .hudder-footer-wrapper {
+    margin-top: 25px;
+    text-align: center;
+  }
+
+  #{{ pageId }} .hudder-footer-divider {
+    border-top: 1px solid #c8c8c8;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+
+  #{{ pageId }} .hudder-carbon-note {
+    font-size: 12px;
+    line-height: 1.4;
+    color: #2b2b2b;
+    text-align: center;
+  }
+
+  #{{ pageId }} .hudder-carbon-note p {
+    margin: 0;
+  }
+
+  @media print {
+    #{{ pageId }}.hudder-doc {
+      padding: 15px;
+      max-width: 100%;
+    }
+    .hudder-table-header th {
+      background: #000000 !important;
+      color: #ffffff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+</style>

@@ -532,6 +532,23 @@ Tại khối hiển thị cột Discount của dòng sản phẩm: `{% if templa
 ### Ngày sửa
 📅 2026-10-16
 
+### Cập nhật 📅 2026-11-04 (Khách yêu cầu chuyển từ narrow margin sang standard margin - Invoice ID: 40)
+- **Vấn đề phản hồi**:
+  - Khách hàng (Ali Jan - Yousha Elia) phản hồi hóa đơn ID 40 hiện có lề hẹp (narrow margin: 24px ~ 0.25in), nội dung hiển thị quá sát mép giấy. Yêu cầu chuyển sang lề tiêu chuẩn (standard margin).
+- **Giải pháp xử lý**:
+  - **Chuẩn hóa lề trang (Page Margins)**: Đổi `padding: 24px;` thành `padding: 0.5in;` cho `#{{ pageId }}.preview-container` để áp dụng lề chuẩn an toàn 0.5 inch (1/2" ~ 12.7mm) đều 4 phía, giúp bố cục thông thoáng, chuyên nghiệp và an toàn trên mọi máy in mà không làm vỡ các cột bảng chi tiết sản phẩm.
+  - **Tối ưu in ấn**: Khai báo `@page { size: auto; margin: 0; }` trong `@media print` để loại bỏ lề mặc định của trình duyệt/PDF exporter, đảm bảo lề in thực tế khớp 100% với giao diện preview.
+
+### Cập nhật 📅 2026-11-05 (Sửa lỗi khối Footer & Totals bị tràn sang trang 2 khi in)
+- **Vấn đề phản hồi**:
+  - Sau khi tăng lề trang, khi khách hàng bấm in/Save as PDF từ trình duyệt Chrome, khối Footer (Opmerkingen / Bedankt voor je aankoop) và bảng Tổng tiền (Totals) bị đẩy sang trang thứ 2, trong khi trang 1 còn rất nhiều khoảng trống.
+- **Nguyên nhân kỹ thuật**:
+  - CSS in ấn cũ khai báo `min-height: 297mm !important;` (bằng 100% chiều cao khổ A4) kèm flexbox `margin-top: auto !important;` trên `.footer-and-total-container`.
+  - Khi in qua Chrome với lề in mặc định hoặc giới hạn vùng in vật lý của máy in, chiều cao khả dụng của trang 1 nhỏ hơn 297mm. Flexbox đẩy khối footer xuống đáy chạm mốc 297mm khiến trình duyệt ngắt trang và đẩy toàn bộ khối footer sang trang 2.
+- **Giải pháp xử lý**:
+  - Trong `@media print`: Xóa bỏ `min-height: 297mm !important;` và chuyển `#{{ pageId }}.preview-container` về `display: block !important; min-height: auto !important; height: auto !important;`.
+  - Thiết lập lại `margin-top: 24px !important;` cho `#{{ pageId }} .footer-and-total-container` trong `@media print` để khối footer và totals nối tiếp tự nhiên ngay sau bảng chi tiết sản phẩm, đảm bảo toàn bộ hóa đơn gói gọn trọn vẹn trong 1 trang duy nhất khi in.
+
 ---
 
 ## 📄 militelo.liquid — Căn chỉnh vị trí 2 địa chỉ cho phong bì Size 9 Double Window Envelope & Xóa chữ "Customer"
@@ -590,4 +607,208 @@ Tại khối lặp các dòng sản phẩm `{% for item in lineItems %}` trong [
 
 ### Ngày sửa
 📅 2026-10-21
+
+---
+
+## 📄 orange.liquid — Tự động lấy HS/HSN Code & Country of Origin từ Shopify Variant qua Custom Query & Sửa lỗi Compare-at Price NaN
+
+### Mô tả vấn đề & yêu cầu khách hàng (Boarding Pass / Indian GST Invoice)
+- Khách hàng thắc mắc tại sao đã nhập HS/HSN Code và Country of Origin ở trường hải quan mặc định của Variant trong Shopify Admin nhưng trên hóa đơn regular invoice thì `{{ item.hsCode }}` và `{{ item.countryRegion }}` đều bị rỗng (blank).
+- Khách không muốn phải tạo và quản lý thủ công Metafields riêng cho từng sản phẩm.
+- Ngoài ra trên hóa đơn thực tế của khách xuất hiện nhãn `HS Code:` rỗng không có giá trị, và cột `Compare-at price` bị hiển thị lỗi `₹NaN`.
+
+### Nguyên nhân kỹ thuật
+1. **Dữ liệu mặc định**: Biến `item.hsCode` và `item.countryRegion` chỉ được app tự động nạp ở các mẫu đặc thù (Commercial Invoice / Packing Slip), các mẫu Regular Invoice không query sẵn node `InventoryItem` của Shopify để tối ưu hiệu năng.
+2. **Template bị lỗi thẻ HTML**: Có thẻ mở `<p class="text-start">` chưa đóng và dòng gán `item.variant.harmonized_system_code` không tồn tại trong Liquid context mặc định.
+3. **Compare-at price**: Khi sản phẩm không có compare-at price, giá trị trả về bị lỗi format parse ra chuỗi `₹NaN`.
+
+### Giải pháp xử lý
+1. **GraphQL Custom Query**:
+   Dán câu query sau vào tab **Custom query** trong app:
+   ```graphql
+   query MyQuery($id: ID!) {
+     order(id: $id) {
+       id
+       lineItems(first: 250) {
+         nodes {
+           id
+           variant {
+             id
+             inventoryItem {
+               harmonizedSystemCode
+               countryCodeOfOrigin
+             }
+           }
+         }
+       }
+     }
+   }
+   ```
+2. **Liquid Template ([orange.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/orange.liquid))**:
+   - Trong vòng lặp `{% for item in lineItems %}`: lấy dữ liệu từ `custom.lineItems.nodes[forloop.index0].variant.inventoryItem` với fallback về `item.hsCode` / `item.countryRegion`.
+   - Chỉ in `HSN Code` và `Country of Origin` khi có dữ liệu (tránh in nhãn trống `HS Code:` khi không có giá trị).
+   - Xóa bỏ đoạn thẻ `<p>` lỗi và tránh in trùng lặp 2 dòng HSN Code.
+   - Bổ sung điều kiện kiểm tra `compareAtPriceClean contains 'NaN' == false`, hiển thị dấu `-` nếu không có giá so sánh để tránh hiển thị `₹NaN`.
+
+### Ngày sửa
+📅 2026-10-27
+
+---
+
+## 📄 dairho.liquid — Khắc phục lỗi định dạng tiền tệ (M541.00 / Importe 0.00) & Hiển thị Total Discount khi khác 0
+
+### Mô tả vấn đề & yêu cầu khách hàng (DAIRHO / Cotización)
+1. **Lỗi Currency Symbol & Format**:
+   - Khi in hóa đơn/cotización, Grand Total hiển thị dạng `M541.00` (ký tự `M` thay vì `$`), và các số bị mất định dạng (`incomplete numbers`).
+   - Yêu cầu hiển thị chuẩn định dạng số nguyên có dấu phẩy hàng nghìn, có ký hiệu `$` phía trước và hậu tố `MXN` phía sau: ví dụ `123000` -> `$123,000 MXN`.
+2. **Lỗi Importe dòng sản phẩm hiển thị 0.00**:
+   - Khi số lượng sản phẩm là 15, cột `Importe` (Row Total) bị trả về `0.00` thay vì thành tiền.
+3. **Hiển thị Total Discount**:
+   - Khách yêu cầu: hiển thị dòng giảm giá tổng (`Total discount`) nếu giá trị khác `0` ("Además, requiero que aparezca el descuento total si es diferente a '0'").
+
+### Nguyên nhân kỹ thuật
+1. **Nhận diện quốc gia Mexico**:
+   - Template cũ gán `isMexico = false` mặc định và chỉ kiểm tra `shippingAddress.address contains 'Mexico'`. Với các đơn báo giá (Cotización), khách không nhập địa chỉ chứa chữ "Mexico" dẫn đến `isMexico = false`.
+   - Khi đó, code lấy ký tự đầu tiên của `order.total` (`"MX$541.00"` -> `slice: 0, 1` = `"M"`) làm `currencySymbol`.
+   - Grand Total in ra `{{ currencySymbol | replace: 'MX$', '$' }}` -> vì là `"M"` nên không replace được `'MX$'`, in ra `M541.00`.
+2. **Lỗi Importe 0.00**:
+   - Trong bảng dòng sản phẩm, code sử dụng `item.rowTotal | remove: currencySymbol`.
+   - Với `currencySymbol = "M"`, chuỗi `"MX$466.00"` bị xóa `"M"` còn `"X$466.00"`.
+   - Sau khi xóa `$`, chuỗi còn `"X466.00"`. Bộ lọc tiếp theo chỉ tìm xóa `'MX'` chứ không xóa `'X'` đứng đầu.
+   - Khi Liquid thực hiện `"X466.00" | plus: 0`, chuỗi bắt đầu bằng chữ cái không thể parse số và trả về `0` -> dẫn đến `Importe` hiển thị `0.00`.
+3. **Total Discount**:
+   - Dòng discount trước đây bị bọc trong điều kiện `{% if templateSettings.grand_total_config.isShowDiscount %}`. Nếu app update hoặc merchant chưa tích bật thiết lập này, dòng discount sẽ bị ẩn dù đơn hàng có giảm giá.
+
+### Giải pháp xử lý
+1. **Chuẩn hóa nhận diện Mexico & Tiền tệ**:
+   - Mặc định gán `isMexico = true` (Dairho là doanh nghiệp Mexico tại CDMX) trừ khi đơn rõ ràng là ngoại tệ khác `MXN`.
+   - Gán chuẩn `currencySymbol = '$'` và `currencySuffix = ' MXN'`.
+   - Bỏ việc cắt chuỗi `slice: 0, 1` tránh lấy nhầm ký tự `M` từ tiền tố `MX$`.
+2. **Xử lý chuỗi giá an toàn**:
+   - Làm sạch toàn bộ các tiền tố tiền tệ `'MX$'`, `'MXN'`, `'MX'`, `'US$'`, `'USD'`, `'US'`, `'$'` trước khi parse số bằng `| plus: 0 | floor`, ngăn chặn triệt để lỗi sinh ra chuỗi `"X..."` gây ra giá trị 0.
+   - Grand Total hiển thị chuẩn định dạng `$123,000 MXN` (hoặc format `ms_format_currency` không số thập phân `fractionDigits: 0` kèm dấu phẩy ngăn cách hàng nghìn).
+3. **Hiển thị Total Discount linh hoạt**:
+   - Tính toán `computedDiscountTotal` và `rawDiscountValue` độc lập; tự động hiển thị dòng giảm giá khi discount khác 0 (`rawDiscountValue > 0 or computedDiscountTotal > 0`) hoặc khi cài đặt `isShowDiscount` được bật, và chỉ ẩn khi giá trị giảm giá bằng 0.
+
+### Ngày sửa
+📅 2026-10-29
+
+---
+
+## 📄 no85.liquid & no85.json — Tách biệt cài đặt Logo Header/Footer, đổi font Customer Name sang Poppins, hiển thị Order Notes trước Footer
+
+### Mô tả yêu cầu
+1. **Font chữ**:
+   - Customer name (tên khách hàng ở Shipping Address & Payment/Billing Info) hiển thị font `Poppins`.
+   - Các tiêu đề (heading family: store name, order number, section title, table headers, paid status, thank you note) áp dụng font `'Lato', 'Albert Sans', sans-serif`.
+2. **Tách biệt Logo Header và Logo Footer**:
+   - Trước đây setting logo footer bị ăn chung theo `templateSettings.heading_config` (`templateLogo`), khiến thay đổi logo ở header thì footer cũng đổi theo.
+   - Bổ sung cấu hình riêng biệt cho Footer Logo trong [no85.json](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/no85.json) (`isShowFooterLogo`, `footerLogoUrl`, `footerLogoSize` nằm trong `other_config` -> `subSection.footer`).
+   - Cập nhật [no85.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/no85.liquid) để Header Logo chỉ nhận từ `heading_config` và Footer Logo chỉ nhận từ setting footer riêng biệt (hoặc `custom_image` của barcode).
+3. **Vị trí Order Notes**:
+   - Di chuyển khối Order Notes từ cuối chân trang (dưới cùng sau thông tin cửa hàng) lên phía trước footer (đặt ở khu vực bên trái bảng Totals, phía trên đường kẻ ngang phân cách trước thông điệp "Thank you for your purchase!").
+
+### Ngày sửa
+📅 2026-11-02
+
+---
+
+## 📄 thecctvstore.liquid — Mẫu Hóa đơn Custom cho The CCTV Store (TCS Security UK)
+
+### Mô tả thiết kế
+Tạo mẫu hóa đơn tùy chỉnh theo đúng bản mẫu của **The CCTV Store** ([thecctvstore.co.uk](https://thecctvstore.co.uk)):
+1. **Header**:
+   - Bên trái: Logo thương hiệu (Fallback vector emblem badge "HELPING YOU KEEP AN EYE" màu đỏ + tên thương hiệu `the cctv store.co.uk`, hoặc logo từ cấu hình template).
+   - Bên phải: Thông tin cửa hàng (Tên cửa hàng, địa chỉ Limbrick, Blackburn, số điện thoại `0333 3399 549`, email `info@thecctvstore.co.uk`, VAT Number `GB518921967`).
+2. **Thông tin địa chỉ & Hóa đơn**:
+   - Cột 1: `INVOICE TO` (Công ty, tên khách hàng, địa chỉ, thành phố, bưu chính, quốc gia).
+   - Cột 2: `SHIP TO` (Thông tin giao hàng tương ứng).
+   - Cột 3: Mã QR liên kết đơn hàng + Tiêu đề `INVOICE`, số hóa đơn (ví dụ: `# TCSUK-W2154`) và ngày hóa đơn định dạng chữ.
+3. **Bảng sản phẩm (Line Items Table)**:
+   - Header bảng màu đen tuyền (`#000000`), chữ trắng in hoa: `PRODUCT`, `PRICE`, `QTY`, `VAT`, `TOTAL`.
+   - Các hàng xen kẽ nền: hàng lẻ nền xám xanh nhạt (`#edf2f7`), hàng chẵn nền trắng (`#ffffff`).
+   - Cột sản phẩm gồm thumbnail vuông có viền gọn gàng, tên sản phẩm và các thuộc tính/variant (`Choose Capacity`, `Colour`, v.v.).
+   - Cột `PRICE`: Đơn giá chưa thuế (`unitPriceExcludeTax`).
+   - Cột `QTY`: Số lượng căn giữa.
+   - Cột `VAT`: Tiền thuế của dòng sản phẩm (`taxAmount`).
+   - Cột `TOTAL`: Thành tiền chưa thuế (`priceExcludeTax` / `rowTotalExcludeTax`).
+4. **Phần Thanh toán & Tổng tiền**:
+   - Bên trái: Thông tin `PAYMENT` (phương thức thanh toán) và `SHIPPING` (gói vận chuyển).
+   - Bên phải: Bảng chi tiết tổng tiền:
+     - `Subtotal` (Tổng tiền hàng chưa thuế)
+     - `Shipping` (Phí vận chuyển)
+     - `Total excl. VAT` (Tổng tiền trước thuế)
+     - `VAT 20%` (Tiền thuế VAT)
+     - Khối `Total incl. VAT`: Nổi bật với nền đen tuyền (`#000000`), chữ trắng đậm.
+5. **Chân trang (Footer)**:
+   - Đường kẻ ngang ngăn cách.
+   - Lời cảm ơn in hoa đậm: `THANK YOU FOR YOUR BUSINESS`.
+   - Dòng pháp lý công ty: `The CCTV Store is a trading style of TCS Security (UK) Limited - Company Registration No: 16885465 - VAT Number: GB518921967`.
+   - Đánh số trang: `1 / 1`.
+
+### Ngày tạo
+📅 2026-11-09
+
+### Cập nhật 📅 2026-11-10 (Sửa lỗi mất lề / không có margin khi Download PDF và Gửi Email)
+- **Vấn đề phản hồi**:
+  - Khi xem trước (preview) hoặc bấm nút In (Print) từ trình duyệt thì hóa đơn có lề đẹp.
+  - Tuy nhiên khi Merchant chọn **Download PDF** hoặc **Gửi Email** trực tiếp từ app, file PDF xuất ra hoàn toàn không có lề (nội dung, logo, bảng sản phẩm dính sát vào 4 mép giấy).
+- **Nguyên nhân kỹ thuật**:
+  - Backend của app sử dụng engine headless browser (Puppeteer) để render PDF cho tính năng Download và Gửi Email. Engine này kích hoạt chế độ `@media print`.
+  - Trong block CSS `@media print` trước đó có khai báo `#{{ pageId }} { padding: 0 !important; }`. Thuộc tính này đã xóa toàn bộ padding lề (`36px 42px`) của trang khi render PDF từ server.
+- **Giải pháp xử lý**:
+  - Cập nhật `@page { size: auto; margin: 0; }` để triệt tiêu lề mặc định không đồng nhất của trình duyệt.
+  - Trong `@media print`: Khai báo lại `#{{ pageId }} { padding: 36px 42px !important; width: 100% !important; max-width: 100% !important; margin: 0 auto !important; }` để giữ nguyên lề chuẩn đều 4 phía khi xuất PDF tải về hoặc đính kèm email.
+  - Bổ sung `break-inside: avoid !important;` cho header, addresses, totals và footer để tránh bị cắt trang lỗi.
+
+
+---
+
+## 📄 wallace.liquid — Hiển thị "TBC" cho phí vận chuyển khi chưa tính phí
+
+### Vấn đề
+Khi đơn hàng B2B/Wholesale chưa tính phí vận chuyển (Shopify hiển thị `Shipping: TBC`), template invoice mặc định hiển thị `Free` do `isFreeShipping = true` hoặc phí vận chuyển bằng 0. Khách hàng dễ nhầm lẫn rằng đơn hàng được miễn phí vận chuyển.
+
+### Giải pháp
+Cập nhật logic hiển thị phí vận chuyển trong bảng tổng tiền:
+- Khi chưa thêm phí vận chuyển (`isFreeShipping`, tên phương thức vận chuyển chứa `Calculated` / `Ready to ship` / `TBC`, hoặc giá trị là `Free` / `0`): Hiển thị **`TBC`**.
+- Khi đã tính và cập nhật phí vận chuyển vào đơn hàng: Hiển thị giá trị tiền vận chuyển thực tế (`total.shipping.value`).
+
+### Vị trí chỉnh sửa
+Tại dòng ~1982-2005 trong [wallace.liquid](file:///home/jay/Downloads/liquid-20260723T082053Z-1-001/liquid/v2-invoice/wallace.liquid#L1982-L2005):
+
+```liquid
+{% assign shippingValueClean = total.shipping.value | remove: '£' | remove: '$' | remove: '€' | strip %}
+{% if total.shipping.details.size > 0 %}
+  <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+    <span class="strikethrough">{{ total.shipping.originalValue }}</span>
+    {% if total.shipping.isFreeShipping %}
+      <span>Free</span>
+    {% else %}
+      <span>{{ total.shipping.value }}</span>
+    {% endif %}
+  </p>
+{% elsif total.shipping.isFreeShipping or total.shipping.value == 'Free' or total.shipping.value == 'FREE' or shippingValueClean == '0.00' or shippingValueClean == '0' or total.shipping.valueNumber == 0 %}
+  <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+    TBC
+  </p>
+{% else %}
+  <p class="text-end total-value {{ total.shipping.code }}-value {{ templateSettings.template_static_config.colorSettings.totalValue }}">
+    {{ total.shipping.value }}
+  </p>
+{% endif %}
+```
+
+### Lưu ý quan trọng
+- **Không kiểm tra theo tên gói ship (`shippingRateName contains 'Calculated'`)**: Vì khi shop thêm phí ship (ví dụ `£60.00`), tên phương thức vận chuyển của họ vẫn giữ nguyên là *"Calculated once order is ready to ship, UPS"*. Nếu kiểm tra theo tên thì đơn hàng dù đã có tiền ship vẫn bị ép hiển thị `TBC`.
+- **Quy tắc chuẩn**:
+  - Khi phí ship = 0 / Free / chưa tính $\rightarrow$ Hiển thị **`TBC`**.
+  - Khi phí ship > 0 (đã add phí như `£60.00`) $\rightarrow$ Hiển thị **số tiền ship thực tế** (`total.shipping.value`).
+
+### Ngày cập nhật
+📅 2026-11-10 (Fix lỗi cấn tên gói ship khi đã add phí £60)
+
+
+
+
 

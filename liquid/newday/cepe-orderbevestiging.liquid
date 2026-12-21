@@ -1,0 +1,287 @@
+{% assign pageId = documentId | default: 'cepe-orderbevestiging' %}
+
+{% # ===== Settings (cepe-*.json). Unset flag = shown; only an explicit false hides. ===== %}
+{% assign storeName = templateSettings.store_config.storeName | default: generalSettings.storeName | default: 'CéPé Producten' %}
+{% assign storeAddress = templateSettings.store_config.address | default: generalSettings.address | default: 'Witte paal 302 D, 1742 LD Schagen' %}
+{% assign storePhone = templateSettings.footer_config.phone | default: generalSettings.phone | default: '0226-420933' %}
+{% assign storeEmail = templateSettings.footer_config.email | default: generalSettings.email | default: 'info@cepe-producten.nl' %}
+{% assign storeWebsite = templateSettings.footer_config.website | default: generalSettings.storeDomain | default: 'www.cepe-producten.nl' %}
+{% assign storeKvk = templateSettings.footer_config.registrationNumber | default: templateSettings.store_config.registrationNumber | default: generalSettings.registrationNumber | default: '90301749' %}
+{% assign storeTaxNumber = templateSettings.footer_config.additionalTaxNumberSelected | default: templateSettings.store_config.taxNumber | default: generalSettings.taxNumber | default: 'NL8652.716.28801' %}
+{% assign storeBank = templateSettings.footer_config.subcontent | default: 'IBAN: NL08 RABO 0358 1780 37 | BIC RABONL2U' %}
+
+{% assign isShowStoreAddress = true %}{% if templateSettings.store_config.isShowAddress == false %}{% assign isShowStoreAddress = false %}{% endif %}
+{% assign isShowStorePhone = true %}{% if templateSettings.footer_config.isShowPhone == false %}{% assign isShowStorePhone = false %}{% endif %}
+{% assign isShowStoreEmail = true %}{% if templateSettings.footer_config.isShowEmail == false %}{% assign isShowStoreEmail = false %}{% endif %}
+{% assign isShowStoreWebsite = true %}{% if templateSettings.footer_config.isShowWebsite == false %}{% assign isShowStoreWebsite = false %}{% endif %}
+{% assign isShowKvk = true %}{% if templateSettings.footer_config.isShowRegistrationNumber == false %}{% assign isShowKvk = false %}{% endif %}
+{% assign isShowStoreTax = true %}{% if templateSettings.footer_config.isShowTaxNumber == false %}{% assign isShowStoreTax = false %}{% endif %}
+{% assign isShowBank = true %}{% if templateSettings.footer_config.isShowSubcontent == false %}{% assign isShowBank = false %}{% endif %}
+
+{% # ===== Logo ===== %}
+{% assign isShowHeaderLogo = true %}{% if templateSettings.logo_config.isShowLogo == false %}{% assign isShowHeaderLogo = false %}{% endif %}
+{% # Dán URL ảnh logo CéPé vào defaultLogoUrl (dùng khi chưa upload logo trong settings) %}
+{% assign defaultLogoUrl = '' %}
+{% assign templateLogo = templateSettings.logo_config.logoUrl | default: generalSettings.logoUrl | default: defaultLogoUrl %}
+{% assign defaultLogoWidth = 120 %}
+{% if templateSettings.logo_config.logoSize %}
+  {% assign logoWidth = defaultLogoWidth | times: templateSettings.logo_config.logoSize | divided_by: 100 %}
+{% else %}
+  {% assign logoWidth = defaultLogoWidth %}
+{% endif %}
+
+{% # ===== Order meta ===== %}
+{% assign reversedTimezoneOffsetMinutes = 0 | minus: shop.timezoneOffsetMinutes %}
+{% assign settingDateFormat = templateSettings.order_config.timeFormat | ms_liquid_date_format %}
+{% assign dateFormat = settingDateFormat | default: '%d-%m-%Y' %}
+{% assign orderDateRaw = order.orderDate | default: order.createdAt | default: 'now' %}
+{% assign orderDate = orderDateRaw | date: dateFormat, reversedTimezoneOffsetMinutes %}
+{% capture orderNumber %}{{ templateSettings.order_config.prefixOrder }}{{ order.name | remove: '#' }}{{ templateSettings.order_config.suffixOrder }}{% endcapture %}
+{% assign customerNumber = customer.id | append: '' | split: '/' | last %}
+{% assign referenceNumber = po.name %}
+{% assign isShowOrderNumber = true %}{% if templateSettings.order_config.isShowOrderNumber == false %}{% assign isShowOrderNumber = false %}{% endif %}
+{% assign isShowOrderDate = true %}{% if templateSettings.order_config.isShowOrderDate == false %}{% assign isShowOrderDate = false %}{% endif %}
+{% assign isShowReference = true %}{% if templateSettings.order_config.isShowPurchaseOrderNumber == false or referenceNumber == blank %}{% assign isShowReference = false %}{% endif %}
+
+{% # ===== Product columns ===== %}
+{% assign isShowVariant = true %}{% if templateSettings.product_config.isShowProductVariantName == false %}{% assign isShowVariant = false %}{% endif %}
+{% assign isShowSku = true %}{% if templateSettings.product_config.isShowSku == false %}{% assign isShowSku = false %}{% endif %}
+{% assign isShowQty = true %}{% if templateSettings.product_config.isShowProductQuantity == false %}{% assign isShowQty = false %}{% endif %}
+{% assign isShowUnitPrice = true %}{% if templateSettings.product_config.isShowProductUnitPrice == false %}{% assign isShowUnitPrice = false %}{% endif %}
+{% assign isShowRowTotal = true %}{% if templateSettings.product_config.isShowProductTotal == false %}{% assign isShowRowTotal = false %}{% endif %}
+{% assign taxProductType = templateSettings.product_config.taxProductType %}
+{% assign isShowDeliveryDate = true %}{% if templateSettings.order_config.isShowFulfillBy == false %}{% assign isShowDeliveryDate = false %}{% endif %}
+{% assign deliveryDateRaw = order.fulfillBy | default: order.dueDate %}
+{% if deliveryDateRaw != blank %}
+  {% assign deliveryDate = deliveryDateRaw | date: dateFormat, reversedTimezoneOffsetMinutes %}
+{% endif %}
+{% assign subjectText = order.notes | default: order.note %}
+
+{% # ===== Shipping address (shipping_config) ===== %}
+{% assign shipCompany = shippingAddress.company | default: billingAddress.company | default: customer.company %}
+{% assign shipName = shippingAddress.customerName | default: shippingAddress.name | default: customer.name %}
+{% assign shipAddress1 = shippingAddress.address1 | default: billingAddress.address1 %}
+{% assign shipAddress2 = shippingAddress.address2 | default: billingAddress.address2 %}
+{% assign shipZip = shippingAddress.zip | default: billingAddress.zip %}
+{% assign shipCity = shippingAddress.city | default: billingAddress.city %}
+{% if templateSettings.shipping_config.isShowShippingCompany == false %}{% assign shipCompany = '' %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingName == false %}{% assign shipName = '' %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingAddress == false %}
+  {% assign shipAddress1 = '' %}{% assign shipAddress2 = '' %}{% assign shipZip = '' %}{% assign shipCity = '' %}
+{% endif %}
+{% if templateSettings.shipping_config.isShowShippingAddress1 == false %}{% assign shipAddress1 = '' %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingAddress2 == false %}{% assign shipAddress2 = '' %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingZip == false %}{% assign shipZip = '' %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingCity == false %}{% assign shipCity = '' %}{% endif %}
+{% # province/country are off by default (not in the design) %}
+{% if templateSettings.shipping_config.isShowShippingProvince == true %}{% assign shipProvince = shippingAddress.province | default: billingAddress.province %}{% endif %}
+{% if templateSettings.shipping_config.isShowShippingCountry == true %}{% assign shipCountry = shippingAddress.country | default: billingAddress.country %}{% endif %}
+{% assign shipPhone = shippingAddress.phone | default: customer.phone | default: paymentInfo.phone %}
+{% if templateSettings.shipping_config.isShowShippingPhone == false %}{% assign shipPhone = '' %}{% endif %}
+
+{% # ===== Items & Totals ===== %}
+{% assign lineItems = invoice.lineItems | default: order.lineItems %}
+{% assign total = orderTotal | default: order.total %}
+{% assign totalExclTax = total.totalExcludeTax.value | default: total.subtotal.value %}
+{% assign totalTaxDetails = total.tax.details %}
+{% assign grandTotalValue = total.grandTotal.value %}
+{% assign isShowTotalExclTax = true %}{% if templateSettings.total_config.isShowTotalExcludeTax == false %}{% assign isShowTotalExclTax = false %}{% endif %}
+{% assign isShowTaxes = true %}{% if templateSettings.total_config.isShowTaxes == false %}{% assign isShowTaxes = false %}{% endif %}
+{% assign isShowTaxDetails = true %}{% if templateSettings.total_config.isShowTaxDetails == false %}{% assign isShowTaxDetails = false %}{% endif %}
+{% # Unit price: excl. BTW unless "default" chosen in settings %}
+{% assign isUnitPriceInclTax = false %}{% if taxProductType == 'default' %}{% assign isUnitPriceInclTax = true %}{% endif %}
+
+<div id="{{ pageId }}" class="cp-wrapper">
+  <!-- ================= HEADER ================= -->
+  <div class="cp-header">
+    <div class="cp-logo-col">
+      {% if isShowHeaderLogo and templateLogo != blank %}
+        {% if templateLogo contains 'blob:' or templateLogo contains 'https://' or templateLogo contains 'http://' %}
+          <img src="{{ templateLogo }}" alt="{{ storeName }}" style="width: {{ logoWidth }}px;">
+        {% else %}
+          <img src="{{ baseUrl }}{{ templateLogo }}" alt="{{ storeName }}" style="width: {{ logoWidth }}px;">
+        {% endif %}
+      {% elsif isShowHeaderLogo %}
+        <div class="cp-logo-placeholder" style="width: {{ logoWidth }}px;">LOGO</div>
+      {% endif %}
+    </div>
+    <div class="cp-store-info">
+      {% if isShowStoreAddress %}<p>{{ storeAddress | newline_to_br | replace: ', ', '<br>' }}</p>{% endif %}
+      {% if isShowStorePhone %}<p>Tel. {{ storePhone }}</p>{% endif %}
+      {% if isShowStoreEmail %}<p>{{ storeEmail }}</p>{% endif %}
+      {% if isShowStoreWebsite %}<p>{{ storeWebsite }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="cp-page-num">Pagina &nbsp; 1 van &nbsp;1</div>
+
+  <!-- ================= ADDRESS & META ================= -->
+  <div class="cp-info-row">
+    <div class="cp-address">
+      {% if shipCompany != blank %}<p>{{ shipCompany }}</p>{% endif %}
+      {% if shipName != blank and shipName != shipCompany %}<p>{{ shipName }}</p>{% endif %}
+      {% if shipAddress1 != blank %}<p>{{ shipAddress1 }}</p>{% endif %}
+      {% if shipAddress2 != blank %}<p>{{ shipAddress2 }}</p>{% endif %}
+      {% if shipZip != blank or shipCity != blank %}<p>{{ shipZip }}&nbsp; {{ shipCity }}</p>{% endif %}
+      {% if shipProvince != blank %}<p>{{ shipProvince }}</p>{% endif %}
+      {% if shipCountry != blank %}<p>{{ shipCountry }}</p>{% endif %}
+      {% if isShowDeliveryDate and deliveryDate != blank %}<p class="cp-delivery">Bezorgdatum: {{ deliveryDate }}</p>{% endif %}
+    </div>
+    <div class="cp-meta-col">
+      <h1 class="cp-title">Orderbevestiging</h1>
+      <p>Betreft:</p>
+      <p class="cp-subject">{% if isShowReference %}{{ referenceNumber }}{% else %}{{ subjectText }}{% endif %}</p>
+      <table class="cp-meta">
+        {% if customerNumber != blank %}<tr><td>Klantnummer</td><td class="cp-right">{{ customerNumber }}</td></tr>{% endif %}
+        {% if shipPhone != blank %}<tr><td>Telefoon</td><td class="cp-right">{{ shipPhone }}</td></tr>{% endif %}
+        {% if isShowOrderNumber %}<tr><td>Ordernr</td><td class="cp-right">{{ orderNumber }}</td></tr>{% endif %}
+        {% if isShowOrderDate %}<tr><td>Orderdatum</td><td class="cp-right">{{ orderDate }}</td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= ITEMS ================= -->
+  <table class="cp-items">
+    <thead>
+      <tr>
+        {% if isShowSku %}<th class="cp-left cp-col-sku">Artikel</th>{% endif %}
+        <th class="cp-left cp-col-desc">Omschrijving</th>
+        {% if isShowQty %}<th class="cp-right cp-col-qty">Aantal</th>{% endif %}
+        {% if isShowUnitPrice %}<th class="cp-right cp-col-price">Stuksprijs</th>{% endif %}
+        {% if isShowRowTotal %}<th class="cp-right cp-col-total">Totaal</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lineItems %}
+        <tr>
+          {% if isShowSku %}<td>{{ item.sku }}</td>{% endif %}
+          <td>
+            {{ item.name | default: item.title }}
+            {%- if isShowVariant and item.variantName != blank and item.variantName != 'Default Title' %}, {{ item.variantName }}{% endif %}
+          </td>
+          {% if isShowQty %}<td class="cp-right">{{ item.qty | default: item.quantity }}</td>{% endif %}
+          {% if isShowUnitPrice %}<td class="cp-right">{% if isUnitPriceInclTax %}{{ item.unitPrice }}{% else %}{{ item.unitPriceExcludeTax | default: item.unitPrice }}{% endif %}</td>{% endif %}
+          {% if isShowRowTotal %}<td class="cp-right">{{ item.priceExcludeTax | default: item.rowTotal }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- ================= TOTALS ================= -->
+  <div class="cp-bottom">
+    <table class="cp-totals">
+      {% if isShowTotalExclTax %}<tr><td>Ex BTW-bedrag</td><td>€</td><td class="cp-right">{{ totalExclTax | remove: '€' | strip }}</td></tr>{% endif %}
+      {% if isShowTaxes %}
+        {% if isShowTaxDetails and totalTaxDetails.size > 1 %}
+          {% for taxDetail in totalTaxDetails %}
+            <tr><td>BTW-bedrag {{ taxDetail.label }}</td><td>€</td><td class="cp-right">{{ taxDetail.value | remove: '€' | strip }}</td></tr>
+          {% endfor %}
+        {% else %}
+          <tr><td>BTW-bedrag</td><td>€</td><td class="cp-right">{{ total.tax.value | remove: '€' | strip }}</td></tr>
+        {% endif %}
+      {% endif %}
+      <tr class="cp-grand"><td>Totaal factuurbedrag</td><td>€</td><td class="cp-right">{{ grandTotalValue | remove: '€' | strip }}</td></tr>
+    </table>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <div class="cp-footer">
+    {% if isShowKvk or isShowStoreTax %}
+      <p>
+        {%- if isShowKvk %}K.v.K. &nbsp;{{ storeKvk }}{% endif -%}
+        {%- if isShowKvk and isShowStoreTax %}| {% endif -%}
+        {%- if isShowStoreTax %}BTW nr. {{ storeTaxNumber }}{% endif -%}
+      </p>
+    {% endif %}
+    {% if isShowBank %}<p>{{ storeBank | newline_to_br }}</p>{% endif %}
+  </div>
+  <div class="cp-form-code">ORDERCEPE</div>
+</div>
+
+<style>
+  #{{ pageId }} {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #000000;
+    background: #ffffff;
+    max-width: 800px;
+    min-height: 1080px;
+    margin: 0 auto;
+    padding: 40px 50px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+  #{{ pageId }} p { margin: 0; }
+  #{{ pageId }} table { border-collapse: collapse; }
+  #{{ pageId }} .cp-right { text-align: right; }
+  #{{ pageId }} .cp-left { text-align: left; }
+
+  #{{ pageId }} .cp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #000000;
+  }
+  #{{ pageId }} .cp-logo-col img { display: block; height: auto; }
+  #{{ pageId }} .cp-logo-placeholder {
+    height: 56px;
+    border: 1px dashed #b5b5b5;
+    color: #b5b5b5;
+    font-size: 12px;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  #{{ pageId }} .cp-store-info { font-size: 11px; line-height: 1.3; letter-spacing: 0.5px; }
+
+  #{{ pageId }} .cp-page-num { text-align: right; margin-top: 10px; }
+
+  #{{ pageId }} .cp-info-row { display: flex; justify-content: space-between; margin-bottom: 30px; }
+  #{{ pageId }} .cp-address { padding-top: 32px; }
+  #{{ pageId }} .cp-delivery { margin-top: 16px; }
+  #{{ pageId }} .cp-meta-col { width: 225px; }
+  #{{ pageId }} .cp-title { font-size: 21px; font-weight: 700; letter-spacing: 0.4px; margin: 4px 0 10px; }
+  #{{ pageId }} .cp-subject { min-height: 34px; }
+  #{{ pageId }} .cp-meta { width: 100%; }
+  #{{ pageId }} .cp-meta td { padding: 0; }
+
+  #{{ pageId }} .cp-items { width: 100%; }
+  #{{ pageId }} .cp-items th { font-weight: 700; letter-spacing: 0.4px; padding: 0 0 22px; }
+  #{{ pageId }} .cp-items td { padding: 0; vertical-align: top; }
+  #{{ pageId }} .cp-items .cp-col-sku { width: 86px; }
+  #{{ pageId }} .cp-items .cp-col-qty { width: 60px; }
+  #{{ pageId }} .cp-items .cp-col-price { width: 86px; }
+  #{{ pageId }} .cp-items .cp-col-total { width: 86px; }
+
+  #{{ pageId }} .cp-bottom { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 30px; }
+  #{{ pageId }} .cp-totals { width: 258px; font-size: 14px; }
+  #{{ pageId }} .cp-totals td { padding: 1px 0; }
+  #{{ pageId }} .cp-totals td:nth-child(2) { width: 30px; }
+  #{{ pageId }} .cp-grand td { font-weight: 700; letter-spacing: 0.5px; }
+
+  #{{ pageId }} .cp-footer {
+    margin-top: 6px;
+    padding-top: 22px;
+    border-top: 1px solid #000000;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+  }
+  #{{ pageId }} .cp-form-code { text-align: right; font-size: 6px; margin-top: 24px; }
+
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0 !important; padding: 0 !important; }
+    #{{ pageId }} { min-height: 297mm; max-width: 100%; }
+    #{{ pageId }} .cp-logo-placeholder { visibility: hidden; }
+  }
+</style>

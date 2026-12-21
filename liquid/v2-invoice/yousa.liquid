@@ -88,7 +88,7 @@
 {% assign totalQuantityOrdered = invoice.totalQuantityOrdered %}
 {% assign defaultAlignment = templateSettings.template_static_config.alignment.default | default: 'center' %}
 {% assign templateAlignment = templateSettings.template_static_config.alignment.invoice %}
-{% assign pageId = documentId %}
+{% assign pageId = documentId | default: 'yousa-document' %}
 
 {% if documentType == 'invoice' %}
   {% assign customDocumentNumber = customInvoiceNumber %}
@@ -121,7 +121,14 @@
   | strip
 %}
 {% assign first_char = samplePrice | slice: 0, 1 %}
-{% assign check_price_str = samplePrice | append: ' ' | append: total.grandTotal.value | append: ' ' | append: lineItems.first.price | append: ' ' | append: lineItems.first.compareAtPrice %}
+{% assign check_price_str = samplePrice
+  | append: ' '
+  | append: total.grandTotal.value
+  | append: ' '
+  | append: lineItems.first.price
+  | append: ' '
+  | append: lineItems.first.compareAtPrice
+%}
 {% assign has_comma_decimal = false %}
 {% if check_price_str contains ',' %}
   {% unless check_price_str contains '.' %}
@@ -157,7 +164,12 @@
 
 <style>
   @media print {
-    #{{ pageId }} .trademark {
+    @page {
+      size: auto;
+      margin: 0;
+    }
+    #{{ pageId }} .trademark,
+    .trademark {
       display: none;
     }
   }
@@ -318,10 +330,12 @@
     height: 101px;
   }
 
-  #{{ pageId }}.preview-container {
+  #{{ pageId }}.preview-container,
+  .preview-container {
     position: relative;
-    padding: 24px;
+    padding: 0.5in;
     max-width: 100% !important;
+    box-sizing: border-box;
   }
 
   .paid-box {
@@ -712,9 +726,13 @@
   }
 
 
-  #{{ pageId }} .footer-and-total-container {
+  #{{ pageId }} .footer-and-total-container,
+  .footer-and-total-container {
     --bs-gutter-x: 1rem;
     --bs-gutter-y: 0;
+    margin-top: 24px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   #{{ pageId }} .footer-and-total-container > div[class*="col-"] {
@@ -779,6 +797,26 @@
 
   #{{ pageId }} .header-title-column {
     grid-area: 1 / 2 / 2 / 3;
+  }
+
+  @media print {
+    /* Pin totals/footer to the bottom of the page. 287mm (not 297mm) so rounding never spills onto a 2nd A4 page. */
+    #{{ pageId }}.preview-container,
+    .preview-container {
+      min-height: 287mm !important;
+      height: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 0.5in !important;
+    }
+
+    #{{ pageId }} .footer-and-total-container,
+    .footer-and-total-container {
+      margin-top: auto !important;
+      padding-top: 24px;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
   }
 </style>
 
@@ -1718,15 +1756,56 @@
               {% endif %}
 
               {% if has_comma_decimal %}
-                {% assign compare_clean_str = item.compareAtPrice | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
-                {% assign price_clean_str = item.price | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
-                {% assign unit_price_clean_str = item.unitPrice | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip %}
-                {% assign disc_clean_str = item.discount | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip %}
+                {% assign compare_clean_str = item.compareAtPrice
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: '.'
+                  | replace: ',', '.'
+                  | strip
+                %}
+                {% assign price_clean_str = item.price
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: '.'
+                  | replace: ',', '.'
+                  | strip
+                %}
+                {% assign unit_price_clean_str = item.unitPrice
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: '.'
+                  | replace: ',', '.'
+                  | strip
+                %}
+                {% assign disc_clean_str = item.discount
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: '-'
+                  | remove: '.'
+                  | replace: ',', '.'
+                  | strip
+                %}
               {% else %}
-                {% assign compare_clean_str = item.compareAtPrice | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
+                {% assign compare_clean_str = item.compareAtPrice
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: ','
+                  | strip
+                %}
                 {% assign price_clean_str = item.price | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
-                {% assign unit_price_clean_str = item.unitPrice | remove: currencySymbol | remove: ' ' | remove: ',' | strip %}
-                {% assign disc_clean_str = item.discount | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip %}
+                {% assign unit_price_clean_str = item.unitPrice
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: ','
+                  | strip
+                %}
+                {% assign disc_clean_str = item.discount
+                  | remove: currencySymbol
+                  | remove: ' '
+                  | remove: '-'
+                  | remove: ','
+                  | strip
+                %}
               {% endif %}
 
               {% assign item_compare_clean_lower = compare_clean_str | downcase %}
@@ -1762,7 +1841,9 @@
               {% endif %}
 
               {% if compare_diff_total > 0.0 %}
-                {% assign order_total_compare_savings_num = order_total_compare_savings_num | plus: compare_diff_total %}
+                {% assign order_total_compare_savings_num = order_total_compare_savings_num
+                  | plus: compare_diff_total
+                %}
                 {% assign compare_at_line_total = item_compare_num | times: item_qty %}
 
                 {% comment %} Format compare_at_line_total into calculatedPriceDisplay {% endcomment %}
@@ -1842,9 +1923,24 @@
                 {% if item_disc_num <= 0.0 and item.discounts.size > 0 %}
                   {% for dt in item.discounts %}
                     {% if has_comma_decimal %}
-                      {% assign dt_clean = dt.valuePositive | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
+                      {% assign dt_clean = dt.valuePositive
+                        | remove: currencySymbol
+                        | remove: ' '
+                        | remove: '-'
+                        | remove: '.'
+                        | replace: ',', '.'
+                        | strip
+                        | plus: 0.0
+                      %}
                     {% else %}
-                      {% assign dt_clean = dt.valuePositive | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip | plus: 0.0 %}
+                      {% assign dt_clean = dt.valuePositive
+                        | remove: currencySymbol
+                        | remove: ' '
+                        | remove: '-'
+                        | remove: ','
+                        | strip
+                        | plus: 0.0
+                      %}
                     {% endif %}
                     {% assign item_disc_num = item_disc_num | plus: dt_clean %}
                   {% endfor %}
@@ -1992,7 +2088,9 @@
                         {% endfor %}
                         {% if compare_diff_total > 0.0 %}
                           <p class="text-end discount-value">
-                            <span class="d-block">{{ label.lineItems.compareAtPriceLabel | default: 'Compare at price' }}</span>
+                            <span class="d-block">
+                              {{- label.lineItems.compareAtPriceLabel | default: 'Compare at price' -}}
+                            </span>
                             <span class="d-block">{{ compareDiffDisplay }}</span>
                           </p>
                         {% endif %}
@@ -2385,11 +2483,39 @@
       {% if order_total_compare_savings_num > 0.0 %}
         {% comment %} Calculate new Subtotal and Discount reflecting Compare-At savings {% endcomment %}
         {% if has_comma_decimal %}
-          {% assign subtotal_clean_num = total.subtotal.value | remove: currencySymbol | remove: ' ' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
-          {% assign native_discount_clean_num = total.discount.value | remove: currencySymbol | remove: ' ' | remove: '-' | remove: '.' | replace: ',', '.' | strip | plus: 0.0 %}
+          {% assign subtotal_clean_num = total.subtotal.value
+            | remove: currencySymbol
+            | remove: ' '
+            | remove: '.'
+            | replace: ',', '.'
+            | strip
+            | plus: 0.0
+          %}
+          {% assign native_discount_clean_num = total.discount.value
+            | remove: currencySymbol
+            | remove: ' '
+            | remove: '-'
+            | remove: '.'
+            | replace: ',', '.'
+            | strip
+            | plus: 0.0
+          %}
         {% else %}
-          {% assign subtotal_clean_num = total.subtotal.value | remove: currencySymbol | remove: ' ' | remove: ',' | strip | plus: 0.0 %}
-          {% assign native_discount_clean_num = total.discount.value | remove: currencySymbol | remove: ' ' | remove: '-' | remove: ',' | strip | plus: 0.0 %}
+          {% assign subtotal_clean_num = total.subtotal.value
+            | remove: currencySymbol
+            | remove: ' '
+            | remove: ','
+            | strip
+            | plus: 0.0
+          %}
+          {% assign native_discount_clean_num = total.discount.value
+            | remove: currencySymbol
+            | remove: ' '
+            | remove: '-'
+            | remove: ','
+            | strip
+            | plus: 0.0
+          %}
         {% endif %}
 
         {% assign new_subtotal_calc_num = subtotal_clean_num | plus: order_total_compare_savings_num %}

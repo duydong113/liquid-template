@@ -1,0 +1,2307 @@
+{% # ===== PAUL: Sprache global (DACH/leer = Deutsch, alle anderen Laender = Englisch) ===== -%}
+{%- assign checkCountry = shippingCountry | default: shippingAddress.countryCode | default: order.shippingAddress.countryCode | default: countryBilling | default: billingAddress.countryCode | default: '' -%}
+{%- assign docDeG = false -%}
+{%- if checkCountry == blank -%}
+  {%- assign docDeG = true -%}
+{%- else -%}
+  {%- assign dachListG = '|DE|AT|CH|GERMANY|DEUTSCHLAND|AUSTRIA|ÖSTERREICH|OESTERREICH|SWITZERLAND|SCHWEIZ|SUISSE|SVIZZERA|LIECHTENSTEIN|' -%}
+  {%- assign dachKeyG = '|' | append: checkCountry | upcase | append: '|' -%}
+  {%- if dachListG contains dachKeyG %}{% assign docDeG = true %}{% endif -%}
+{%- endif -%}
+{%- if docDeG -%}
+  {%- assign locale = 'de-DE' -%}
+{%- else -%}
+  {%- assign locale = 'en-US' -%}
+{%- endif -%}
+{%- assign cNamesG = 'Germany=Deutschland|Austria=Österreich|Switzerland=Schweiz|Poland=Polen|France=Frankreich|Italy=Italien|Netherlands=Niederlande|Belgium=Belgien|Luxembourg=Luxemburg|Denmark=Dänemark|Spain=Spanien|Czechia=Tschechien|Czech Republic=Tschechien|Hungary=Ungarn|Sweden=Schweden|Norway=Norwegen|Finland=Finnland|Portugal=Portugal|Ireland=Irland|United Kingdom=Vereinigtes Königreich|United States=USA|Liechtenstein=Liechtenstein|Slovenia=Slowenien|Slovakia=Slowakei|Croatia=Kroatien|Greece=Griechenland|Turkey=Türkei|China=China|Japan=Japan'
+  | split: '|'
+-%}
+{%- assign billOutG = countryBilling -%}
+{%- assign shipOutG = shippingCountry -%}
+{%- if docDeG -%}
+  {%- for pG in cNamesG -%}
+    {%- assign kvG = pG | split: '=' -%}
+    {%- if kvG[0] == countryBilling %}{% assign billOutG = kvG[1] %}{% endif -%}
+    {%- if kvG[0] == shippingCountry %}{% assign shipOutG = kvG[1] %}{% endif -%}
+  {%- endfor -%}
+{%- else -%}
+  {%- for pG in cNamesG -%}
+    {%- assign kvG = pG | split: '=' -%}
+    {%- if kvG[1] == countryBilling %}{% assign billOutG = kvG[0] %}{% endif -%}
+    {%- if kvG[1] == shippingCountry %}{% assign shipOutG = kvG[0] %}{% endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- if docDeG -%}
+  {%- assign dateTimeFormat = '%d.%m.%Y %H:%M' -%}
+{%- else -%}
+  {%- assign dateTimeFormat = '%d %b %Y %H:%M' -%}
+{%- endif %}
+{% # ===== PAUL: Feste UI-Labels nach Sprache (DACH = DE, Nicht-DACH = EN) ===== %}
+{%- if docDeG -%}
+  {%- assign invoiceTitleLabel = invoiceTitleLabel | default: 'RECHNUNG' -%}
+  {%- assign orderNumberLabel = 'Bestellnummer' -%}
+  {%- assign invoiceNumberLabel = 'Rechnungsnummer' -%}
+  {%- assign poNumberTextLabel = 'Bestellscheinnummer' -%}
+  {%- assign orderDateTextLabel = 'Bestelldatum' -%}
+  {%- assign dueDateTextLabel = 'Fälligkeitsdatum' -%}
+  {%- assign createdAtTextLabel = 'Rechnungsdatum' -%}
+  {%- assign fulfillByTextLabel = 'Erfüllen bis' -%}
+  {%- assign emailTextLabel = 'E-Mail' -%}
+  {%- assign billToLabel = 'RECHNUNG AN' -%}
+  {%- assign shipToLabel = 'LIEFERUNG AN' -%}
+  {%- assign itemsLabel = 'Artikel' -%}
+  {%- assign fulfillmentLocationLabel = 'Erfüllungsort' -%}
+  {%- assign weightLabel = 'Gewicht' -%}
+  {%- assign qtyLabel = 'Menge' -%}
+  {%- assign taxLabel = 'Steuer' -%}
+  {%- assign unitPriceLabel = 'Einzelpreis' -%}
+  {%- assign priceLabel = 'Preis' -%}
+  {%- assign discountLabel = 'Rabatt' -%}
+  {%- assign taxAmountLabel = 'Steuerbetrag' -%}
+  {%- assign priceExcludeTaxLabel = 'Preis exkl. MwSt.' -%}
+  {%- assign totalLabel = 'Gesamt' -%}
+  {%- assign lineItemsTextLabel = 'Artikelnummer (SKU)' -%}
+  {%- assign vendorLabel = 'Lieferant' -%}
+  {%- assign countryRegionLabel = 'Ursprungsland' -%}
+  {%- assign hsCodeLabel = 'HS-Code' -%}
+  {%- assign notesTextLabel = 'Anmerkungen' -%}
+  {%- assign subtotalTextLabel = 'Zwischensumme' -%}
+  {%- assign shippingTextLabel = 'Versand' -%}
+  {%- assign dutiesLabel = 'Zölle' -%}
+  {%- assign taxTextLabel = 'Steuer' -%}
+  {%- assign totalExcludeTaxTextLabel = 'Gesamt exkl. MwSt.' -%}
+  {%- assign grandTotalTextLabel = 'GESAMTSUMME' -%}
+  {%- assign paidByCustomerTextLabel = 'Vom Kunden bezahlt' -%}
+  {%- assign paymentGatewaysLabel = 'Zahlungsmethoden' -%}
+  {%- assign transactionsLabel = 'Transaktionen' -%}
+  {%- assign taxNumberLabel = 'USt-IdNr.' -%}
+  {%- assign registrationNumberLabel = 'Handelsregisternr.' -%}
+{%- else -%}
+  {%- assign invoiceTitleLabel = 'INVOICE' -%}
+  {%- assign orderNumberLabel = 'Order Number' -%}
+  {%- assign invoiceNumberLabel = 'Invoice Number' -%}
+  {%- assign poNumberTextLabel = 'PO Number' -%}
+  {%- assign orderDateTextLabel = 'Order Date' -%}
+  {%- assign dueDateTextLabel = 'Due Date' -%}
+  {%- assign createdAtTextLabel = 'Invoice Date' -%}
+  {%- assign fulfillByTextLabel = 'Fulfill By' -%}
+  {%- assign emailTextLabel = 'Email' -%}
+  {%- assign billToLabel = 'BILL TO' -%}
+  {%- assign shipToLabel = 'SHIP TO' -%}
+  {%- assign itemsLabel = 'Items' -%}
+  {%- assign fulfillmentLocationLabel = 'Fulfillment Location' -%}
+  {%- assign weightLabel = 'Weight' -%}
+  {%- assign qtyLabel = 'Qty' -%}
+  {%- assign taxLabel = 'Tax' -%}
+  {%- assign unitPriceLabel = 'Unit Price' -%}
+  {%- assign priceLabel = 'Price' -%}
+  {%- assign discountLabel = 'Discount' -%}
+  {%- assign taxAmountLabel = 'Tax Amount' -%}
+  {%- assign priceExcludeTaxLabel = 'Price excl. Tax' -%}
+  {%- assign totalLabel = 'Total' -%}
+  {%- assign lineItemsTextLabel = 'SKU' -%}
+  {%- assign vendorLabel = 'Vendor' -%}
+  {%- assign countryRegionLabel = 'Origin' -%}
+  {%- assign hsCodeLabel = 'HS Code' -%}
+  {%- assign notesTextLabel = 'Notes' -%}
+  {%- assign subtotalTextLabel = 'Subtotal' -%}
+  {%- assign shippingTextLabel = 'Shipping' -%}
+  {%- assign dutiesLabel = 'Duties' -%}
+  {%- assign taxTextLabel = 'Tax' -%}
+  {%- assign totalExcludeTaxTextLabel = 'Total excl. Tax' -%}
+  {%- assign grandTotalTextLabel = 'TOTAL' -%}
+  {%- assign paidByCustomerTextLabel = 'Paid by customer' -%}
+  {%- assign paymentGatewaysLabel = 'Payment methods' -%}
+  {%- assign transactionsLabel = 'Transactions' -%}
+  {%- assign taxNumberLabel = 'Tax Number' -%}
+  {%- assign registrationNumberLabel = 'Registration Number' -%}
+{%- endif -%}
+{% # ===== PAUL (2026-11-02): feste Texte aus den Einstellungen fuer EN-Dokumente uebersetzen ===== %}
+{%- unless docDeG -%}
+  {%- assign storeAddress = storeAddress | replace: 'Deutschland', 'Germany' -%}
+  {%- assign footerHeading = footerHeading
+    | replace: 'Vielen Dank für Dein Vertrauen', 'Thank you for your trust'
+    | replace: 'Vielen Dank für dein Vertrauen', 'Thank you for your trust'
+    | replace: 'VIELEN DANK FÜR DEIN VERTRAUEN', 'THANK YOU FOR YOUR TRUST'
+  -%}
+  {%- assign footerSubcontent = footerSubcontent
+    | replace: 'Eine Marke der', 'A brand of'
+    | replace: 'Geschäftsführer', 'Managing Director'
+    | replace: 'Amtsgericht', 'Register court'
+    | replace: 'USt-IdNr.', 'VAT ID'
+  -%}
+  {%- assign otherCustomerContent = otherCustomerContent
+    | replace: '&nbsp;', ' '
+    | replace: ' ', ' '
+    | replace: '&auml;', 'ä'
+    | replace: '&#228;', 'ä'
+    | replace: '&#xe4;', 'ä'
+    | replace: 'ä', 'ä'
+    | replace: 'Die Ware bleibt, bis zur vollständigen Bezahlung, unser Eigentum',
+      'The goods remain our property until paid in full'
+    | replace: 'Leistungsdatum entspricht Rechnungsdatum', 'The date of supply corresponds to the invoice date'
+  -%}
+  {%- if otherCustomerContent contains 'Ware bleibt' or otherCustomerContent contains 'Leistungsdatum' -%}
+    {%- assign otherCustomerContent = '<p>The goods remain our property until paid in full.<br>The date of supply corresponds to the invoice date.</p>' -%}
+  {%- endif -%}
+{%- endunless -%}
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="main-content">
+    {% # ===== Logo + Store Info & Title ===== %}
+    <div class="header-grid">
+      {% # Store Info + Invoice Title %}
+      <div class="logo-area">
+        <div class="info-block store-info">
+          {% if isShowHeaderStoreName and storeName != blank %}
+            <h3 class="heading store-name">{{ storeName }}</h3>
+          {% endif %}
+          {% if isShowHeaderCompanyName and storeCompanyName != blank %}
+            <p class="store-detail">{{ storeCompanyName }}</p>
+          {% endif %}
+          {% if isShowHeaderAddress and storeAddress != blank %}
+            <p class="store-detail">{{ storeAddress }}</p>
+          {% endif %}
+          {% if isShowHeaderTaxNumber and storeTaxNumber != blank %}
+            <p class="store-detail">{{ taxNumberLabel }}: {{ storeTaxNumber }}</p>
+          {% endif %}
+          {% if isShowHeaderRegistrationNumber and storeRegistrationNumber != blank %}
+            <p class="store-detail">{{ registrationNumberLabel }}: {{ storeRegistrationNumber }}</p>
+          {% endif %}
+        </div>
+        <div class="invoice-title-block">
+          <h1 class="invoice-title">{{ invoiceTitleLabel }}</h1>
+          {% if isShowHeaderInvoiceNumber %}
+            <p class="invoice-number subtitle document-number">{{ fullInvoiceName }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% # Logo %}
+      <div class="invoice-title-area">
+        <div class="logo-icon">
+          {% if isShowHeaderLogo %}
+            {% if templateLogo != empty %}
+              {% if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              %}
+                <img src="{{ templateLogo }}" alt="logo" class="logo-img">
+              {% else %}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="logo" class="logo-img">
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="overview-block">
+      <div class="order-detail">
+        {% # ===== Order Overview ===== %}
+        <div class="info-block">
+          {% # Identity %}
+          {% if isShowOrderNumber and fullOrderName != blank %}
+            <p>
+              <span class="title-info">{{ orderNumberLabel }}: </span
+              ><span class="document-number info-value">{{ fullOrderName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowDocumentNumber and fullInvoiceName != blank %}
+            <p>
+              <span class="title-info">{{ invoiceNumberLabel }}: </span
+              ><span class="document-number info-value">{{ fullInvoiceName }}</span>
+            </p>
+          {% endif %}
+          {% if isShowPurchaseOrderNumber and po.name != blank %}
+            <p>
+              <span class="title-info">{{ poNumberTextLabel }}: </span
+              ><span class="document-number info-value">{{ po.name }}</span>
+            </p>
+          {% endif %}
+          {% # Date & Time %}
+          {% if isShowOrderDate %}
+            <p>
+              <span class="title-info">{{ orderDateTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.orderDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+          {% if isShowDueDate %}
+            <p>
+              <span class="title-info">{{ dueDateTextLabel }}: </span
+              ><span class="info-value">{{ order.dueDate | date: dateTimeFormat, reversedTimezoneOffsetMinutes }}</span>
+            </p>
+          {% endif %}
+          {% if isShowCreatedAt %}
+            {% assign createdAt = firstCreated[documentType] %}
+            {% if documentType == 'refund' %}
+              {% assign createdAt = refund.firstCreated %}
+            {% endif %}
+            <p>
+              <span class="title-info">{{ createdAtTextLabel }}: </span
+              ><span class="info-value">
+                {%- if documentType == 'refund' -%}
+                  {{- createdAt | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+                {%- else -%}
+                  {%- if docDeG -%}
+                    {{- order.orderDate | date: '%d.%m.%Y', reversedTimezoneOffsetMinutes -}}
+                  {%- else -%}
+                    {{- order.orderDate | date: '%d %b %Y', reversedTimezoneOffsetMinutes -}}
+                  {%- endif -%}
+                {%- endif -%}
+              </span>
+            </p>
+          {% endif %}
+          {% if isShowFulfillBy %}
+            <p>
+              <span class="title-info">{{ fulfillByTextLabel }}: </span
+              ><span class="info-value">
+                {{- order.fulfillBy | date: dateTimeFormat, reversedTimezoneOffsetMinutes -}}
+              </span>
+            </p>
+          {% endif %}
+          {% # Additional info %}
+          {% if isShowOrderEmail and orderEmail != blank %}
+            <p>
+              <span class="title-info">{{ emailTextLabel }}: </span><span class="info-value">{{ orderEmail }}</span>
+            </p>
+          {% endif %}
+          {% if isShowOrderMetaFields and orderMetafieldsHtml != blank %}
+            {{ orderMetafieldsHtml | raw }}
+          {% endif %}
+          {% if isShowOrderAdditionalDetails and orderAdditionalDetailsHtml != blank %}
+            {{ orderAdditionalDetailsHtml | raw }}
+          {% endif %}
+          {% if isShowOrderTags %}
+            <p>
+              <span>{{ orderTags }}</span>
+            </p>
+          {% endif %}
+        </div>
+        {% # Barcode / QR %}
+        {% if orderBarcodeQrType != 'none' and documentSymbolContent != blank %}
+          <div class="order-barcode-img">
+            {% if orderBarcodeQrType == 'qr' %}
+              {{ documentSymbolContent | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+            {% elsif orderBarcodeQrType == 'barcode' %}
+              {{
+                documentSymbolContent
+                | ms_barcode:
+                  format: 'CODE128',
+                  lineColor: bodyColor,
+                  background: 'transparent',
+                  font: bodyFont,
+                  fontSize: bodySize,
+                  height: 80,
+                  margin: 0,
+                  marginBottom: 5,
+                  width: 2,
+                  textMargin: 0,
+                  displayValue: true
+                | raw
+              }}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="info-block">
+        {% # ===== Bill To ===== %}
+        <h3 class="heading">{{ billToLabel }}</h3>
+        {% # Billing name & address %}
+        {% if isShowBillingName and billingCustomerName != blank %}
+          <p class="info-name">{{ billingCustomerName }}</p>
+        {% endif %}
+        {% if isShowBillingCompany and billingCompany != blank %}
+          <p>{{ billingCompany }}</p>
+        {% endif %}
+        {% if isShowBillingAddress1 and address1Billing != blank %}
+          <p>{{ address1Billing }}</p>
+        {% endif %}
+        {% if isShowBillingAddress2 and address2Billing != blank %}
+          <p>{{ address2Billing }}</p>
+        {% endif %}
+        {% if combinedBillingAddress != blank %}
+          <p>{{ combinedBillingAddress }}</p>
+        {% endif %}
+        {% if isShowBillingCountry and countryBilling != blank %}
+          <p>{{ billOutG }}</p>
+        {% endif %}
+        {% # Billing contact %}
+        {% if isShowBillingPhone and phoneBilling != blank %}
+          <p>{{ phoneBilling }}</p>
+        {% endif %}
+        {% if isShowBillingEmail and billingEmail != blank %}
+          <p>{{ billingEmail }}</p>
+        {% endif %}
+        {% # Additional info %}
+        {% if isShowBillingCustomerMetafield and billingCustomerMetafieldsHtml != blank %}
+          {% # Render customer metafield - capture variable %}
+          {{ billingCustomerMetafieldsHtml | raw }}
+        {% endif %}
+        {% if customerTaxNumber and isShowBillingTaxNumber != blank %}
+          <p class="customer-tax-number">{{ customerTaxNumber }}</p>
+        {% endif %}
+      </div>
+      <div class="info-block">
+        {% # ===== Ship To ===== %}
+        <h3 class="heading">{{ shipToLabel }}</h3>
+        {% # Shipping name & address %}
+        {% if isShowShippingName and shippingCustomerName != blank %}
+          <p>{{ shippingCustomerName }}</p>
+        {% endif %}
+        {% if isShowShippingCompany and shippingCompany != blank %}
+          <p>{{ shippingCompany }}</p>
+        {% endif %}
+        {% if isShowShippingAddress1 and shippingAddress1 != blank %}
+          <p>{{ shippingAddress1 }}</p>
+        {% endif %}
+        {% if isShowShippingAddress2 and shippingAddress2 != blank %}
+          <p>{{ shippingAddress2 }}</p>
+        {% endif %}
+        {% if combinedShippingAddress and combinedShippingAddress != blank %}
+          <p>{{ combinedShippingAddress }}</p>
+        {% endif %}
+        {% if isShowShippingCountry and shippingCountry != blank %}
+          <p>{{ shipOutG }}</p>
+        {% endif %}
+        {% # Shipping contact %}
+        {% if isShowShippingPhone and shippingPhone != blank %}
+          <p>{{ shippingPhone }}</p>
+        {% endif %}
+        {% if isShowShippingEmail and shippingEmail != blank %}
+          <p>{{ shippingEmail }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="item-summary-total">
+      {% # ===== Item List/Table ===== %}
+      <div class="line-items-grid">
+        {% # ===== Header Row ===== %}
+        <div class="items-header">
+          {% if isShowProductImage %}
+            <div class="item-cell item-image-col heading"></div>
+          {% endif %}
+          <div class="item-cell col-item-information">
+            <div class="value-container">
+              <p class="title-column-text heading">{{ itemsLabel }}</p>
+            </div>
+          </div>
+          {% if isShowProductLineFulfillmentLocation %}
+            <div class="item-cell col-other col-fulfil">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ fulfillmentLocationLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductWeight %}
+            <div class="item-cell col-other col-weight">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ weightLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductQuantity %}
+            <div class="item-cell col-qty">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ qtyLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductTaxPercent %}
+            <div class="item-cell col-other col-tax-percent">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ taxLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductUnitPrice %}
+            <div class="item-cell col-other col-unit-price">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ unitPriceLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductPrice %}
+            <div class="item-cell col-other col-product-price">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ priceLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductDiscount %}
+            <div class="item-cell col-other col-product-discount">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ discountLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductTaxAmount %}
+            <div class="item-cell col-other col-tax-amount">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ taxAmountLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          {% if isShowProductPriceExcludeTax %}
+            <div class="item-cell col-other col-price-exclude-tax">
+              <div class="value-container">
+                <p class="title-column-text heading">{{ priceExcludeTaxLabel }}</p>
+              </div>
+            </div>
+          {% endif %}
+          <div class="item-cell col-other col-product-total text-end">
+            <div class="value-container">
+              <p class="title-column-text heading">{{ totalLabel }}</p>
+            </div>
+          </div>
+        </div>
+        {% # ===== Line Item Data Rows ===== %}
+        {% # ===== PAUL (2026-11-01): Zuordnung Position -> Datensatz der Zusatzabfrage (custom.lineItems.nodes), einmal vorab fuer ALLE Positionen ===== %}
+        {% # Hintergrund: Frueher gewann der erste Datensatz mit gleichem Titel/gleicher SKU. Bei zwei Scheren desselben Produkts (oder gleichen Unterartikeln) bekam die zweite Zeile die Gravur- und Optionsdaten der ersten. %}
+        {% # Jetzt in dieser Reihenfolge: 1) gleiche Zeilen-ID, 2) gleiche Position mit gleicher SKU und gleichem Namen, 3) n-tes Vorkommen von SKU+Name, 4) nichts (lieber keine Zusatzdaten als falsche). %}
+        {% assign cnMapStr = '' %}
+        {% assign occLog = '' %}
+        {% if custom.lineItems.nodes %}
+          {% for pre in lineItems %}
+            {% assign pre_i = forloop.index0 %}
+            {% assign pre_hit = -1 %}
+            {% assign pre_sku = pre.sku | append: '' %}
+            {% assign pre_idTail = pre.id | append: '' | split: '/' | last %}
+            {% if pre.id != blank %}
+              {% for pn in custom.lineItems.nodes %}
+                {% assign pn_tail = pn.id | append: '' | split: '/' | last %}
+                {% if pn_tail == pre_idTail -%}
+                  {%- assign pre_hit = forloop.index0 -%}
+                  {%- break -%}
+                {%- endif %}
+              {% endfor %}
+            {% endif %}
+            {% assign pre_sig = '<' | append: pre_sku | append: '~' | append: pre.name | append: '>' %}
+            {% assign pre_occ = occLog | split: pre_sig | size | minus: 1 %}
+            {% assign occLog = occLog | append: pre_sig %}
+            {% if pre_hit < 0 and pre.id == blank %}
+              {% assign pn_here = custom.lineItems.nodes[pre_i] %}
+              {% assign pn_here_sku = pn_here.sku | append: '' %}
+              {% if pn_here_sku == pre_sku and pn_here != blank %}
+                {% if pn_here.title == pre.name or pn_here.name == pre.name %}{% assign pre_hit = pre_i %}{% endif %}
+              {% endif %}
+            {% endif %}
+            {% if pre_hit < 0 and pre.id == blank %}
+              {% assign pre_seen = 0 %}
+              {% for pn in custom.lineItems.nodes %}
+                {% assign pn_sku = pn.sku | append: '' %}
+                {% if pn_sku == pre_sku and pn.title == pre.name or pn_sku == pre_sku and pn.name == pre.name %}
+                  {% if pre_seen == pre_occ -%}
+                    {%- assign pre_hit = forloop.index0 -%}
+                    {%- break -%}
+                  {%- endif %}
+                  {% assign pre_seen = pre_seen | plus: 1 %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% assign cnMapStr = cnMapStr | append: pre_hit | append: ',' %}
+          {% endfor %}
+        {% endif %}
+        {% assign cnMapList = cnMapStr | split: ',' %}
+        {% for item in lineItems %}
+          {% assign item_index = forloop.index0 %}
+          {% assign custom_item = null %}
+          {% if custom.lineItems.nodes and cnMapList[item_index] %}
+            {% assign cnHit = cnMapList[item_index] | plus: 0 %}
+            {% if cnHit >= 0 %}{% assign custom_item = custom.lineItems.nodes[cnHit] %}{% endif %}
+          {% endif %}
+          {% assign lineItemGroup = item.lineItemGroup | default: custom_item.lineItemGroup %}
+          {% # ===== PAUL (2026-10-31): DORO Option charges (Gravurpreise als eigene Positionen, SKU SBPD|...) ===== %}
+          {% # Diese Zeilen werden nicht angezeigt. Ihre Betraege werden in die Hauptzeile eingerechnet und in der Box aufgeschluesselt. %}
+          {% # ===== PAUL (2026-10-31): Service-Unterartikel wandern in die Box der Service-Hauptzeile ===== %}
+          {% if svcSkipUntil == null %}{% assign svcSkipUntil = -1 %}{% endif %}
+          {% if item_index <= svcSkipUntil %}{% continue %}{% endif %}
+          {% assign sbpdHead = item.sku | slice: 0, 5 %}
+          {% if sbpdHead == 'SBPD|' %}{% continue %}{% endif %}
+          {% # ===== PAUL (2026-11-02): Namenstabelle Englisch -> Deutsch (DORO Custom Translations, Aris-Namen). Unbekannte Namen laufen roh durch. Bei Aenderung der Uebersetzungen hier nachziehen (Prestige-Checkliste Abschnitt F). ===== %}
+          {% assign nameMap = '|Engraving Pattern=Muster|Front Text=Text Vorderseite|Back Text=Text Rückseite|Front Icon=Icon Vorderseite|Back Icon=Icon Rückseite|Your Second Engraving Text on the Front Side=Dein zweiter Gravurtext auf der Vorderseite|Your Second Icon on the Front Side=Dein zweiter Icon auf der Vorderseite|Your Own Image=Dein Eigenes Bild|Upload Your Own Logo/Image=Eigenes Logo/Bild hochladen|Additional Option=Zusätzliche Option|Additional Options=Zusätzliche Optionen|With 4 cm Ruler Engraving=Mit 4 cm Linealgravur|With 5 cm Ruler Engraving=Mit 5 cm Linealgravur|With 6,5 cm Ruler Engraving=Mit 6,5 cm Linealgravur|With 9 cm Ruler Engraving=Mit 9 cm Linealgravur|With 10 cm Ruler Engraving=Mit 10 cm Linealgravur|With 11,5 cm Ruler Engraving=Mit 11,5 cm Linealgravur|With 13 cm Ruler Engraving=Mit 13 cm Linealgravur|Grinding & Serration=Schliff & Verzahnung|Rounding=Verrundungen|With gift box=Mit Geschenkbox|' %}
+          {% assign sbpdCents = 0 -%}
+          {%- assign matchedCents = 0 %}
+          {% # PAUL (2026-11-02): Menge der Hauptzeile, damit alle Betraege je Stueck angezeigt werden %}
+          {% assign mq = item.qty | plus: 0 -%}
+          {%- if mq < 1 %}{% assign mq = 1 %}{% endif %}
+          {% assign cdivF = 100.0 %}
+          {% if fractionDigits == 0 %}{% assign cdivF = 1.0 %}{% endif %}
+          {% assign addonCents = 0 %}
+          {% assign addonTaxCents = 0 %}
+          {% assign addonMap = '' %}
+          {% assign svcRows = '' %}
+          {% assign nxStart = item_index | plus: 1 %}
+          {% # Aris-Gruppe? Nur dann werden Unterartikel der gleichen Gruppe (Optionen, Service-Leistungen) in die Hauptzeile gefaltet. %}
+          {% assign pgid = lineItemGroup.id %}
+          {% assign parentIsAris = false %}
+          {% if item.sku == 'PS_Service' %}{% assign parentIsAris = true %}{% endif %}
+          {% if lineItemGroup != blank and lineItemGroup.customAttributes %}
+            {% for ga in lineItemGroup.customAttributes -%}
+              {%- if ga.key == '_apo_total_charge' %}{% assign parentIsAris = true %}{% endif -%}
+            {%- endfor %}
+          {% endif %}
+          {% assign kidCount = 0 %}
+          {% for nx in lineItems offset: nxStart %}
+            {% assign nxHead = nx.sku | slice: 0, 5 %}
+            {% assign isChild = false %}
+            {% if nxHead == 'SBPD|' %}
+              {% assign isChild = true %}
+            {% elsif parentIsAris %}
+              {% assign ngid = nx.lineItemGroup.id %}
+              {% if ngid == blank and custom.lineItems.nodes %}
+                {% assign nxPos = nxStart | plus: forloop.index0 %}
+                {% assign nxHit = cnMapList[nxPos] | plus: 0 %}
+                {% if cnMapList[nxPos] and nxHit >= 0 -%}
+                  {%- assign ngid = custom.lineItems.nodes[nxHit].lineItemGroup.id -%}
+                {%- endif %}
+              {% endif %}
+              {% if pgid != blank and ngid != blank %}
+                {% if pgid == ngid %}{% assign isChild = true %}{% endif %}
+              {% elsif item.sku == 'PS_Service' %}
+                {% assign nxPs = nx.sku | slice: 0, 3 %}
+                {% if nxPs == 'PS_' and nx.sku != 'PS_Service' %}{% assign isChild = true %}{% endif %}
+              {% endif %}
+            {% endif %}
+            {% unless isChild %}{% break %}{% endunless %}
+            {% assign nxRowDig = '' %}
+            {% assign nxRowChars = nx.rowTotal | append: '' | split: '' %}
+            {% for ch in nxRowChars -%}
+              {%- if '0123456789' contains ch %}{% assign nxRowDig = nxRowDig | append: ch %}{% endif -%}
+            {%- endfor %}
+            {% assign nxTaxDig = '' %}
+            {% assign nxTaxChars = nx.taxAmount | append: '' | split: '' %}
+            {% for ch in nxTaxChars -%}
+              {%- if '0123456789' contains ch %}{% assign nxTaxDig = nxTaxDig | append: ch %}{% endif -%}
+            {%- endfor %}
+            {% assign nxRowN = nxRowDig | plus: 0 %}
+            {% assign nxTaxN = nxTaxDig | plus: 0 %}
+            {% assign nxRowUnit = nxRowN | times: 1.0 | divided_by: mq | round %}
+            {% assign addonCents = addonCents | plus: nxRowN %}
+            {% assign addonTaxCents = addonTaxCents | plus: nxTaxN %}
+            {% if nxHead == 'SBPD|' %}
+              {% assign nxSkuParts = nx.sku | split: '|' %}
+              {% assign addonMap = addonMap
+                | append: '||'
+                | append: nxSkuParts[2]
+                | append: '::'
+                | append: nxRowUnit
+              -%}
+              {%- assign sbpdCents = sbpdCents | plus: nxRowN %}
+            {% elsif item.sku == 'PS_Service' %}
+              {% assign svcRows = svcRows
+                | append: '||'
+                | append: nx.name
+                | append: '~'
+                | append: nx.sku
+                | append: '~'
+                | append: nxRowUnit
+              %}
+            {% endif %}
+            {% assign kidCount = kidCount | plus: 1 %}
+          {% endfor %}
+          {% assign svcSkipUntil = item_index | plus: kidCount %}
+          {% assign sbpdUnit = sbpdCents | times: 1.0 | divided_by: mq | round %}
+          {% if addonCents > 0 %}
+            {% capture mainJoin %}{{ item.unitPrice }}~{{ item.unitPriceExcludeTax }}~{{ item.price }}~{{ item.priceExcludeTax }}~{{ item.rowTotal }}~{{ item.taxAmount }}{% endcapture %}
+            {% assign mainParts = mainJoin | split: '~' %}
+            {% assign mainCents = '' %}
+            {% for mp in mainParts %}
+              {% assign mpDig = '' %}
+              {% assign mpChars = mp | split: '' %}
+              {% for ch in mpChars -%}
+                {%- if '0123456789' contains ch %}{% assign mpDig = mpDig | append: ch %}{% endif -%}
+              {%- endfor %}
+              {% if mpDig == '' %}{% assign mpDig = '0' %}{% endif %}
+              {% assign mainCents = mainCents | append: mpDig | append: '|' %}
+            {% endfor %}
+            {% assign mc = mainCents | split: '|' %}
+            {% assign mq = item.qty | plus: 0 %}
+            {% if mq < 1 %}{% assign mq = 1 %}{% endif %}
+            {% assign addonUnitCents = addonCents | times: 1.0 | divided_by: mq | round %}
+            {% assign newUnitCents = mc[0] | plus: 0 | plus: addonUnitCents %}
+            {% assign newUnitExCents = mc[1] | plus: 0 | plus: addonUnitCents %}
+            {% assign newPriceCents = mc[2] | plus: 0 | plus: addonUnitCents %}
+            {% assign newPriceExCents = mc[3] | plus: 0 | plus: addonUnitCents %}
+            {% assign newRowCents = mc[4] | plus: 0 | plus: addonCents %}
+            {% assign newTaxCents = mc[5] | plus: 0 | plus: addonTaxCents %}
+          {% endif %}
+          {% # ===== PAUL: Uebersetzung fuer Artikel- und Variantennamen (DE / EN) ===== %}
+          {% assign displayItemName = item.name %}
+          {% assign displayVariantName = item.variantName %}
+          {% unless docDeG %}
+            {% assign enTitleFound = '' %}
+            {% if custom_item.product.translations %}
+              {% for tr in custom_item.product.translations %}
+                {% if tr.key == 'title' and tr.value != blank %}
+                  {% assign enTitleFound = tr.value %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if enTitleFound == blank and custom_item.variant.product.translations %}
+              {% for tr in custom_item.variant.product.translations %}
+                {% if tr.key == 'title' and tr.value != blank %}
+                  {% assign enTitleFound = tr.value %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if enTitleFound == blank and custom_item.translations %}
+              {% for tr in custom_item.translations %}
+                {% if tr.key == 'title' and tr.value != blank %}
+                  {% assign enTitleFound = tr.value %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if enTitleFound != blank %}
+              {% assign displayItemName = enTitleFound %}
+            {% else %}
+              {% assign productMapDeEn = '|Bastelschere Komfort 866 - abgerundet im Mix & Match=Comfort Craft Scissors 866 - rounded, in Mix & Match|' %}
+              {% assign pMapLk = '|' | append: item.name | append: '=' %}
+              {% if productMapDeEn contains pMapLk %}
+                {% assign displayItemName = productMapDeEn | split: pMapLk | last | split: '|' | first %}
+              {% endif %}
+            {% endif %}
+            {% assign enVariantFound = '' %}
+            {% if custom_item.variant.translations %}
+              {% for vtr in custom_item.variant.translations %}
+                {% if vtr.key == 'title' and vtr.value != blank %}
+                  {% assign enVariantFound = vtr.value %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if enVariantFound != blank %}
+              {% assign displayVariantName = enVariantFound %}
+            {% endif %}
+          {% endunless %}
+          <div class="item-data-row">
+            {% if isShowProductImage %}
+              <div class="item-cell item-image-col">
+                {% if item.image %}
+                  <img src="{{ item.image }}" alt="{{ displayItemName }}" class="image-product" />
+                {% else %}
+                  <img src="{{productFallbackImage}}" alt="no-product-image" />
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="item-cell col-item-information">
+              <div class="item-info-detail">
+                <div class="item-info-detail-text">
+                  {% # Item info %}
+                  <p class="heading">{{ displayItemName }}</p>
+                  {% if isShowProductVariantName and displayVariantName != blank %}
+                    <p class="sub-detail">{{ displayVariantName }}</p>
+                  {% endif %}
+                  {% if isShowSku and item.sku != blank %}
+                    <p class="sub-detail">{{ lineItemsTextLabel }}: {{ item.sku }}</p>
+                  {% endif %}
+                  {% if isShowProductVendor %}
+                    <p class="sub-detail">{{ vendorLabel }}: {{ item.vendor }}</p>
+                  {% endif %}
+                  {% if isShowProductCountryRegion and item.countryRegion != blank %}
+                    {% assign originOutG = item.countryRegion -%}
+                    {%- if docDeG -%}
+                      {%- for pG in cNamesG -%}
+                        {%- assign kvG = pG | split: '=' -%}
+                        {%- if kvG[0] == item.countryRegion %}{% assign originOutG = kvG[1] %}{% endif -%}
+                      {%- endfor -%}
+                    {%- else -%}
+                      {%- for pG in cNamesG -%}
+                        {%- assign kvG = pG | split: '=' -%}
+                        {%- if kvG[1] == item.countryRegion %}{% assign originOutG = kvG[0] %}{% endif -%}
+                      {%- endfor -%}
+                      {%- if originOutG == 'DE' %}{% assign originOutG = 'Germany' %}{% endif -%}
+                    {%- endif %}
+                    <p class="sub-detail">{{ countryRegionLabel }}: {{ originOutG }}</p>
+                  {% endif %}
+                  {% if isShowCommercialInvoiceHsCode and item.hsCode != blank %}
+                    <p class="sub-detail">{{ hsCodeLabel }}: {{ item.hsCode }}</p>
+                  {% endif %}
+                  {% if isShowProductMetafields %}
+                    {% for productDataMetafield in item.dataMetafields %}
+                      {% assign isAllowedProductMetafield = false %}
+                      {% if productDataMetafield.key != blank %}
+                        {% assign fullKeyProductMetafield = productDataMetafield.namespace
+                          | append: '.'
+                          | append: productDataMetafield.key
+                        %}
+                        {% if productMetafieldsTypeSelect == 'all' %}
+                          {% assign isAllowedProductMetafield = true %}
+                        {% elsif productMetafieldsTypeSelect == 'exclude' %}
+                          {% if not productMetafieldsSelected contains productDataMetafield.key and not productMetafieldsSelected contains fullKeyProductMetafield -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% else %}
+                          {% if productMetafieldsSelected contains productDataMetafield.key
+                            or productMetafieldsSelected contains fullKeyProductMetafield
+                          -%}
+                            {%- assign isAllowedProductMetafield = true -%}
+                          {%- endif %}
+                        {% endif %}
+                      {% endif %}
+                      {% if isAllowedProductMetafield %}
+                        {% assign itemMetafield = '' %}
+                        {% if productDataMetafield.format == 'date_time' %}
+                          {% for dateItem in productDataMetafield.value %}
+                            {% assign formattedDateTime = dateItem
+                              | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                            %}
+                            {% if forloop.first %}
+                              {% capture itemMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemMetafield %}{{ itemMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemMetafield = productDataMetafield.value %}
+                        {% endif %}
+                        <p class="metafields-value">{{ itemMetafield }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% if isShowVariantMetafields %}
+                    {% for variantDataMetafield in item.variantMetafields %}
+                      {% assign isAllowedVariantMetafield = false %}
+                      {% if variantDataMetafield.key != blank %}
+                        {% assign fullKeyVariantMetafield = variantDataMetafield.namespace
+                          | append: '.'
+                          | append: variantDataMetafield.key
+                        %}
+                        {% if variantMetafieldsTypeSelect == 'all' %}
+                          {% assign isAllowedVariantMetafield = true %}
+                        {% elsif variantMetafieldsTypeSelect == 'exclude' %}
+                          {% if not variantMetafieldsSelected contains variantDataMetafield.key and not variantMetafieldsSelected contains fullKeyVariantMetafield -%}
+                            {%- assign isAllowedVariantMetafield = true -%}
+                          {%- endif %}
+                        {% else %}
+                          {% if variantMetafieldsSelected contains variantDataMetafield.key
+                            or variantMetafieldsSelected contains fullKeyVariantMetafield
+                          -%}
+                            {%- assign isAllowedVariantMetafield = true -%}
+                          {%- endif %}
+                        {% endif %}
+                      {% endif %}
+                      {% if isAllowedVariantMetafield %}
+                        {% assign itemVariantMetafield = '' %}
+                        {% if variantDataMetafield.format == 'date_time' %}
+                          {% for dateItem in variantDataMetafield.value %}
+                            {% assign formattedDateTime = dateItem
+                              | date: dateTimeFormat, reversedTimezoneOffsetMinutes
+                            %}
+                            {% if forloop.first %}
+                              {% capture itemVariantMetafield %}{{ formattedDateTime }}{% endcapture %}
+                            {% else %}
+                              {% capture itemVariantMetafield %}{{ itemVariantMetafield }}, {{ formattedDateTime }}{% endcapture %}
+                            {% endif %}
+                          {% endfor %}
+                        {% else %}
+                          {% assign itemVariantMetafield = variantDataMetafield.value %}
+                        {% endif %}
+                        <p class="metafields-value">{{ itemVariantMetafield }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% if isShowProductCustomAttributes %}
+                    {% for attribute in item.customAttributes %}
+                      {% assign isAllowedAttribute = false %}
+                      {% if productAttributesChoiceListSelected == 'all' %}
+                        {% assign isAllowedAttribute = true %}
+                      {% elsif productAttributesChoiceListSelected == 'exclude' %}
+                        {% if not productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% else %}
+                        {% if productCustomAttributesSelected contains attribute.key -%}
+                          {%- assign isAllowedAttribute = true -%}
+                        {%- endif %}
+                      {% endif %}
+                      {% if isAllowedAttribute %}
+                        <p class="attribute-value">{{ attribute.key }}: {{ attribute.value }}</p>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% # ===== DORO: Optionen + Gravur-Aufschluesselung (nur Hauptposition mit Gravur) ===== %}
+                  {% # Gravur-Festpreise (nur Fallback, falls DORO keine _pd_pricing_breakdown an der Position liefert). Bei Preisaenderung in DORO hier anpassen. %}
+                  {% assign priceGravurText = '9,98' %}
+                  {% assign priceGravurMuster = '9,98' %}
+                  {% assign priceGravurIcon = '1,00' %}
+                  {% assign priceGravurLineal = '9,98' %}
+                  {% assign pdBreakdown = '' %}
+                  {% assign pdExtra = '' %}
+                  {% assign apoTotal = '' %}
+                  {% assign apoOptions = '' %}
+                  {% assign hasDoro = false %}
+                  {% for attr in item.customAttributes %}
+                    {% if attr.key == '_pd_pricing_breakdown' %}{% assign pdBreakdown = attr.value %}{% endif %}
+                    {% if attr.key == '_pd_extra_charge' %}{% assign pdExtra = attr.value %}{% endif %}
+                    {% if attr.key == '_apo_total_charge' %}{% assign apoTotal = attr.value %}{% endif %}
+                    {% if attr.key == '_apo_options' %}{% assign apoOptions = attr.value %}{% endif %}
+                    {% if attr.key == '_personalization_id' or attr.key == 'Text Rückseite' or attr.key == 'Muster' -%}
+                      {%- assign hasDoro = true -%}
+                    {%- endif %}
+                  {% endfor %}
+                  {% # Doc customAttributes tu lineItemGroup (ho tro ca Custom Query va Backend App) %}
+                  {% if lineItemGroup != blank and lineItemGroup.customAttributes %}
+                    {% for gAttr in lineItemGroup.customAttributes %}
+                      {% if gAttr.key == '_pd_pricing_breakdown' and pdBreakdown == blank %}
+                        {% assign pdBreakdown = gAttr.value %}
+                      {% endif %}
+                      {% if gAttr.key == '_pd_extra_charge' and pdExtra == blank %}
+                        {% assign pdExtra = gAttr.value %}
+                      {% endif %}
+                      {% if gAttr.key == '_apo_total_charge' and apoTotal == blank %}
+                        {% assign apoTotal = gAttr.value %}
+                      {% endif %}
+                      {% if gAttr.key == '_apo_options' and apoOptions == blank %}
+                        {% assign apoOptions = gAttr.value %}
+                      {% endif %}
+                      {% if gAttr.key == '_personalization_id' %}
+                        {% assign hasDoro = true %}
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% if custom_item != blank and custom_item.customAttributes %}
+                    {% for cAttr in custom_item.customAttributes %}
+                      {% if cAttr.key == '_pd_pricing_breakdown' and pdBreakdown == blank %}
+                        {% assign pdBreakdown = cAttr.value %}
+                      {% endif %}
+                      {% if cAttr.key == '_pd_extra_charge' and pdExtra == blank %}
+                        {% assign pdExtra = cAttr.value %}
+                      {% endif %}
+                      {% if cAttr.key == '_personalization_id' %}
+                        {% assign hasDoro = true %}
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% if hasDoro
+                    or pdExtra != blank
+                    or pdBreakdown != blank
+                    or apoTotal != blank
+                    and item.sku != 'PS_Service'
+                  %}
+                    {% # Aris-Bundles auslesen: "variantId*menge*preis,..." %}
+                    {% assign hasBundles = false %}
+                    {% assign bundleItems = '' | split: ',' %}
+                    {% if apoOptions != blank %}
+                      {% assign bSplit = apoOptions | split: '"_apo_bundles","value":"' %}
+                      {% if bSplit.size > 1 %}
+                        {% assign bundleStr = bSplit[1] | split: '"' | first %}
+                        {% if bundleStr != blank %}
+                          {% assign bundleItems = bundleStr | split: ',' %}
+                          {% assign hasBundles = true %}
+                        {% endif %}
+                      {% endif %}
+                    {% endif %}
+                    {% # Gibt es Gravur-Eigenschaften (alles Sichtbare ausser Aris-Optionen und Vorschaubildern)? %}
+                    {% assign hasGravur = false %}
+                    {% for attr in item.customAttributes %}
+                      {% assign fc = attr.key | slice: 0, 1 %}
+                      {% assign ks = attr.key | slice: 0, 5 %}
+                      {% assign aNeedle = '"name":"' | append: attr.key | append: '"' %}
+                      {% assign isApoKey = false %}
+                      {% if apoOptions != blank and apoOptions contains aNeedle -%}
+                        {%- assign isApoKey = true -%}
+                      {%- endif %}
+                      {% if fc != '_'
+                        and ks != 'View '
+                        and isApoKey == false
+                        and attr.key != 'Schliff & Verzahnung'
+                        and attr.key != 'Verrundungen'
+                        and attr.key != 'Mit Geschenkbox'
+                        and attr.key != 'Zusätzliche Option'
+                        and attr.key != 'Zusätzliche Optionen'
+                        and attr.key != 'Additional Option'
+                        and attr.key != 'Additional Options'
+                      -%}
+                        {%- assign hasGravur = true -%}
+                      {%- endif %}
+                    {% endfor %}
+                    {% if hasGravur == false and lineItemGroup != blank and lineItemGroup.customAttributes %}
+                      {% for attr in lineItemGroup.customAttributes %}
+                        {% assign fc = attr.key | slice: 0, 1 %}
+                        {% assign ks = attr.key | slice: 0, 5 %}
+                        {% assign aNeedle = '"name":"' | append: attr.key | append: '"' %}
+                        {% assign isApoKey = false %}
+                        {% if apoOptions != blank and apoOptions contains aNeedle -%}
+                          {%- assign isApoKey = true -%}
+                        {%- endif %}
+                        {% if fc != '_'
+                          and ks != 'View '
+                          and isApoKey == false
+                          and attr.key != 'Schliff & Verzahnung'
+                          and attr.key != 'Verrundungen'
+                          and attr.key != 'Mit Geschenkbox'
+                          and attr.key != 'Zusätzliche Option'
+                          and attr.key != 'Zusätzliche Optionen'
+                          and attr.key != 'Additional Option'
+                          and attr.key != 'Additional Options'
+                        -%}
+                          {%- assign hasGravur = true -%}
+                        {%- endif %}
+                      {% endfor %}
+                    {% endif %}
+                    {% assign docDe = docDeG %}
+                    <div class="item-extras">
+                      <p class="extras-title">
+                        {% if docDe -%}
+                          Im Artikelpreis bereits enthalten
+                        {%- else -%}
+                          Already included in the item price
+                        {%- endif %}
+                      </p>
+                      {% # ===== Gruppe: Gravur ===== %}
+                      {% if hasGravur %}
+                        <p class="extras-sub">
+                          {% if docDe %}Gravur{% else %}Engraving{% endif %}
+                        </p>
+                        {% assign doroAllAttributes = item.customAttributes %}
+                        {% if lineItemGroup != blank and lineItemGroup.customAttributes %}
+                          {% assign doroAllAttributes = doroAllAttributes | concat: lineItemGroup.customAttributes %}
+                        {% endif %}
+                        {% assign seenDoroKeys = '' %}
+                        {% for attr in doroAllAttributes %}
+                          {% assign seenKeyTok = '|' | append: attr.key | append: '|' %}
+                          {% if seenDoroKeys contains seenKeyTok %}{% continue %}{% endif %}
+                          {% assign seenDoroKeys = seenDoroKeys | append: seenKeyTok %}
+                          {% assign canonKey = attr.key -%}
+                          {%- assign ckLk = '|' | append: attr.key | append: '=' -%}
+                          {%- if nameMap contains ckLk -%}
+                            {%- assign canonKey = nameMap | split: ckLk | last | split: '|' | first -%}
+                          {%- endif %}
+                          {% assign ckS5 = canonKey | slice: 0, 5 -%}
+                          {%- assign ckS4 = canonKey | slice: 0, 4 -%}
+                          {%- assign ckS6 = canonKey | slice: 0, 6 %}
+                          {% assign firstChar = attr.key | slice: 0, 1 %}
+                          {% assign keyStart = attr.key | slice: 0, 5 %}
+                          {% assign keyStart4 = attr.key | slice: 0, 4 %}
+                          {% assign keyStart6 = attr.key | slice: 0, 6 %}
+                          {% assign valStart = attr.value | slice: 0, 4 %}
+                          {% assign aNeedle = '"name":"' | append: attr.key | append: '"' %}
+                          {% assign isApoKey = false %}
+                          {% if apoOptions != blank and apoOptions contains aNeedle -%}
+                            {%- assign isApoKey = true -%}
+                          {%- endif %}
+                          {% if firstChar == '_' and attr.key contains ' Font' and attr.value != blank -%}
+                            {%- assign fbKey = attr.key | remove_first: '_' | remove: ' Font' -%}
+                            {%- assign fbLk = '|' | append: fbKey | append: '=' -%}
+                            {%- if nameMap contains fbLk -%}
+                              {%- assign fbKey = nameMap | split: fbLk | last | split: '|' | first -%}
+                            {%- endif -%}
+                            {%- assign fontSide = '_' | append: fbKey | remove: '_Text ' | remove_first: '_' -%}
+                            {%- if docDe %}
+                              <p class="extras-detail">Schriftart {{ fontSide }}: {{ attr.value }}</p>
+                            {% else -%}
+                              {%- assign fontSide = fontSide
+                                | replace: 'Dein zweiter Gravurtext auf der Vorderseite', 'second text front'
+                                | replace: 'Vorderseite', 'front'
+                                | replace: 'Rückseite', 'back'
+                              %}
+                              <p class="extras-detail">Font {{ fontSide }}: {{ attr.value }}</p>
+                            {% endif -%}
+                          {%- endif %}
+                          {% if firstChar != '_'
+                            and keyStart != 'View '
+                            and isApoKey == false
+                            and attr.key != 'Schliff & Verzahnung'
+                            and attr.key != 'Verrundungen'
+                            and attr.key != 'Mit Geschenkbox'
+                            and attr.key != 'Zusätzliche Option'
+                            and attr.key != 'Zusätzliche Optionen'
+                            and attr.key != 'Additional Option'
+                            and attr.key != 'Additional Options'
+                          %}
+                            {% assign gPrice = '' %}
+                            {% assign needle1 = '"label":"' | append: attr.key | append: '","price":"' %}
+                            {% assign needle2 = '"label": "' | append: attr.key | append: '", "price": "' %}
+                            {% assign needle3 = '"label":"' | append: attr.key | append: '","price":' %}
+                            {% assign needle4 = '"label": "' | append: attr.key | append: '", "price":' %}
+                            {% assign addonNeedle = '||' | append: canonKey | append: '::' %}
+                            {% if pdBreakdown != blank and pdBreakdown contains needle1 %}
+                              {% assign gPrice = pdBreakdown
+                                | split: needle1
+                                | last
+                                | split: '"'
+                                | first
+                                | replace: '.', ','
+                              %}
+                            {% elsif pdBreakdown != blank and pdBreakdown contains needle2 %}
+                              {% assign gPrice = pdBreakdown
+                                | split: needle2
+                                | last
+                                | split: '"'
+                                | first
+                                | replace: '.', ','
+                              %}
+                            {% elsif pdBreakdown != blank and pdBreakdown contains needle3 %}
+                              {% assign gPrice = pdBreakdown
+                                | split: needle3
+                                | last
+                                | split: '"'
+                                | first
+                                | split: '}'
+                                | first
+                                | split: ','
+                                | first
+                                | strip
+                                | replace: '.', ','
+                              %}
+                            {% elsif pdBreakdown != blank and pdBreakdown contains needle4 %}
+                              {% assign gPrice = pdBreakdown
+                                | split: needle4
+                                | last
+                                | split: '"'
+                                | first
+                                | split: '}'
+                                | first
+                                | split: ','
+                                | first
+                                | strip
+                                | replace: '.', ','
+                              %}
+                            {% elsif addonMap contains addonNeedle %}
+                              {% assign gCents = addonMap | split: addonNeedle | last | split: '||' | first | plus: 0 %}
+                              {% assign gPrice = gCents | divided_by: cdivF -%}
+                              {%- assign matchedCents = matchedCents | plus: gCents %}
+                            {% elsif addonCents == 0 and ckS5 == 'Text ' %}
+                              {% assign gPrice = priceGravurText %}
+                            {% elsif addonCents == 0 and ckS6 == 'Muster' %}
+                              {% assign gPrice = priceGravurMuster %}
+                            {% elsif addonCents == 0 and ckS4 == 'Icon' %}
+                              {% assign gPrice = priceGravurIcon %}
+                            {% elsif addonCents == 0 and ckS6 == 'Lineal' %}
+                              {% assign gPrice = priceGravurLineal %}
+                            {% elsif addonCents == 0 and canonKey contains 'Linealgravur' %}
+                              {% assign gPrice = priceGravurLineal %}
+                            {% elsif addonCents == 0 and canonKey contains 'Gravurtext' %}
+                              {% assign gPrice = priceGravurText %}
+                            {% elsif addonCents == 0 and canonKey contains 'Icon' %}
+                              {% assign gPrice = priceGravurIcon %}
+                            {% endif %}
+                            {% if valStart == 'http' %}
+                              {% if docDe -%}
+                                {%- assign shownValue = 'ausgewählt' -%}
+                              {%- else -%}
+                                {%- assign shownValue = 'selected' -%}
+                              {%- endif %}
+                            {% else %}
+                              {% assign shownValue = attr.value %}
+                            {% endif %}
+                            {% assign shownKey = attr.key -%}
+                            {%- if docDe and canonKey != attr.key %}{% assign shownKey = canonKey %}{% endif %}
+                            {% unless docDe -%}
+                              {%- case canonKey %}
+                                {% when 'Text Vorderseite' -%}
+                                  {%- assign shownKey = 'Text front' %}
+                                {% when 'Text Rückseite' -%}
+                                  {%- assign shownKey = 'Text back' %}
+                                {% when 'Muster' -%}
+                                  {%- assign shownKey = 'Pattern' %}
+                                {% when 'Icon Vorderseite' -%}
+                                  {%- assign shownKey = 'Icon front' %}
+                                {% when 'Icon Rückseite' -%}
+                                  {%- assign shownKey = 'Icon back' %}
+                                {% when 'Mit 9 cm Linealgravur' -%}
+                                  {%- assign shownKey = 'With 9 cm ruler engraving' %}
+                                {% when 'Dein zweiter Gravurtext auf der Vorderseite' -%}
+                                  {%- assign shownKey = 'Your second engraving text on the front' %}
+                                {% when 'Dein zweiter Icon auf der Vorderseite' -%}
+                                  {%- assign shownKey = 'Your second icon on the front' %}
+                                {% else -%}
+                                  {%- if canonKey contains ' cm Linealgravur' -%}
+                                    {%- assign shownKey = canonKey
+                                      | replace: 'Mit ', 'With '
+                                      | replace: ' Linealgravur', ' ruler engraving'
+                                    -%}
+                                  {%- endif -%}
+                              {% endcase -%}
+                            {%- endunless %}
+                            {% if gPrice != blank %}
+                              <div class="extra-row">
+                                <span>{{ shownKey }}: {{ shownValue }}</span
+                                ><span>
+                                  {{-
+                                    gPrice
+                                    | replace: ',', '.'
+                                    | plus: 0
+                                    | ms_format_currency:
+                                      currency: displayCurrencyCode,
+                                      fractionDigits: fractionDigits,
+                                      locale: locale
+                                  -}}
+                                </span>
+                              </div>
+                            {% else %}
+                              <p class="extras-detail">{{ shownKey }}: {{ shownValue }}</p>
+                            {% endif %}
+                          {% endif %}
+                        {% endfor %}
+                        {% assign sbRem = sbpdUnit | minus: matchedCents %}
+                        {% if sbRem > 0 %}
+                          <div class="extra-row">
+                            <span>
+                              {%- if docDe %}Weitere Gravur-Optionen{% else %}Other engraving options{% endif -%}</span
+                            ><span>
+                              {{-
+                                sbRem
+                                | divided_by: cdivF
+                                | ms_format_currency:
+                                  currency: displayCurrencyCode,
+                                  fractionDigits: fractionDigits,
+                                  locale: locale
+                              -}}
+                            </span>
+                          </div>
+                        {% endif %}
+                      {% elsif sbpdCents > 0 %}
+                        <p class="extras-sub">
+                          {% if docDe %}Gravur{% else %}Engraving{% endif %}
+                        </p>
+                        <div class="extra-row">
+                          <span>
+                            {%- if docDe %}Gravur-Optionen{% else %}Engraving options{% endif -%}</span
+                          ><span>
+                            {{-
+                              sbpdUnit
+                              | divided_by: cdivF
+                              | ms_format_currency:
+                                currency: displayCurrencyCode,
+                                fractionDigits: fractionDigits,
+                                locale: locale
+                            -}}
+                          </span>
+                        </div>
+                      {% endif %}
+                      {% # ===== Gruppe: Zusaetzliche Optionen (Aris) ===== %}
+                      {% assign arisLump = false -%}
+                      {%- assign arisKidCents = addonCents | minus: sbpdCents | times: 1.0 | divided_by: mq | round %}
+                      {% assign hasAddonAttr = false -%}
+                      {%- for attr in item.customAttributes -%}
+                        {%- if attr.key == '_apo_addon_price' %}{% assign hasAddonAttr = true %}{% endif -%}
+                      {%- endfor %}
+                      {% if hasAddonAttr and apoTotal != blank and item.sku != 'PS_Service' -%}
+                        {%- assign apoCents = apoTotal | plus: 0 | times: cdivF | round -%}
+                        {%- if arisKidCents != apoCents %}{% assign arisLump = true %}{% endif -%}
+                      {%- endif %}
+                      {% if hasBundles or apoTotal != blank %}
+                        <p class="extras-sub">
+                          {% if docDe %}Zusätzliche Optionen{% else %}Additional options{% endif %}
+                        </p>
+                      {% endif %}
+                      {% if arisLump %}
+                        {% if arisKidCents > 0 %}
+                          <div class="extra-row">
+                            <span>
+                              {%- if docDe %}Weitere Optionen{% else %}Other options{% endif -%}</span
+                            ><span>
+                              {{-
+                                arisKidCents
+                                | divided_by: cdivF
+                                | ms_format_currency:
+                                  currency: displayCurrencyCode,
+                                  fractionDigits: fractionDigits,
+                                  locale: locale
+                              -}}
+                            </span>
+                          </div>
+                        {% endif %}
+                      {% elsif hasBundles %}
+                        {% assign bundleSum = 0 %}
+                        {% for bi in bundleItems %}
+                          {% assign bp = bi | split: '*' %}
+                          {% if docDe -%}
+                            {%- assign bName = 'Weitere Option' -%}
+                          {%- else -%}
+                            {%- assign bName = 'Other option' -%}
+                          {%- endif %}
+                          {% case bp[0] %}
+                            {% when '58887139688792' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Technischer Schliff' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Technical grinding' -%}
+                              {%- endif %}
+                            {% when '58881931739480' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Mikroverzahnung' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Micro-serration' -%}
+                              {%- endif %}
+                            {% when '58887331840344' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Abgerundete Spitzen' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Rounded tips' -%}
+                              {%- endif %}
+                            {% when '58887401931096' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Abgerundete Kanten' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Rounded edges' -%}
+                              {%- endif %}
+                            {% when '57934862025048' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Premium Geschenkbox (S)' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Premium gift box (S)' -%}
+                              {%- endif %}
+                            {% when '57934862057816' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Premium Geschenkbox (M)' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Premium gift box (M)' -%}
+                              {%- endif %}
+                            {% when '57934862090584' -%}
+                              {%- if docDe -%}
+                                {%- assign bName = 'Premium Geschenkbox (L)' -%}
+                              {%- else -%}
+                                {%- assign bName = 'Premium gift box (L)' -%}
+                              {%- endif %}
+                          {% endcase %}
+                          {% if bp[1] != '1' %}{% assign bName = bName | append: ' x' | append: bp[1] %}{% endif %}
+                          {% assign bundleSum = bundleSum | plus: bp[2] %}
+                          <div class="extra-row">
+                            <span>{{ bName }}</span
+                            ><span>
+                              {{-
+                                bp[2]
+                                | plus: 0
+                                | ms_format_currency:
+                                  currency: displayCurrencyCode,
+                                  fractionDigits: fractionDigits,
+                                  locale: locale
+                              -}}
+                            </span>
+                          </div>
+                        {% endfor %}
+                        {% # Aufpreise, die nicht als Bundle-Produkt kommen (z. B. reine Add-ons) %}
+                        {% if apoTotal != blank %}
+                          {% assign apoNum = apoTotal | plus: 0 %}
+                          {% assign apoDiff = apoNum | minus: bundleSum %}
+                          {% if apoDiff > 0.005 %}
+                            {% if docDe -%}
+                              {%- assign extraName = 'Weitere Optionen' -%}
+                            {%- else -%}
+                              {%- assign extraName = 'Other options' -%}
+                            {%- endif %}
+                            {% for attr in item.customAttributes -%}
+                              {%- if attr.key == 'Verzahnung' %}{% assign extraName = attr.value %}{% endif -%}
+                            {%- endfor %}
+                            <div class="extra-row">
+                              <span>{{ extraName }}</span
+                              ><span>
+                                {{-
+                                  apoDiff
+                                  | ms_format_currency:
+                                    currency: displayCurrencyCode,
+                                    fractionDigits: fractionDigits,
+                                    locale: locale
+                                -}}
+                              </span>
+                            </div>
+                          {% endif %}
+                        {% endif %}
+                      {% elsif apoTotal != blank %}
+                        {% # Fallback ohne Bundles: Optionstexte + Gesamtbetrag %}
+                        {% for attr in item.customAttributes %}
+                          {% if attr.key == 'Schliff & Verzahnung'
+                            or attr.key == 'Verrundungen'
+                            or attr.key == 'Mit Geschenkbox'
+                          %}
+                            <p class="extras-detail">{{ attr.key }}: {{ attr.value }}</p>
+                          {% endif %}
+                        {% endfor %}
+                        <div class="extra-row">
+                          <span>
+                            {%- if docDe %}Optionen{% else %}Options{% endif -%}</span
+                          ><span>
+                            {{-
+                              apoTotal
+                              | plus: 0
+                              | ms_format_currency:
+                                currency: displayCurrencyCode,
+                                fractionDigits: fractionDigits,
+                                locale: locale
+                            -}}
+                          </span>
+                        </div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                  {% # ===== ARIS-SERVICE (v2, Stand 2026-10-27): Gravurangaben bei den Gravur-Unterartikeln, Rest bei der Hauptzeile. Ohne Preise. ===== %}
+                  {% # Hauptzeile (Service) merkt sich Text und Schriftart von Vorder-/Rueckseite; die Unterartikel (SKU PS_Service_Gravur_Vorderseite / _Rueckseite) folgen in der Bestellung direkt danach und zeigen sie. %}
+                  {% assign arIsParent = false %}
+                  {% for attr in item.customAttributes -%}
+                    {%- if attr.key == '_Schleif- & Reparaturservice'
+                      or attr.key == '_Sharpening & Repair Service'
+                      or attr.key contains 'Wunschgravur'
+                      or attr.key contains 'Custom Engraving'
+                    -%}
+                      {%- assign arIsParent = true -%}
+                    {%- endif -%}
+                  {%- endfor %}
+                  {% if arIsParent %}
+                    {% assign arFrontText = '' -%}
+                    {%- assign arFrontFont = '' -%}
+                    {%- assign arBackText = '' -%}
+                    {%- assign arBackFont = '' %}
+                    {% for attr in item.customAttributes %}
+                      {% assign kIsText = false -%}
+                      {%- if attr.key contains 'Wunschgravur' or attr.key contains 'Custom Engraving' -%}
+                        {%- assign kIsText = true -%}
+                      {%- endif -%}
+                      {%- assign kIsFont = false -%}
+                      {%- if attr.key contains 'Schriftart' or attr.key contains 'Choice of Font' -%}
+                        {%- assign kIsFont = true -%}
+                      {%- endif -%}
+                      {%- assign kIsFront = false -%}
+                      {%- if attr.key contains 'Vorderseite' or attr.key contains 'Front Side' -%}
+                        {%- assign kIsFront = true -%}
+                      {%- endif -%}
+                      {%- assign kIsBack = false -%}
+                      {%- if attr.key contains 'Rückseite' or attr.key contains 'Back Side' -%}
+                        {%- assign kIsBack = true -%}
+                      {%- endif -%}
+                      {%- if kIsText and kIsFront %}{% assign arFrontText = attr.value %}{% endif -%}
+                      {%- if kIsFont and kIsFront %}{% assign arFrontFont = attr.value %}{% endif -%}
+                      {%- if kIsText and kIsBack %}{% assign arBackText = attr.value %}{% endif -%}
+                      {%- if kIsFont and kIsBack %}{% assign arBackFont = attr.value %}{% endif %}
+                    {% endfor %}
+                  {% endif %}
+                  {% if item.sku == 'PS_Service_Gravur_Vorderseite' and arFrontText != blank %}
+                    <div class="item-extras">
+                      <p class="extras-detail">
+                        {% if docDeG %}Gravurtext{% else %}Engraving text{% endif %}: {{ arFrontText }}
+                      </p>
+                      {% if arFrontFont != blank %}
+                        <p class="extras-detail">
+                          {% if docDeG %}Schriftart{% else %}Font{% endif %}: {{ arFrontFont }}
+                        </p>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                  {% if item.sku == 'PS_Service_Gravur_Rueckseite' and arBackText != blank %}
+                    <div class="item-extras">
+                      <p class="extras-detail">
+                        {% if docDeG %}Gravurtext{% else %}Engraving text{% endif %}: {{ arBackText }}
+                      </p>
+                      {% if arBackFont != blank %}
+                        <p class="extras-detail">
+                          {% if docDeG %}Schriftart{% else %}Font{% endif %}: {{ arBackFont }}
+                        </p>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                  {% # ===== PAUL (2026-10-31): Box der Service-Hauptzeile mit allen Unterartikeln und Preisen ===== %}
+                  {% if svcRows != blank %}
+                    {% assign svcList = svcRows | split: '||' %}
+                    <div class="item-extras">
+                      <p class="extras-title">
+                        {% if docDeG -%}
+                          Im Artikelpreis bereits enthalten
+                        {%- else -%}
+                          Already included in the item price
+                        {%- endif %}
+                      </p>
+                      {% for sr in svcList %}
+                        {% if sr == blank %}{% continue %}{% endif %}
+                        {% assign sp = sr | split: '~' %}
+                        {% assign spCents = sp[2] | plus: 0 %}
+                        {% assign spLabel = sp[0] %}
+                        {% assign spFontLine = '' %}
+                        {% if sp[1] == 'PS_Service_Gravur_Vorderseite' %}
+                          {% if docDeG -%}
+                            {%- assign spLabel = 'Gravur Vorderseite' -%}
+                          {%- else -%}
+                            {%- assign spLabel = 'Engraving front' -%}
+                          {%- endif %}
+                          {% if arFrontText != blank -%}
+                            {%- assign spLabel = spLabel | append: ': ' | append: arFrontText -%}
+                          {%- endif %}
+                          {% if arFrontFont != blank %}
+                            {% if docDeG -%}
+                              {%- assign spFontLine = 'Schriftart Vorderseite: ' -%}
+                            {%- else -%}
+                              {%- assign spFontLine = 'Font front: ' -%}
+                            {%- endif %}
+                            {% assign spFontLine = spFontLine | append: arFrontFont %}
+                          {% endif %}
+                        {% elsif sp[1] == 'PS_Service_Gravur_Rueckseite' %}
+                          {% if docDeG -%}
+                            {%- assign spLabel = 'Gravur Rückseite' -%}
+                          {%- else -%}
+                            {%- assign spLabel = 'Engraving back' -%}
+                          {%- endif %}
+                          {% if arBackText != blank -%}
+                            {%- assign spLabel = spLabel | append: ': ' | append: arBackText -%}
+                          {%- endif %}
+                          {% if arBackFont != blank %}
+                            {% if docDeG -%}
+                              {%- assign spFontLine = 'Schriftart Rückseite: ' -%}
+                            {%- else -%}
+                              {%- assign spFontLine = 'Font back: ' -%}
+                            {%- endif %}
+                            {% assign spFontLine = spFontLine | append: arBackFont %}
+                          {% endif %}
+                        {% endif %}
+                        <div class="extra-row">
+                          <span>{{ spLabel }}</span
+                          ><span>
+                            {{-
+                              spCents
+                              | divided_by: cdivF
+                              | ms_format_currency:
+                                currency: displayCurrencyCode,
+                                fractionDigits: fractionDigits,
+                                locale: locale
+                            -}}
+                          </span>
+                        </div>
+                        {% if spFontLine != blank %}
+                          <p class="extras-detail">{{ spFontLine }}</p>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% # Uebrige Aris-Angaben der Hauptzeile (z. B. kuenftige Felder wie Logo-Upload), ohne die oben verteilten und ohne Auswahlen, die eigene Positionen sind %}
+                  {% if hasDoro == false and pdExtra == blank and pdBreakdown == blank and arIsParent %}
+                    {% assign hasArisProps = false %}
+                    {% for attr in item.customAttributes %}
+                      {% assign afc = attr.key | slice: 0, 1 -%}
+                      {%- assign aks = attr.key | slice: 0, 4 -%}
+                      {%- assign aks3 = attr.key | slice: 0, 3 %}
+                      {% unless afc != '_'
+                        or aks == '_apo'
+                        or aks3 == '_pd'
+                        or attr.key == '_personalization_id'
+                        or attr.key == '_Schleif- & Reparaturservice'
+                        or attr.key == '_Sharpening & Repair Service'
+                        or attr.key == '_Verrundungen'
+                        or attr.key == '_Rounding'
+                        or attr.key == '_Schliff & Verzahnung'
+                        or attr.key == '_Grinding & Serration'
+                        or attr.key contains 'Wunschgravur'
+                        or attr.key contains 'Custom Engraving'
+                        or attr.key contains 'Schriftart'
+                        or attr.key contains 'Choice of Font'
+                        or attr.key == '_Gravurposition'
+                        or attr.key == '_Engraving Position'
+                        or attr.value == blank
+                      -%}
+                        {%- assign hasArisProps = true -%}
+                      {%- endunless %}
+                    {% endfor %}
+                    {% if hasArisProps %}
+                      <div class="item-extras">
+                        <p class="extras-title">
+                          {% if docDeG %}Deine Angaben zum Service{% else %}Your service details{% endif %}
+                        </p>
+                        {% for attr in item.customAttributes %}
+                          {% assign afc = attr.key | slice: 0, 1 -%}
+                          {%- assign aks = attr.key | slice: 0, 4 -%}
+                          {%- assign aks3 = attr.key | slice: 0, 3 %}
+                          {% unless afc != '_'
+                            or aks == '_apo'
+                            or aks3 == '_pd'
+                            or attr.key == '_personalization_id'
+                            or attr.key == '_Schleif- & Reparaturservice'
+                            or attr.key == '_Sharpening & Repair Service'
+                            or attr.key == '_Verrundungen'
+                            or attr.key == '_Rounding'
+                            or attr.key == '_Schliff & Verzahnung'
+                            or attr.key == '_Grinding & Serration'
+                            or attr.key contains 'Wunschgravur'
+                            or attr.key contains 'Custom Engraving'
+                            or attr.key contains 'Schriftart'
+                            or attr.key contains 'Choice of Font'
+                            or attr.key == '_Gravurposition'
+                            or attr.key == '_Engraving Position'
+                            or attr.value == blank
+                          %}
+                            {% assign aVal4 = attr.value | slice: 0, 4 %}
+                            {% if aVal4 == 'http' -%}
+                              {%- if docDeG -%}
+                                {%- assign aShown = 'ausgewählt' -%}
+                              {%- else -%}
+                                {%- assign aShown = 'selected' -%}
+                              {%- endif -%}
+                            {%- else -%}
+                              {%- assign aShown = attr.value -%}
+                            {%- endif %}
+                            <p class="extras-detail">{{ attr.key | slice: 1, 200 }}: {{ aShown }}</p>
+                          {% endunless %}
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                  {% endif %}
+                  {% # Item barcode / QR %}
+                  {% if itemProductBarcodeType != 'none' %}
+                    <p class="barcode-product-img">
+                      {% # ===== QR render product ===== %}
+                      {% if itemProductBarcodeType == 'qr' %}
+                        {% assign qrContentProduct = item.barcode %}
+                        {% if itemProductQrDataType == 'sku' %}
+                          {% assign qrContentProduct = item.sku %}
+                        {% endif %}
+                        {% if qrContentProduct %}
+                          {{ qrContentProduct | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                        {% endif %}
+                      {% endif %}
+                      {% # ===== Barcode render product ===== %}
+                      {% if itemProductBarcodeType == 'barcode' %}
+                        {% assign barcodeContentProduct = item.barcode %}
+                        {% if itemProductBarcodeDataType == 'sku' %}
+                          {% assign barcodeContentProduct = item.sku %}
+                        {% endif %}
+                        {% if barcodeContentProduct != blank %}
+                          {{
+                            barcodeContentProduct
+                            | ms_barcode:
+                              format: 'CODE128',
+                              lineColor: bodyColor,
+                              background: 'transparent',
+                              font: bodyFont,
+                              fontSize: bodySize,
+                              height: 80,
+                              margin: 0,
+                              marginBottom: 5,
+                              width: 2,
+                              textMargin: 0,
+                              displayValue: true
+                            | raw
+                          }}
+                        {% endif %}
+                      {% endif %}
+                    </p>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% if isShowProductLineFulfillmentLocation %}
+              <div class="item-cell col-other col-fulfil">
+                {% for location in item.fulfillmentLocation %}
+                  <div class="value-container">
+                    <p class="fulfillmentLocation-value">{{ location }}</p>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if isShowProductWeight %}
+              <div class="item-cell col-other col-weight">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.weight }}</p>
+                </div>
+              </div>
+            {% endif %}
+            {% if isShowProductQuantity %}
+              <div class="item-cell col-qty">
+                <div class="value-container">
+                  <p class="qty-value">{{ item.qty }}</p>
+                </div>
+              </div>
+            {% endif %}
+            {% if isShowProductTaxPercent %}
+              <div class="item-cell col-other col-tax-percent">
+                <p class="tax-description-value">
+                  {% if isShowTaxPercentTaxName %}
+                    {% for taxItem in item.taxItems %}
+                      <p>{{ taxItem.name }}:</p>
+                      <p>
+                        {{ taxItem.percentage }}
+                      </p>
+                    {% endfor %}
+                  {% else %}
+                    {{ item.taxPercent }}
+                  {% endif %}
+                </p>
+              </div>
+            {% endif %}
+            {% if isShowProductUnitPrice %}
+              <div class="item-cell col-other col-unit-price">
+                {% assign itemUnitPrice = item.unitPrice %}
+                {% if taxProductType == 'exclude' %}
+                  {% assign itemUnitPrice = item.unitPriceExcludeTax %}
+                {% endif %}
+                {% if isShowProductCompareAtPrice %}
+                  <p class="unit-price-value strikethrough">{{ item.compareAtPrice }}</p>
+                {% endif %}
+                {% if addonCents > 0 %}
+                  {% capture itemUnitPrice -%}
+                    {%- if taxProductType == 'exclude' -%}{{ newUnitExCents | divided_by: cdivF | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale }}{%- else -%}{{ newUnitCents | divided_by: cdivF | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale }}{%- endif -%}
+                  {%- endcapture %}
+                {% endif %}
+                <p class="unit-price-value">{{ itemUnitPrice }}</p>
+              </div>
+            {% endif %}
+            {% if isShowProductPrice %}
+              <div class="item-cell col-other col-product-price">
+                {% assign itemPrice = item.price %}
+                {% if taxProductType == 'exclude' %}
+                  {% assign itemPrice = item.priceExcludeTax %}
+                {% endif %}
+                {% if addonCents > 0 %}
+                  {% capture itemPrice -%}
+                    {%- if taxProductType == 'exclude' -%}{{ newPriceExCents | divided_by: cdivF | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale }}{%- else -%}{{ newPriceCents | divided_by: cdivF | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale }}{%- endif -%}
+                  {%- endcapture %}
+                {% endif %}
+                <p>{{ itemPrice }}</p>
+              </div>
+            {% endif %}
+            {% if isShowProductDiscount %}
+              <div class="item-cell col-other col-product-discount">
+                {% if item.discounts.size > 0 %}
+                  {% if isShowProductDiscountDetail %}
+                    {% for discountTag in item.discounts %}
+                      <p>{{ discountTag.title }}:</p>
+                      <p>
+                        {{ discountTag.valuePositive }}
+                      </p>
+                    {% endfor %}
+                  {% else %}
+                    <p class="discount-value">{{ item.discount }}</p>
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endif %}
+            {% if isShowProductTaxAmount %}
+              <div class="item-cell col-other col-tax-amount">
+                <p class="tax-description-value">
+                  {% if isShowTaxAmountTaxName %}
+                    {% for taxItem in item.taxItems %}
+                      <p>{{ taxItem.name }}:</p>
+                      <p>
+                        {{ taxItem.amount }}
+                      </p>
+                    {% endfor %}
+                  {% else %}
+                    {% if addonCents > 0 -%}
+                      {{-
+                        newTaxCents
+                        | divided_by: cdivF
+                        | ms_format_currency:
+                          currency: displayCurrencyCode,
+                          fractionDigits: fractionDigits,
+                          locale: locale
+                      -}}
+                    {%- else -%}
+                      {{- item.taxAmount -}}
+                    {%- endif %}
+                  {% endif %}
+                </p>
+              </div>
+            {% endif %}
+            <div class="item-cell col-other col-product-total">
+              <p class="price-row-total-value">
+                {% if addonCents > 0 -%}
+                  {{-
+                    newRowCents
+                    | divided_by: cdivF
+                    | ms_format_currency: currency: displayCurrencyCode, fractionDigits: fractionDigits, locale: locale
+                  -}}
+                {%- else -%}
+                  {{- item.rowTotal -}}
+                {%- endif %}
+              </p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="section-summary">
+        {% # ===== Stamp ===== %}
+        {% if isShowPaidUnpaidWatermark %}
+          <div class="paid-stamp">{{ current_status_label }}</div>
+        {% endif %}
+        <div class="summary-grid">
+          {% # ===== Notes & Additional ===== %}
+          {% # Notes & Additional %}
+          <div class="notes-area">
+            {% # Notes %}
+            <div class="info-block">
+              <p class="note-title heading">{{ notesTextLabel }}</p>
+              {% if isShowOrderNotes and orderNotes != blank %}
+                <p>{{ orderNotes }}</p>
+              {% endif %}
+              {% if isShowCustomNotes and customNoteText != blank %}
+                <p>{{ customNoteText }}</p>
+              {% endif %}
+            </div>
+            {% # Additional Image %}
+            {% if isShowNoteAdditionalImage %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalImageTitle and noteAdditionalImageTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalImageTitle }}</h3>
+                {% endif %}
+                {% if noteAdditionalImageUrl and noteAdditionalImageUrl != blank %}
+                  {% if noteAdditionalImageUrl contains 'blob:'
+                    or noteAdditionalImageUrl contains 'https://'
+                    or noteAdditionalImageUrl contains 'http://'
+                  %}
+                    <img src="{{ noteAdditionalImageUrl }}" class="additional-image" alt="additional-image" />
+                  {% else %}
+                    <img
+                      src="{{ baseUrl }}{{ noteAdditionalImageUrl }}"
+                      class="additional-image"
+                      alt="additional-image"
+                    />
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endif %}
+            {% # Additional Barcode / QR %}
+            {% if noteAdditionalBarcodeQrType == 'qr' or noteAdditionalBarcodeQrType == 'barcode' %}
+              <div class="info-block">
+                {% if isShowNoteAdditionalQrBarcodeTitle and noteAdditionalQrBarcodeTitle != blank %}
+                  <h3 class="heading">{{ noteAdditionalQrBarcodeTitle }}</h3>
+                {% endif %}
+                <div class="additional-barcode-img">
+                  {% if noteAdditionalBarcodeQrType == 'qr' and additionalQrBarcode != blank %}
+                    {{ additionalQrBarcode | ms_qr: color: bodyColor, width: 56, margin: 0 | raw }}
+                  {% elsif noteAdditionalBarcodeQrType == 'barcode' and additionalQrBarcode != blank %}
+                    {{
+                      additionalQrBarcode
+                      | ms_barcode:
+                        format: 'CODE128',
+                        lineColor: bodyColor,
+                        background: 'transparent',
+                        font: bodyFont,
+                        fontSize: bodySize,
+                        height: 80,
+                        margin: 0,
+                        marginBottom: 5,
+                        width: 2,
+                        textMargin: 0,
+                        displayValue: true
+                      | raw
+                    }}
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+          {% # ===== Total ===== %}
+          <div class="total-block">
+            {% # Summary Table: subtotal → discount → shipping → taxes %}
+            <div class="summary-table">
+              <div class="total-line">
+                <span class="summary-title">{{ subtotalTextLabel }}</span>
+                <span class="total-value">{{ subtotalValue }}</span>
+              </div>
+              {% if isShowDiscount and shopifyDetailDiscounts and shopifyDetailDiscounts[0] %}
+                <div class="total-discount">
+                  {% assign handledDiscountCodes = '' %}
+                  {% assign totalDiscountAmount = 0 %}
+                  {% for d0 in shopifyDetailDiscounts %}
+                    {% assign amt0 = d0.valueNumber | abs %}
+                    {% assign totalDiscountAmount = totalDiscountAmount | plus: amt0 %}
+                  {% endfor %}
+                  {% assign firstDiscountItem = shopifyDetailDiscounts[0] %}
+                  {% assign firstDiscountLabel = firstDiscountItem.label | strip %}
+                  {% assign firstDiscountAmount = firstDiscountItem.valueNumber | abs %}
+                  {% for d2 in shopifyDetailDiscounts offset 1 %}
+                    {% assign d2Label = d2.label | strip %}
+                    {% if d2Label == firstDiscountLabel %}
+                      {% assign amt = d2.valueNumber | abs %}
+                      {% assign firstDiscountAmount = firstDiscountAmount | plus: amt %}
+                    {% endif %}
+                  {% endfor %}
+                  {% assign handledDiscountCodes = handledDiscountCodes
+                    | append: firstDiscountItem.label
+                    | append: '|'
+                  %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ discountTextLabel }}</span>
+                    <span class="total-value"
+                      >-
+                      {{-
+                        totalDiscountAmount
+                        | ms_format_currency:
+                          currency: displayCurrencyCode,
+                          fractionDigits: fractionDigits,
+                          locale: locale
+                      -}}
+                    </span>
+                  </div>
+                  {% if isShowDiscountDetail %}
+                    <div class="discount-detail">
+                      <div class="total-line">
+                        <span class="summary-indent">{{ firstDiscountItem.label }}</span>
+                        <span class="total-value"
+                          >-
+                          {{-
+                            firstDiscountAmount
+                            | ms_format_currency:
+                              currency: displayCurrencyCode,
+                              fractionDigits: fractionDigits,
+                              locale: locale
+                          -}}
+                        </span>
+                      </div>
+                      {% for discountItem in shopifyDetailDiscounts offset 1 %}
+                        {% assign code = discountItem.label | strip %}
+                        {% unless handledDiscountCodes contains code %}
+                          {% assign detailAmount = 0 %}
+                          {% for d2 in shopifyDetailDiscounts offset 1 %}
+                            {% assign d2Label = d2.label | strip %}
+                            {% if d2Label == code %}
+                              {% assign amt = d2.valueNumber | abs %}
+                              {% assign detailAmount = detailAmount | plus: amt %}
+                            {% endif %}
+                          {% endfor %}
+                          {% assign handledDiscountCodes = handledDiscountCodes
+                            | append: discountItem.label
+                            | append: '|'
+                          %}
+                          <div class="total-line">
+                            <span class="summary-indent">{{ discountItem.label }}</span>
+                            <span class="total-value"
+                              >-
+                              {{-
+                                detailAmount
+                                | ms_format_currency:
+                                  currency: displayCurrencyCode,
+                                  fractionDigits: fractionDigits,
+                                  locale: locale
+                              -}}
+                            </span>
+                          </div>
+                        {% endunless %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if isShowShipping %}
+                <div class="total-shipping">
+                  {% assign shipSplit = false %}
+                  {% if custom.shippingLines.nodes.size > 1 %}{% assign shipSplit = true %}{% endif %}
+                  <div class="total-line">
+                    <div>
+                      <span class="summary-title">
+                        {%- if docDeG %}Versand{% else %}{{ shippingTextLabel }}{% endif %}:</span
+                      >
+                      {% if isShowShippingMethod and total.shipping.shippingRateName != blank and shipSplit != true %}
+                        {% if docDeG -%}
+                          {{- total.shipping.shippingRateName -}}
+                        {%- else -%}
+                          {{- total.shipping.shippingRateName | replace: 'Versand mit DHL', 'Shipping with DHL' -}}
+                        {%- endif %}
+                      {% endif %}
+                    </div>
+                    <div class="total-value">{{ totalShippingValue }}</div>
+                  </div>
+                  {% # ===== PAUL (2026-11-01): Mehrere Versandarten (z. B. Versand + Rueckversand Service) einzeln darunter auflisten. Braucht shippingLines in der Custom Query der App; ohne diese Daten bleibt es bei der einen Zeile. ===== %}
+                  {% if shipSplit %}
+                    <div class="shipping-detail">
+                      {% for sl in custom.shippingLines.nodes %}
+                        {% assign slAmount = sl.discountedPriceSet.shopMoney.amount
+                          | default: sl.originalPriceSet.shopMoney.amount
+                        %}
+                        <div class="total-line">
+                          <div class="summary-indent">
+                            {% if docDeG -%}
+                              {{- sl.title -}}
+                            {%- else -%}
+                              {{- sl.title | replace: 'Versand mit DHL', 'Shipping with DHL' -}}
+                            {%- endif %}
+                          </div>
+                          <div class="total-value">
+                            {{-
+                              slAmount
+                              | plus: 0
+                              | ms_format_currency:
+                                currency: displayCurrencyCode,
+                                fractionDigits: fractionDigits,
+                                locale: locale
+                            -}}
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if isShowShippingDiscount and totalShippingDetails %}
+                    <div class="shipping-detail">
+                      {% for itemDetail in totalShippingDetails %}
+                        <div>
+                          <div class="summary-indent">{{ itemDetail.label }} ({{ itemDetail.value }})</div>
+                          <div class="total-value"></div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if isShowTotalExcludeTax %}
+                <div class="total-line">
+                  <div class="summary-title">{{ totalExcludeTaxTextLabel }}</div>
+                  <div class="total-value">{{ totalExcludeTaxValue }}</div>
+                </div>
+              {% endif %}
+              {% # Taxes & duties %}
+              {% if isShowDuties %}
+                <div class="total-line">
+                  <div class="summary-title">{{ dutiesLabel }}</div>
+                  <div class="total-value">{{ totalDutiesValue }}</div>
+                </div>
+              {% endif %}
+              {% if isShowTaxes %}
+                <div class="total-tax">
+                  <div class="total-line">
+                    <div class="summary-title">{{ taxTextLabel }}</div>
+                    <div class="total-value">{{ totalTaxValue }}</div>
+                  </div>
+                  {% if isShowTaxDetails %}
+                    <div class="tax-detail">
+                      {% for itemDetail in totalTaxDetails %}
+                        <div class="total-line">
+                          <div class="summary-indent">{{ itemDetail.label }}</div>
+                          <div class="total-value">{{ itemDetail.value }}</div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if isShowTaxExempt and taxExempt %}
+                    <div class="total-line tax-exempt">
+                      <div class="summary-indent">{{ taxExemptMessage }}</div>
+                      <div class="total-value"></div>
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+            {% # Grand Total + Paid / Refund / Balance %}
+            <div class="payment-total-block">
+              <div class="total-line">
+                <span class="grand-total-label heading">{{ grandTotalTextLabel }}</span>
+                <span class="grand-total-value heading">{{ grandTotalValue }}</span>
+              </div>
+              {% # Paid & refund %}
+              {% if isShowOrderPaidByCustomer %}
+                <div class="total-line">
+                  <span class="summary-title">{{ paidByCustomerTextLabel }}</span>
+                  <span class="total-value">{{ totalPaidValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowOrderRefundAmount %}
+                <div class="total-line">
+                  <span class="summary-title">{{ refundedTextLabel }}</span>
+                  <span class="total-value">{{ totalRefundValue }}</span>
+                </div>
+              {% endif %}
+              {% if isShowOrderNetPayment %}
+                <div class="total-line">
+                  <span class="summary-title">{{ netPaymentTextLabel }}</span>
+                  <span class="total-value">{{ totalNetPaymentValue }}</span>
+                </div>
+              {% endif %}
+              {% # Balance %}
+              {% if isShowBalance %}
+                <div class="balance-box">
+                  <span class="balance-label subtitle">{{ balanceTextLabel }}</span>
+                  <span class="balance-value subtitle">{{ totalBalanceValue }}</span>
+                </div>
+              {% endif %}
+            </div>
+            {% # ===== Steuerhinweis: steuerfreie Ausfuhrlieferung (Steuer 0, Lieferland ausserhalb EU) ===== %}
+            {% assign taxHasValue = false %}
+            {% assign taxChars = totalTaxValue | split: '' %}
+            {% for ch in taxChars %}
+              {% if ch contains '1'
+                or ch contains '2'
+                or ch contains '3'
+                or ch contains '4'
+                or ch contains '5'
+                or ch contains '6'
+                or ch contains '7'
+                or ch contains '8'
+                or ch contains '9'
+              %}
+                {% assign taxHasValue = true %}
+              {% endif %}
+            {% endfor %}
+            {% assign euCountries = '|Germany|Deutschland|Austria|Österreich|Belgium|Belgien|Bulgaria|Bulgarien|Croatia|Kroatien|Cyprus|Zypern|Czechia|Czech Republic|Tschechien|Denmark|Dänemark|Estonia|Estland|Finland|Finnland|France|Frankreich|Greece|Griechenland|Hungary|Ungarn|Ireland|Irland|Italy|Italien|Latvia|Lettland|Lithuania|Litauen|Luxembourg|Luxemburg|Malta|Netherlands|Niederlande|Poland|Polen|Portugal|Romania|Rumänien|Slovakia|Slowakei|Slovenia|Slowenien|Spain|Spanien|Sweden|Schweden|' %}
+            {% assign countryKey = '|' | append: shippingCountry | append: '|' %}
+            {% assign isEuCountry = false %}
+            {% if euCountries contains countryKey %}{% assign isEuCountry = true %}{% endif %}
+            {% assign docDeT = docDeG %}
+            {% if taxHasValue == false and shippingCountry != blank and isEuCountry == false %}
+              <div class="tax-note">
+                <p>
+                  {% if docDeT -%}
+                    <strong>Steuerhinweis:</strong> Steuerfreie Ausfuhrlieferung.
+                  {%- else -%}
+                    <strong>Tax note:</strong> Tax-exempt export delivery.
+                  {%- endif %}
+                </p>
+              </div>
+            {% endif %}
+            {% # Payment method %}
+            {% if isShowPaymentMethodBlock or isShowTransactionBlock %}
+              <div class="payment-info">
+                {% if isShowPaymentMethodBlock %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ paymentGatewaysLabel }}</span>
+                    <span>{{ paymentInfo.paymentMethod }}</span>
+                  </div>
+                {% endif %}
+                {% # Transactions %}
+                {% if isShowTransactionBlock %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ transactionsLabel }}</span>
+                    <span>{{ transactionsValue }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+            {% # Total fulfillment info %}
+            {% if isShowTotalWeight or isShowTotalQuantity %}
+              <div class="additional-info">
+                {% if isShowTotalWeight %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalWeightLabel }}</span>
+                    <span>{{ totalWeight }}</span>
+                  </div>
+                {% endif %}
+                {% if isShowTotalQuantity %}
+                  <div class="total-line">
+                    <span class="summary-title">{{ totalQuantityLabel }}</span>
+                    <span>{{ totalQuantityOrdered }}</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+            {% # Signature %}
+            {% if isShowSignature %}
+              {% if signatureUrl != empty %}
+                <div class="signature-area">
+                  {% if signatureUrl contains 'blob:'
+                    or signatureUrl contains 'https://'
+                    or signatureUrl contains 'http://'
+                  %}
+                    <img src="{{ signatureUrl }}" class="signature-img" alt="signature" />
+                  {% else %}
+                    <img src="{{ baseUrl }}{{ signatureUrl }}" class="signature-img" alt="signature" />
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% # ===== Custom Content ===== %}
+    {% if isShowOtherCustomContent and otherCustomerContent != blank %}
+      <div class="section-terms">
+        {{ otherCustomerContent | raw }}
+      </div>
+    {% endif %}
+    {% # ===== Footer ===== %}
+    <footer>
+      <div class="footer-grid">
+        {% # Store's business details %}
+        {% if isShowStoreContactBlock %}
+          <div class="store-info-block footer-store-row">
+            {% # Store's business details %}
+            <div class="info-block store-info">
+              {% if isShowFooterStoreName and storeName != blank %}
+                <h3 class="heading store-name">{{ storeName }}</h3>
+              {% endif %}
+              {% if isShowFooterCompanyName and storeCompanyName != blank %}
+                <p class="store-detail">{{ storeCompanyName }}</p>
+              {% endif %}
+              {% assign hasFooterTax = isShowFooterTaxNumber and storeTaxNumber != blank %}
+              {% assign hasFooterRegistration = isShowFooterRegistrationNumber and storeRegistrationNumber != blank %}
+              {% if hasFooterTax or hasFooterRegistration %}
+                <p class="store-detail footer-legal-line">
+                  {% if hasFooterTax %}
+                    <span class="footer-link-item">
+                      <span>{{ taxNumberLabel }}: {{ storeTaxNumber }}</span>
+                      {% if hasFooterRegistration -%}
+                        <span class="separator">&bull;</span>
+                      {%- endif %}
+                    </span>
+                  {% endif %}
+                  {% if hasFooterRegistration %}
+                    <span class="footer-link-item">
+                      <span>{{ registrationNumberLabel }}: {{ storeRegistrationNumber }}</span>
+                    </span>
+                  {% endif %}
+                </p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        {% # Thank you notes %}
+        {% if isShowThankYouBlock %}
+          <div class="thank-you-info-block">
+            {% # Thank you notes %}
+            {% if isShowFooterHeading %}
+              <p class="footer-thankyou-title subtitle">{{ footerHeading }}</p>
+            {% endif %}
+            {% if isShowFooterSubcontent %}
+              <p class="footer-thankyou-sub">{{ footerSubcontent }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% # Store logo %}
+        {% if isShowLogoFooterBlock %}
+          <div class="footer-right">
+            {% # Store logo %}
+            {% if isShowFooterLogo %}
+              {% if footerLogo != empty %}
+                {% if footerLogo contains 'blob:' or footerLogo contains 'https://' or footerLogo contains 'http://' %}
+                  <img src="{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% else %}
+                  <img src="{{ baseUrl }}{{ footerLogo }}" alt="logo" class="footer-logo-img">
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+      {% # ===== Footer Bottom Content ===== %}
+      <div class="footer-bottom">
+        <div class="footer-links">
+          {% # Store contact %}
+          {% if hasFooterAddress or hasFooterPhone or hasFooterEmail or hasFooterWebsite %}
+            <p class="footer-links-text store-contact-block">
+              {% if hasFooterAddress %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ addressLabel }}:</span>
+                    <span>{{ storeAddress }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterEmail %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ emailLabel }}:</span>
+                    <span>{{ storeEmail }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterPhone %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ phoneLabel }}:</span>
+                    <span>{{ storePhone }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+              {% if hasFooterWebsite %}
+                <span class="footer-link-item">
+                  <span class="footer-link-content">
+                    <span class="footer-subtitle">{{ websiteLabel }}:</span>
+                    <span>{{ storeDomain }}</span>
+                  </span>
+                  <span class="separator">&bull;</span>
+                </span>
+              {% endif %}
+            </p>
+          {% endif %}
+          {% if socialProfiles != blank
+            and isShowFooterPlatformLogo
+            or isShowFooterPlatformName
+            or isShowFooterProfileInfo
+          %}
+            <p class="footer-links-text social-profiles-block">
+              {% # Social profiles %}
+              <span class="social-display">
+                {% for id in templateSettings.footer_config.socialProfiles %}
+                  {% assign profile = profileInfo[id] %}
+                  {% case profileInfoType %}
+                    {% when 'profile_name' %}
+                      {% assign profileName = profile.profileName %}
+                    {% when 'profile_url' %}
+                      {% assign profileName = profile.profileUrl %}
+                    {% when 'auto' %}
+                      {% assign profileName = profile.profileUrl %}
+                      {% if not profile.profileName == "" %}
+                        {% assign profileName = profile.profileName %}
+                      {% endif %}
+                  {% endcase %}
+                  {% assign hasProfileInfoValue = isShowFooterProfileInfo and profileName != blank %}
+                  {% if isShowFooterPlatformLogo or isShowFooterPlatformName or hasProfileInfoValue %}
+                    <span class="social-profile-item">
+                      <span class="social-profile-content">
+                        {% if isShowFooterPlatformLogo %}
+                          {% case profile.profilePlatform %}
+                            {% when 'facebook' %}
+                              {% assign platformIcon = facebookIcon %}
+                            {% when 'tiktok' %}
+                              {% assign platformIcon = tiktokIcon %}
+                            {% when 'instagram' %}
+                              {% assign platformIcon = instagramIcon %}
+                            {% when 'linkedin' %}
+                              {% assign platformIcon = linkedinIcon %}
+                            {% when 'google' %}
+                              {% assign platformIcon = googlePlusIcon %}
+                            {% when 'pinterest' %}
+                              {% assign platformIcon = pinterestIcon %}
+                            {% when 'x' %}
+                              {% assign platformIcon = xIcon %}
+                            {% when 'youtube' %}
+                              {% assign platformIcon = youtubeIcon %}
+                          {% endcase %}
+                          {% if isShowPlatformLogoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="social-icon"
+                            >
+                              {{ platformIcon | raw }}
+                            </a>
+                          {% else %}
+                            <span class="social-icon">
+                              {{ platformIcon | raw }}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if isShowFooterPlatformName %}
+                          {% if isShowPlatformNameEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a
+                              class="footer-subtitle"
+                              href="{{ profile.profileUrl }}"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </a>
+                          {% else %}
+                            <span class="footer-subtitle">
+                              {{- profile.profileLabel -}}
+                              {%- if hasProfileInfoValue %}:{% endif -%}
+                            </span>
+                          {% endif %}
+                        {% endif %}
+                        {% if hasProfileInfoValue %}
+                          {% if isShowProfileInfoEmbedProfileUrl and profile.profileUrl != blank %}
+                            <a href="{{ profile.profileUrl }}" target="_blank" rel="noopener noreferrer">
+                              {{- profileName -}}
+                            </a>
+                          {% else %}
+                            <span>{{ profileName }}</span>
+                          {% endif %}
+                        {% endif %}
+                      </span>
+                      <span class="separator">&bull;</span>
+                    </span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+      {% if not isRemoveTradeMark %}
+        <p class="trademark">{{ createByMagestoreLabel }}</p>
+      {% endif %}
+    </footer>
+  </div>
+</div>

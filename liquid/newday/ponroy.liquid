@@ -1,0 +1,660 @@
+{% comment %}
+  FACTURE PONROY - onglet HTML - version 7 du 19/11/2026
+  Style dans l onglet CSS. Onglet Affectation inchange.
+  Pour afficher le numero de facture SAP : renseigner sap_invoice_key (namespace.key du metachamp commande).
+{% endcomment %}
+{%- assign seller_name = storeCompanyName | default: 'HAVEA COMMERCIAL SERVICES' -%}
+{%- assign seller_address = storeAddress
+  | default: "Parc d'activité Sud Loire, 1 rue Marie Curie, 85600 Montaigu-Vendée - France"
+-%}
+{%- assign seller_rcs = storeRegistrationNumber | default: '315 249 821' -%}
+{%- unless seller_rcs contains 'RCS' -%}{%- assign seller_rcs = seller_rcs | append: ' RCS Paris' -%}{%- endunless -%}
+{%- assign seller_vat = storeTaxNumber | default: 'FR57 315 249 821' -%}
+{%- assign service_phone = storePhone | default: '02 51 09 08 54' -%}
+{%- assign service_email = storeEmail | default: 'contact@ponroy.com' -%}
+
+{%- assign seller_form = 'SAS au capital de 2 181 600 EUR' -%}
+{%- assign seller_hq = '32 rue de Monceau, 75008 Paris - France' -%}
+{%- assign seller_brand = 'Yves Ponroy' -%}
+{%- assign seller_site = 'ponroy.com' -%}
+{%- assign service_hours = 'du lundi au vendredi de 8h à 18h (appel non surtaxé)' -%}
+{%- assign fallback_logo = 'https://ponroy-vitavea.myshopify.com/cdn/shop/files/logo_ponroy.svg' -%}
+
+{%- assign sap_invoice_key = '' -%}
+{%- assign invoice_number = fullInvoiceName -%}
+{%- if sap_invoice_key != '' -%}
+  {%- for mf in order.dataMetafields -%}
+    {%- capture mf_full -%}{{ mf.namespace }}.{{ mf.key }}{%- endcapture -%}
+    {%- if mf_full == sap_invoice_key and mf.value != blank -%}
+      {%- assign invoice_number = mf.value -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+
+{%- comment -%} Commandes importees de l ancien site : recapitulatif, pas une facture {%- endcomment -%}
+{%- assign is_recap = false -%}
+{%- if order.tags contains 'import_historique' -%}{%- assign is_recap = true -%}{%- endif -%}
+
+{%- assign issued_at = firstCreated[documentType] -%}
+{%- if issued_at == blank -%}{%- assign issued_at = order.orderDate -%}{%- endif -%}
+
+{%- capture bill_city_line -%}{{ paymentInfo.zip }} {{ paymentInfo.city }}{%- endcapture -%}
+{%- assign bill_city_line = bill_city_line | strip -%}
+{%- capture ship_city_line -%}{{ shippingAddress.zip }} {{ shippingAddress.city }}{%- endcapture -%}
+{%- assign ship_city_line = ship_city_line | strip -%}
+
+{%- assign row_total_label = 'Total TTC' -%}
+{%- if taxProductType == 'exclude' -%}{%- assign row_total_label = 'Total HT' -%}{%- endif -%}
+
+{%- assign pay_raw = paymentInfo.paymentMethod | append: ' ' | append: paymentInfo.paymentMethodName | downcase -%}
+{%- assign pay_label = paymentInfo.paymentMethodName | default: paymentInfo.paymentMethod -%}
+{%- if pay_raw contains 'shopify_payments' or pay_raw contains 'card' or pay_raw contains 'carte' -%}
+  {%- assign pay_label = 'Carte bancaire' -%}
+{%- endif -%}
+{%- if pay_raw contains 'paypal' -%}{%- assign pay_label = 'PayPal' -%}{%- endif -%}
+{%- if pay_raw contains 'store_credit' or pay_raw contains 'gift_card' -%}
+  {%- assign pay_label = 'Avoir / chèque fidélité' -%}
+{%- endif -%}
+{%- assign pay_label = pay_label | remove: '#' -%}
+{%- assign is_paid = false -%}
+{%- if displayFinancialStatus == 'PAID' -%}{%- assign is_paid = true -%}{%- endif -%}
+{%- if orderTotal.balance.valueNumber == 0 and orderTotal.grandTotal.valueNumber > 0 -%}
+  {%- assign is_paid = true -%}
+{%- endif -%}
+{%- assign ship_name_lc = shippingCustomerName | downcase | strip -%}
+<div id="{{ pageId }}" class="content-container preview-container">
+  <div class="pnr">
+    <div class="pnr-page">
+      <header class="pnr-header">
+        <div>
+          <div class="pnr-logo">
+            {%- if templateLogo != empty and templateLogo != blank -%}
+              {%- if templateLogo contains 'blob:'
+                or templateLogo contains 'https://'
+                or templateLogo contains 'http://'
+              -%}
+                <img src="{{ templateLogo }}" alt="{{ seller_brand }}">
+              {%- else -%}
+                <img src="{{ baseUrl }}{{ templateLogo }}" alt="{{ seller_brand }}">
+              {%- endif -%}
+            {%- else -%}
+              <img src="{{ fallback_logo }}" alt="{{ seller_brand }}">
+            {%- endif -%}
+          </div>
+          <div class="pnr-seller">
+            <p>
+              <strong>{{ seller_name }}</strong> – marque {{ seller_brand }}
+            </p>
+            <p>{{ seller_address }}</p>
+            <p>N° TVA intracommunautaire : {{ seller_vat }}</p>
+          </div>
+        </div>
+
+        <div class="pnr-title">
+          <span class="pnr-pill">{{ seller_site }}</span>
+          {%- if is_recap -%}
+            <h1>Récapitulatif de commande</h1>
+            <p class="pnr-number">Ne vaut pas facture</p>
+          {%- else -%}
+            <h1>Facture</h1>
+            <p class="pnr-number">N° {{ invoice_number }}</p>
+          {%- endif -%}
+          <p class="muted">Émise le {{ issued_at | date: '%d/%m/%Y', reversedTimezoneOffsetMinutes }}</p>
+        </div>
+      </header>
+
+      <section class="pnr-meta">
+        <div class="pnr-card">
+          <h3>Facturé à</h3>
+          {%- if billingCustomerName != blank -%}
+            <p class="name">{{ billingCustomerName }}</p>
+          {%- endif -%}
+          {%- if billingCompany != blank -%}
+            <p>{{ billingCompany }}</p>
+          {%- endif -%}
+          {%- if address1Billing != blank -%}
+            <p>{{ address1Billing }}</p>
+          {%- endif -%}
+          {%- if address2Billing != blank -%}
+            <p>{{ address2Billing }}</p>
+          {%- endif -%}
+          {%- if bill_city_line != blank -%}
+            <p>{{ bill_city_line }}</p>
+          {%- endif -%}
+          {%- if countryBilling != blank -%}
+            <p>{{ countryBilling }}</p>
+          {%- endif -%}
+          {%- if billingEmail != blank -%}
+            <p class="muted">{{ billingEmail }}</p>
+          {%- endif -%}
+        </div>
+
+        <div class="pnr-card">
+          <h3>Livré à</h3>
+          {%- if ship_name_lc == 'pickup' or ship_name_lc == 'point relais' -%}
+            <p class="name">Point relais</p>
+          {%- elsif shippingCustomerName != blank -%}
+            <p class="name">{{ shippingCustomerName }}</p>
+          {%- endif -%}
+          {%- if shippingCompany != blank -%}
+            <p>{{ shippingCompany }}</p>
+          {%- endif -%}
+          {%- if shippingAddress1 != blank -%}
+            <p>{{ shippingAddress1 }}</p>
+          {%- endif -%}
+          {%- if shippingAddress2 != blank -%}
+            <p>{{ shippingAddress2 }}</p>
+          {%- endif -%}
+          {%- if ship_city_line != blank -%}
+            <p>{{ ship_city_line }}</p>
+          {%- endif -%}
+          {%- if shippingCountry != blank -%}
+            <p>{{ shippingCountry }}</p>
+          {%- endif -%}
+          {%- if orderTotal.shipping.shippingRateName != blank -%}
+            <p class="muted">{{ orderTotal.shipping.shippingRateName }}</p>
+          {%- endif -%}
+        </div>
+
+        <div class="pnr-card">
+          <h3>Commande</h3>
+          <dl class="pnr-dl">
+            <dt>N° de commande</dt>
+            <dd>{{ fullOrderName }}</dd>
+            <dt>Date de commande</dt>
+            <dd>{{ order.orderDate | date: '%d/%m/%Y', reversedTimezoneOffsetMinutes }}</dd>
+            {%- if pay_label != blank -%}
+              <dt>Paiement</dt>
+              <dd>{{ pay_label }}</dd>
+            {%- endif -%}
+            <dt>Opération</dt>
+            <dd>Livraison de biens</dd>
+          </dl>
+        </div>
+      </section>
+
+      <table class="pnr-lines">
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Qté</th>
+            <th>P.U. HT</th>
+            <th>TVA</th>
+            <th>P.U. TTC</th>
+            <th>Remise</th>
+            <th>{{ row_total_label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {%- for item in lineItems -%}
+            {%- assign titleTranslation = item.productTranslations | where: 'key', 'title' | first -%}
+            {%- assign itemName = titleTranslation.value | default: item.name -%}
+            {%- assign ttc_num = item.unitPrice
+              | remove: '€'
+              | remove: ' '
+              | remove: ' '
+              | remove: ' '
+              | replace: ',', '.'
+              | plus: 0
+            -%}
+            {%- assign rate_num = 0 -%}
+            {%- if item.taxItems.size > 0 -%}
+              {%- for t in item.taxItems -%}
+                {%- assign r = t.percentage | remove: '%' | remove: ' ' | replace: ',', '.' | plus: 0 -%}
+                {%- assign rate_num = rate_num | plus: r -%}
+              {%- endfor -%}
+            {%- else -%}
+              {%- assign rate_num = item.taxPercent | remove: '%' | remove: ' ' | replace: ',', '.' | plus: 0 -%}
+            {%- endif -%}
+            {%- assign divisor = rate_num | divided_by: 100.0 | plus: 1 -%}
+            {%- assign ht_cents = ttc_num | divided_by: divisor | times: 100 | round -%}
+            {%- assign ht_euros = ht_cents | divided_by: 100 | floor -%}
+            {%- assign ht_rest = ht_cents | modulo: 100 -%}
+            {%- capture pu_ht -%}{{ ht_euros }},{% if ht_rest < 10 %}0{% endif %}{{ ht_rest }} €{%- endcapture -%}
+            {%- assign disc_num = item.discount
+              | remove: '€'
+              | remove: '-'
+              | remove: '−'
+              | remove: ' '
+              | remove: ' '
+              | remove: ' '
+              | replace: ',', '.'
+              | plus: 0
+            -%}
+            <tr>
+              <td>
+                <p class="pnr-item-name">{{ itemName }}</p>
+                {%- if item.variantName != blank and item.variantName != 'Default Title' -%}
+                  <p class="pnr-item-sub">{{ item.variantName }}</p>
+                {%- endif -%}
+                {%- if item.sku != blank -%}
+                  <p class="pnr-item-sub">Réf. {{ item.sku }}</p>
+                {%- endif -%}
+                {%- for d in item.discounts -%}
+                  <span class="pnr-promo">{{ d.title }} : {{ d.valuePositive }}</span><br>
+                {%- endfor -%}
+              </td>
+              <td class="num">{{ item.qty }}</td>
+              <td class="num">
+                {% if ttc_num > 0 %}{{ pu_ht }}{% else %}{{ item.unitPriceExcludeTax }}{% endif %}
+              </td>
+              <td class="num">
+                {%- if item.taxItems.size > 1 -%}
+                  {%- for t in item.taxItems -%}
+                    {{ t.percentage | replace: '.', ',' -}}
+                    {%- unless forloop.last %}<br>{% endunless %}
+                  {%- endfor -%}
+                {%- else -%}
+                  {{ item.taxPercent | replace: '.', ',' }}
+                {%- endif -%}
+              </td>
+              <td class="num">{{ item.unitPrice }}</td>
+              <td class="num">
+                {% if disc_num > 0 %}{{ item.discount }}{% else %}–{% endif %}
+              </td>
+              <td class="num">{{ item.rowTotal }}</td>
+            </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+
+      <section class="pnr-bottom">
+        <div class="pnr-notes">
+          {%- if is_paid -%}
+            <span class="pnr-paid">{% if is_recap %}Commande réglée{% else %}Facture acquittée{% endif %}</span>
+            <p>
+              Réglée le {{ order.orderDate | date: '%d/%m/%Y', reversedTimezoneOffsetMinutes -}}
+              {%- if pay_label != blank %} par {{ pay_label }}{% endif %}.
+            </p>
+          {%- endif -%}
+
+          {%- unless hasTaxAmount -%}
+            <p>
+              <strong
+                >TVA non applicable – exportation de biens hors du territoire fiscal de l’Union européenne, article 262
+                I du CGI.</strong
+              >
+            </p>
+          {%- endunless -%}
+
+          <p>Paiement comptant à la commande. Pas d’escompte pour paiement anticipé.</p>
+
+          {%- if orderTotal.refund.valueNumber > 0 -%}
+            <p>
+              Un remboursement de {{ totalRefundValue }} a été effectué sur cette commande, par le moyen de paiement
+              utilisé lors de l’achat.
+            </p>
+          {%- endif -%}
+
+          <p class="pnr-help">
+            Une question sur votre {% if is_recap %}commande{% else %}facture{% endif %} ? Notre service client vous répond au <strong>{{ service_phone }}</strong>,
+            {{ service_hours }}, ou par e-mail à <strong>{{ service_email }}</strong>.
+          </p>
+        </div>
+
+        <div class="pnr-totals">
+          <div class="pnr-row">
+            <span>Sous-total</span><span class="num">{{ subtotalValue }}</span>
+          </div>
+
+          {%- if orderTotal.discount.valueNumber != 0 -%}
+            <div class="pnr-row">
+              <span>Remises</span><span class="num">{{ discountValue }}</span>
+            </div>
+            {%- for dd in orderDiscountDetails -%}
+              <div class="pnr-row sub">
+                <span>{{ dd.label }}</span><span class="num">{{ dd.value }}</span>
+              </div>
+            {%- endfor -%}
+          {%- endif -%}
+
+          <div class="pnr-row">
+            <span>Livraison</span>
+            <span class="num">
+              {%- if orderTotal.shipping.isFreeShipping %}Offerte{% else %}{{ totalShippingValue }}{% endif -%}
+            </span>
+          </div>
+
+          <div class="pnr-row sep">
+            <span>Total HT</span><span class="num">{{ totalExcludeTaxValue }}</span>
+          </div>
+          {%- for t in totalTaxDetails -%}
+            <div class="pnr-row sub">
+              <span>{{ t.label | replace: '.', ',' }}</span><span class="num">{{ t.value }}</span>
+            </div>
+          {%- endfor -%}
+          <div class="pnr-row">
+            <span>Total TVA</span><span class="num">{{ totalTaxValue }}</span>
+          </div>
+
+          <div class="pnr-grand">
+            <span>Total TTC</span><span class="num">{{ grandTotalValue }}</span>
+          </div>
+
+          {%- if orderTotal.refund.valueNumber > 0 -%}
+            <div class="pnr-row sep">
+              <span>Remboursé</span><span class="num">− {{ totalRefundValue }}</span>
+            </div>
+            <div class="pnr-row">
+              <span>Net payé</span
+              ><span class="num">{{ totalNetPaymentValue | default: orderTotal.netPayment.value }}</span>
+            </div>
+          {%- endif -%}
+        </div>
+      </section>
+
+      <div class="pnr-footer">
+        <p>
+          <strong>{{ seller_name }}</strong> – {{ seller_form }} – Siège social : {{ seller_hq }}
+        </p>
+        <p>{{ seller_rcs }} – N° TVA intracommunautaire {{ seller_vat }}</p>
+        <p>
+          Médiation de la consommation : Médiateur du e-commerce de la FEVAD – 60 rue La Boétie, 75008 Paris –
+          www.mediateurfevad.fr
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% # ===== Styles facture Ponroy ===== %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: Intro;
+    font-weight: 400;
+    font-style: normal;
+    src: url('https://ponroy-vitavea.myshopify.com/cdn/shop/t/5/assets/intro-regular.woff2') format('woff2');
+  }
+
+  .pnr {
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: #183a37;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .pnr *,
+  .pnr *::before,
+  .pnr *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .pnr .pnr-page {
+    padding: 32px 36px 24px;
+  }
+  .pnr h1,
+  .pnr h2,
+  .pnr h3 {
+    font-family: Intro, 'DM Sans', Arial, sans-serif;
+    font-weight: 400;
+    color: #183a37;
+  }
+  .pnr .num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pnr .muted {
+    color: #5d706d;
+  }
+
+  .pnr .pnr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e4e7e3;
+  }
+  .pnr .pnr-logo img {
+    max-height: 54px;
+    max-width: 190px;
+    display: block;
+  }
+  .pnr .pnr-seller {
+    margin-top: 10px;
+    font-size: 9.5px;
+  }
+  .pnr .pnr-seller strong {
+    font-weight: 600;
+  }
+  .pnr .pnr-title {
+    text-align: right;
+  }
+  .pnr .pnr-pill {
+    display: inline-block;
+    background: #e4ebe6;
+    border-radius: 30px;
+    padding: 3px 12px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .pnr .pnr-title h1 {
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 8px 0 4px;
+  }
+  .pnr .pnr-title .pnr-number {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .pnr .pnr-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .pnr .pnr-card {
+    background: #fbfaf6;
+    border: 1px solid #e4e7e3;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .pnr .pnr-card h3 {
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5d706d;
+    margin-bottom: 6px;
+  }
+  .pnr .pnr-card .name {
+    font-weight: 600;
+  }
+  .pnr .pnr-dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+  .pnr .pnr-dl dt {
+    color: #5d706d;
+  }
+  .pnr .pnr-dl dd {
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .pnr table.pnr-lines {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .pnr .pnr-lines thead th {
+    background: #183a37;
+    color: #f7f4ec;
+    font-weight: 500;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 8px 8px;
+    text-align: right;
+  }
+  .pnr .pnr-lines thead th:first-child {
+    text-align: left;
+    border-radius: 10px 0 0 10px;
+    padding-left: 12px;
+  }
+  .pnr .pnr-lines thead th:last-child {
+    border-radius: 0 10px 10px 0;
+    padding-right: 12px;
+  }
+  .pnr .pnr-lines tbody td {
+    padding: 9px 8px;
+    border-bottom: 1px solid #e4e7e3;
+    vertical-align: top;
+    text-align: right;
+  }
+  .pnr .pnr-lines tbody td:first-child {
+    text-align: left;
+    padding-left: 12px;
+  }
+  .pnr .pnr-lines tbody td:last-child {
+    padding-right: 12px;
+    font-weight: 600;
+  }
+  .pnr .pnr-lines tbody tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pnr .pnr-item-name {
+    font-weight: 600;
+  }
+  .pnr .pnr-item-sub {
+    font-size: 9px;
+    color: #5d706d;
+  }
+  .pnr .pnr-promo {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 8.5px;
+    color: #c98267;
+    font-weight: 500;
+  }
+
+  .pnr .pnr-bottom {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    margin-top: 18px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pnr .pnr-notes {
+    font-size: 9.5px;
+  }
+  .pnr .pnr-notes p + p {
+    margin-top: 6px;
+  }
+  .pnr .pnr-help {
+    margin-top: 12px !important;
+    padding: 10px 12px;
+    background: #eef3ef;
+    border-radius: 10px;
+  }
+  .pnr .pnr-paid {
+    display: inline-block;
+    border: 1.5px solid #183a37;
+    border-radius: 30px;
+    padding: 4px 14px;
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .pnr .pnr-totals {
+    background: #fbfaf6;
+    border: 1px solid #e4e7e3;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .pnr .pnr-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+  }
+  .pnr .pnr-row.sub {
+    padding-left: 10px;
+    font-size: 9.5px;
+    color: #5d706d;
+  }
+  .pnr .pnr-row.sep {
+    border-top: 1px solid #e4e7e3;
+    margin-top: 6px;
+    padding-top: 8px;
+  }
+  .pnr .pnr-grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    background: #183a37;
+    color: #f7f4ec;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .pnr .pnr-grand span:first-child {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pnr .pnr-grand span:last-child {
+    font-family: Intro, 'DM Sans', Arial, sans-serif;
+    font-size: 18px;
+  }
+
+  .pnr .pnr-footer {
+    margin-top: 26px;
+    padding-top: 12px;
+    border-top: 1px solid #e4e7e3;
+    font-size: 8.5px;
+    color: #5d706d;
+    text-align: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pnr .pnr-footer strong {
+    color: #183a37;
+    font-weight: 600;
+  }
+  .pnr .pnr-footer p + p {
+    margin-top: 3px;
+  }
+  .pnr table,
+  .pnr th,
+  .pnr td {
+    font-family: inherit;
+    font-size: 10.5px;
+    color: inherit;
+    line-height: 1.45;
+  }
+  .pnr .pnr-lines thead th {
+    font-size: 9px;
+  }
+  .pnr .pnr-item-sub {
+    font-size: 9px !important;
+  }
+  .pnr .pnr-promo {
+    font-size: 8.5px !important;
+  }
+  .pnr .pnr-title h1 {
+    text-transform: none !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+    font-family: Intro, 'DM Sans', Arial, sans-serif !important;
+  }
+  .trademark {
+    display: none !important;
+  }
+</style>

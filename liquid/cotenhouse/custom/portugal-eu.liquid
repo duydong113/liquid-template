@@ -1481,12 +1481,56 @@
           {% endif %}
         {% endif %}
 
+        {% # product/variant names in the template language: app translations first, then the custom query (custom.lineItems.nodes) %}
+        {% assign titleTranslation = item.productTranslations | where: 'key', 'title' | first %}
+        {% assign itemName = titleTranslation.value %}
+        {% assign itemVariantName = '' %}
+        {% if custom.lineItems.nodes %}
+          {% assign itemIdTail = item.id | append: '' | split: '/' | last %}
+          {% assign itemVariantTitle = item.variantName | append: '' %}
+          {% for node in custom.lineItems.nodes %}
+            {% assign nodeIdTail = node.id | append: '' | split: '/' | last %}
+            {% assign nodeVariantTitle = node.variantTitle | append: '' %}
+            {% assign isSameProduct = false %}
+            {% assign isSameLine = false %}
+            {% if item.id != blank and nodeIdTail == itemIdTail %}
+              {% assign isSameProduct = true %}
+              {% assign isSameLine = true %}
+            {% endif %}
+            {% if node.title == item.name %}
+              {% assign isSameProduct = true %}
+              {% # same product can be ordered in several variants, so the variant must match too %}
+              {% if nodeVariantTitle == itemVariantTitle %}{% assign isSameLine = true %}{% endif %}
+            {% endif %}
+            {% if isSameProduct and itemName == blank %}
+              {% assign nodeTitle = node.product.translations | where: 'key', 'title' | first %}
+              {% assign itemName = nodeTitle.value %}
+            {% endif %}
+            {% if isSameLine %}
+              {% assign hasVariantTranslation = false %}
+              {% for selectedOption in node.variant.selectedOptions %}
+                {% assign optionTranslation = selectedOption.optionValue.translations | where: 'key', 'name' | first %}
+                {% if optionTranslation.value != blank %}{% assign hasVariantTranslation = true %}{% endif %}
+                {% assign optionName = optionTranslation.value | default: selectedOption.value %}
+                {% if forloop.first %}
+                  {% assign itemVariantName = optionName %}
+                {% else %}
+                  {% assign itemVariantName = itemVariantName | append: ' / ' | append: optionName %}
+                {% endif %}
+              {% endfor %}
+              {% unless hasVariantTranslation %}{% assign itemVariantName = '' %}{% endunless %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {% assign itemName = itemName | default: item.name %}
+        {% assign itemVariantName = itemVariantName | default: item.variantName %}
         <tr class="line-item-row {{ templateSettings.template_static_config.colorSettings.lineItemRow }}">
           {% if templateSettings.product_config.isShowProductImage  %}
             {% if item.image %}
               <td class="product-image">
                 <p>
-                  <img src="{{ item.image }}" alt="{{ item.name }}" class="image-product"/>
+                  <img src="{{ item.image }}" alt="{{ itemName }}" class="image-product"/>
                 </p>
               </td>
             {% else %}
@@ -1504,7 +1548,7 @@
             {% endif %}
           {% endif %}
           <td class="column-product-info">
-            <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">{{ item.name }}</p>
+            <p class="text-start product-name-value {{ templateSettings.template_static_config.colorSettings.productNameValue }}">{{ itemName }}</p>
             {% if templateSettings.product_config.isShowSku  %}
               <p class="text-start sku-value">{{ label.lineItems.skuLabel }}: {{ item.sku }}</p>
             {% endif %}
@@ -1512,7 +1556,7 @@
               <p class="text-start weight-value">{{ label.lineItems.weightLabel }}: {{ item.weight }}</p>
             {% endif %}
             {% if templateSettings.product_config.isShowProductVariantName  %}
-              <p class="text-start variant-value">{{ item.variantName }}</p>
+              <p class="text-start variant-value">{{ itemVariantName }}</p>
             {% endif %}
             {% if templateSettings.product_config.isShowProductVendor  %}
               <p class="text-start vendor-value">{{ label.lineItems.vendorLabel }}: {{ item.vendor }}</p>

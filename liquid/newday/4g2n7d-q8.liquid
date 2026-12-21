@@ -1,0 +1,431 @@
+{% assign pageId = documentId | default: 'custom-template-35' %}
+{% assign orderDateVal = order.orderDate | default: order.createdAt %}
+{% assign paymentStatusVal = displayFinancialStatus | default: order.financialStatus | default: order.financial_status_label %}
+{% assign fulfillmentStatusVal = displayFulfillmentStatus | default: order.fulfillmentStatus | default: order.fulfillment_status_label %}
+
+{% assign custName = order.customer.name | default: customer.name %}
+{% if custName == blank %}
+  {% assign custName = order.customer.first_name | append: ' ' | append: order.customer.last_name | strip %}
+{% endif %}
+{% if custName == blank %}
+  {% assign custName = paymentInfo.customerName | default: shippingAddress.customerName | default: billingAddress.name %}
+{% endif %}
+{% assign custEmail = order.email | default: customer.email | default: paymentInfo.email %}
+{% assign custPhone = order.phone | default: customer.phone | default: paymentInfo.phone | default: shippingAddress.phone %}
+
+<div id="{{ pageId }}" class="preview-container">
+  <div class="preview-paper">
+    <div class="invoice">
+      <div class="header">
+        <div class="diamond">◇ ◆ ◇</div>
+
+        <div class="brand-name">YOURS TRULY CLOTHING</div>
+
+        <div class="brand-sub">ELEVATED STREETWEAR • CUSTOM ORIGINALS</div>
+
+        <div style="color:#c0c0c0; margin-top:8px; font-size:11px;">BY MIA & CO. STUDIO, LLC.</div>
+      </div>
+
+      <div class="title">INVOICE / RECEIPT</div>
+
+      <div class="order-info">
+        <div>
+          <div><strong>ORDER NUMBER:</strong> {{ order.name }}</div>
+          <div style="margin-top:5px;">
+            <strong>ORDER DATE:</strong>
+            {% if orderDateVal != blank %}
+              {{ orderDateVal | date: '%B %d, %Y' }}
+            {% else %}
+              {{ 'now' | date: '%B %d, %Y' }}
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="text-align:right;">
+          <div>
+            <strong>PAYMENT STATUS:</strong>
+            <span class="pink">
+              {{ paymentStatusVal | default: 'PAID' | upcase }}
+            </span>
+          </div>
+          <div style="margin-top:5px;">
+            <strong>FULFILLMENT STATUS:</strong>
+            {{ fulfillmentStatusVal | default: 'UNFULFILLED' | upcase }}
+          </div>
+        </div>
+      </div>
+
+      <div class="address-grid">
+        <div class="address-col">
+          <div class="section-title">CUSTOMER INFORMATION</div>
+          <div class="address-body">
+            <strong>Customer:</strong> {{ custName }}<br>
+            {% if custEmail != blank %}
+              <strong>Email:</strong> {{ custEmail }}<br>
+            {% endif %}
+            {% if custPhone != blank %}
+              <strong>Phone:</strong> {{ custPhone }}<br>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="address-col">
+          <div class="section-title">BILLING ADDRESS</div>
+          <div class="address-body">
+            {% if order.billing_address %}
+              {{ order.billing_address | format_address }}
+            {% elsif paymentInfo.address != blank %}
+              {{ paymentInfo.customerName }}<br>
+              {{ paymentInfo.address1 }}<br>
+              {{ paymentInfo.city }}, {{ paymentInfo.province }} {{ paymentInfo.zip }}
+            {% else %}
+              No billing address provided.
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="address-col">
+          <div class="section-title">SHIPPING ADDRESS</div>
+          <div class="address-body">
+            {% if order.shipping_address %}
+              {{ order.shipping_address | format_address }}
+            {% elsif shippingAddress.address != blank %}
+              {{ shippingAddress.customerName }}<br>
+              {{ shippingAddress.address1 }}<br>
+              {{ shippingAddress.city }}, {{ shippingAddress.province }} {{ shippingAddress.zip }}
+            {% else %}
+              No shipping address provided.
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">ORDER DETAILS</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ITEM</th>
+            <th>QTY</th>
+            <th>PRICE</th>
+            <th>TOTAL</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% assign items = order.line_items | default: order.lineItems | default: invoice.lineItems %}
+          {% for line_item in items %}
+            <tr>
+              <td>
+                <strong>{{ line_item.title | default: line_item.name }}</strong>
+
+                {% assign variantTitle = line_item.variant_title | default: line_item.variantName %}
+                {% if variantTitle != blank %}
+                  <br>
+                  <small>{{ variantTitle }}</small>
+                {% endif %}
+              </td>
+
+              <td>{{ line_item.quantity | default: line_item.qty }}</td>
+
+              <td>{{ line_item.final_price | default: line_item.price | money }}</td>
+
+              <td>
+                {{ line_item.final_line_price | default: line_item.total | money }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <table class="totals">
+        <tr>
+          <td>Subtotal</td>
+          <td style="text-align:right;">
+            {{ order.subtotal_price | default: orderTotal.subtotal.value | money }}
+          </td>
+        </tr>
+
+        {% assign totalDiscounts = order.total_discounts | default: orderTotal.discount.valueNumber %}
+        {% if totalDiscounts > 0 %}
+          <tr>
+            <td>Discount</td>
+            <td style="text-align:right;">-{{ totalDiscounts | money }}</td>
+          </tr>
+        {% endif %}
+
+        <tr>
+          <td>Shipping</td>
+          <td style="text-align:right;">
+            {{ order.shipping_price | default: orderTotal.shipping.value | money }}
+          </td>
+        </tr>
+
+        <tr>
+          <td>Taxes</td>
+          <td style="text-align:right;">
+            {{ order.total_tax | default: orderTotal.tax.value | money }}
+          </td>
+        </tr>
+
+        <tr class="grand-total">
+          <td>ORDER TOTAL</td>
+          <td style="text-align:right;">
+            {{ order.total_price | default: orderTotal.grandTotal.value | money }}
+          </td>
+        </tr>
+
+        <tr>
+          <td>Amount Paid</td>
+          <td style="text-align:right;">
+            {{ order.total_paid | default: orderTotal.paid.value | default: order.total_price | money }}
+          </td>
+        </tr>
+
+        {% assign outstanding = order.total_outstanding | default: orderTotal.due.valueNumber | default: 0 %}
+        {% if outstanding > 0 %}
+          <tr>
+            <td>Balance Due</td>
+            <td style="text-align:right;">
+              {{ outstanding | money }}
+            </td>
+          </tr>
+        {% endif %}
+      </table>
+
+      {% assign orderNote = order.note | default: order.notes %}
+      {% if orderNote != blank %}
+        <div style="margin-top:10px;">
+          <div class="section-title">ORDER NOTES</div>
+          <div style="font-size:11.5px; padding:2px 4px;">{{ orderNote }}</div>
+        </div>
+      {% endif %}
+
+      <div class="thank-you">
+        <h2>THANK YOU FOR YOUR ORDER!</h2>
+
+        <p>
+          We appreciate you choosing
+          <strong>YOURS TRULY CLOTHING</strong>.
+        </p>
+
+        <p>Your support means everything to our growing brand. Thank you for being part of the movement.</p>
+
+        <p class="pink" style="margin-top:4px;">BUILT DIFFERENT. WORN DIFFERENT.</p>
+      </div>
+
+      <div class="footer">
+        <strong>YOURS TRULY CLOTHING</strong><br>
+        By Mia & Co. Studio, LLC.<br>
+        CUSTOM DESIGNS • ELEVATED STREETWEAR BRAND ORIGINALS<br>
+        <span class="pink" style="display:inline-block; margin-top:2px;"> THANK YOU FOR SHOPPING WITH US! </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #{{ pageId }} {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #171717;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    box-sizing: border-box;
+  }
+
+  #{{ pageId }} .invoice {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 18px 22px;
+    box-sizing: border-box;
+  }
+
+  #{{ pageId }} .header {
+    background: #111111 !important;
+    color: #ffffff !important;
+    padding: 22px 25px;
+    text-align: center;
+    border-bottom: 5px solid #ff1493;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #{{ pageId }} .brand-name {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    color: #ff1493 !important;
+    text-transform: uppercase;
+    margin: 4px 0;
+  }
+
+  #{{ pageId }} .brand-sub {
+    color: #ffffff !important;
+    font-size: 10.5px;
+    letter-spacing: 2.5px;
+    margin-top: 6px;
+  }
+
+  #{{ pageId }} .diamond {
+    color: #c0c0c0 !important;
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  #{{ pageId }} .title {
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 16px;
+    color: #ff1493 !important;
+    letter-spacing: 1.8px;
+  }
+
+  #{{ pageId }} .order-info {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0 16px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  #{{ pageId }} .address-grid {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 16px;
+  }
+
+  #{{ pageId }} .address-col {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  #{{ pageId }} .address-body {
+    padding: 4px 0 0;
+  }
+
+  #{{ pageId }} .section-title {
+    background: #111111 !important;
+    color: #ff1493 !important;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    margin-bottom: 7px;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #{{ pageId }} table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+
+  #{{ pageId }} th {
+    background: #111111 !important;
+    color: #ff1493 !important;
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 12px;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #{{ pageId }} td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #dddddd;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .totals {
+    width: 48%;
+    margin-left: auto;
+    margin-top: 10px;
+  }
+
+  #{{ pageId }} .totals td {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  #{{ pageId }} .grand-total {
+    background: #111111 !important;
+    color: #ff1493 !important;
+    font-size: 15px;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #{{ pageId }} .grand-total td {
+    color: #ff1493 !important;
+    padding: 7px 10px;
+  }
+
+  #{{ pageId }} .thank-you {
+    margin-top: 22px;
+    padding: 16px 20px;
+    background: #fce4ef !important;
+    border-top: 3.5px solid #ff1493;
+    text-align: center;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #{{ pageId }} .thank-you h2 {
+    color: #111111 !important;
+    letter-spacing: 1.5px;
+    font-size: 16px;
+    margin: 0 0 6px 0;
+  }
+
+  #{{ pageId }} .thank-you p {
+    font-size: 12px;
+    margin: 3px 0;
+    line-height: 1.4;
+  }
+
+  #{{ pageId }} .footer {
+    text-align: center;
+    margin-top: 18px;
+    padding-top: 10px;
+    border-top: 2px solid #ff1493;
+    font-size: 10px;
+    color: #555555;
+    line-height: 1.45;
+  }
+
+  #{{ pageId }} .pink {
+    color: #ff1493 !important;
+    font-weight: bold;
+  }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #{{ pageId }} {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      page-break-after: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    #{{ pageId }} .invoice {
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+  }
+</style>

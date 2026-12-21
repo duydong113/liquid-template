@@ -1,0 +1,457 @@
+{
+    "sections": [
+        {
+            "index": "logo_config",
+            "label": "templateDetail.nextgen.logoSection.logo",
+            "icon": "ImageIcon",
+            "fields": [
+                {
+                    "index": "isShowLogo",
+                    "label": "templateDetail.nextgen.logoSection.showLogo",
+                    "subSection": "templateDetail.nextgen.logoSection.logo",
+                    "type": "nextgen_checkbox",
+                    "isHideSubtitleSection": true
+                },
+                {
+                    "index": "logoUrl",
+                    "depend": "isShowLogo",
+                    "dependType": "hidden",
+                    "subSection": "templateDetail.nextgen.logoSection.logo",
+                    "type": "nextgen_image_upload",
+                    "isHasResetDefault": true,
+                    "fallbackVariable": "generalSettings.logoUrl"
+                },
+                {
+                    "index": "logoSize",
+                    "depend": "isShowLogo",
+                    "dependType": "hidden",
+                    "label": "templateDetail.nextgen.logoSection.size",
+                    "subSection": "templateDetail.nextgen.logoSection.logo",
+                    "type": "nextgen_range",
+                    "format": "number",
+                    "min": 50,
+                    "max": 200,
+                    "prefix": "50",
+                    "suffix": "200"
+                }
+            ]
+        },
+        {
+            "index": "store_config",
+            "label": "templateDetail.nextgen.storeSection.title",
+            "icon": "TextBlockIcon",
+            "fields": [
+                {
+                    "index": "isShowAddress",
+                    "label": "templateDetail.nextgen.storeSection.address",
+                    "subSection": "templateDetail.nextgen.storeSection.storeInfoSubSection",
+                    "dependField": {
+                        "index": "address",
+                        "type": "text"
+                    },
+                    "fallbackVariable": "generalSettings.address",
+                    "type": "nextgen_checkbox_with_subfield_fallback_default"
+                },
+                {
+                    "index": "isShowInvoice",
+                    "subSection": "templateDetail.nextgen.storeSection.titleSubSection",
+                    "label": "templateDetail.nextgen.storeSection.invoiceNumber",
+                    "type": "nextgen_prefix_suffix",
+                    "prefixFieldIndex": "invoicePrefix",
+                    "suffixFieldIndex": "invoiceSuffix"
+                }
+            ]
+        },
+        {
+            "index": "billing_config",
+            "label": "templateDetail.nextgen.billingSection.billTo",
+            "icon": "BillIcon",
+            "fields": [
+                {
+                    "index": "isShowBillingName",
+                    "label": "templateDetail.nextgen.billingSection.name",
+                    "subSection": "templateDetail.nextgen.billingSection.subSectionBillingNameAddress",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "isShowBillingCompany",
+                    "label": "templateDetail.nextgen.billingSection.company",
+                    "subSection": "templateDetail.nextgen.billingSection.subSectionBillingNameAddress",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "isShowBillingAddress",
+                    "label": "templateDetail.nextgen.billingSection.address",
+                    "subSection": "templateDetail.nextgen.billingSection.subSectionBillingNameAddress",
+                    "subFields": [
+                        {
+                            "index": "isShowBillingAddress1",
+                            "label": "templateDetail.nextgen.billingSection.address1"
+                        },
+                        {
+                            "index": "isShowBillingAddress2",
+                            "label": "templateDetail.nextgen.billingSection.address2"
+                        },
+                        {
+                            "index": "isShowBillingCity",
+                            "label": "templateDetail.nextgen.billingSection.city"
+                        },
+                        {
+                            "index": "isShowBillingProvince",
+                            "label": "templateDetail.nextgen.billingSection.province"
+                        },
+                        {
+                            "index": "isShowBillingZip",
+                            "label": "templateDetail.nextgen.billingSection.zip"
+                        },
+                        {
+                            "index": "isShowBillingCountry",
+                            "label": "templateDetail.nextgen.billingSection.country"
+                        }
+                    ],
+                    "type": "nextgen_checkbox_stack"
+                }
+            ]
+        },
+        {
+            "index": "order_config",
+            "label": "templateDetail.nextgen.orderSection.overview",
+            "icon": "OrderIcon",
+            "fields": [
+                {
+                    "index": "isShowOrderNumber",
+                    "subSection": "templateDetail.nextgen.orderSection.identity",
+                    "label": "templateDetail.nextgen.orderSection.orderNumber",
+                    "type": "nextgen_prefix_suffix",
+                    "prefixFieldIndex": "prefixOrder",
+                    "suffixFieldIndex": "suffixOrder"
+                },
+                {
+                    "index": "isShowPurchaseOrderNumber",
+                    "subSection": "templateDetail.nextgen.orderSection.identity",
+                    "label": "templateDetail.nextgen.orderSection.poNumber",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "timeFormat",
+                    "label": "",
+                    "subSection": "templateDetail.nextgen.orderSection.dateTime",
+                    "type": "nextgen_datetime_format"
+                },
+                {
+                    "index": "isShowOrderDate",
+                    "label": "templateDetail.nextgen.orderSection.orderDate",
+                    "subSection": "templateDetail.nextgen.orderSection.dateTime",
+                    "type": "nextgen_checkbox"
+                }
+            ]
+        },
+        {
+            "index": "product_config",
+            "label": "templateDetail.nextgen.productSection.itemListTitle",
+            "icon": "ProductListIcon",
+            "fields": [
+                {
+                    "index": "isShowProductVariantName",
+                    "label": "templateDetail.nextgen.productSection.productVariantName",
+                    "subSection": "templateDetail.nextgen.productSection.itemInfo",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "isShowProductQuantity",
+                    "label": "templateDetail.nextgen.productSection.productQuantity",
+                    "subSection": "templateDetail.nextgen.productSection.commonPricingColumn",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "isShowProductUnitPrice",
+                    "label": "templateDetail.nextgen.productSection.productUnitPrice",
+                    "subSection": "templateDetail.nextgen.productSection.commonPricingColumn",
+                    "type": "nextgen_checkbox_with_children_field",
+                    "indent": true,
+                    "subFields": [
+                        {
+                            "index": "taxProductType",
+                            "type": "nextgen_choice_list",
+                            "options": [
+                                {
+                                    "value": "default",
+                                    "label": "templateDetail.nextgen.default"
+                                },
+                                {
+                                    "value": "exclude",
+                                    "label": "templateDetail.nextgen.excludeTax"
+                                }
+                            ]
+                        },
+                        {
+                            "index": "isShowProductCompareAtPrice",
+                            "label": "templateDetail.nextgen.productSection.productCompareAtPrice",
+                            "type": "nextgen_checkbox"
+                        }
+                    ]
+                },
+                {
+                    "index": "isShowProductTotal",
+                    "label": "templateDetail.nextgen.productSection.productTotal",
+                    "subSection": "templateDetail.nextgen.productSection.commonPricingColumn",
+                    "type": "nextgen_checkbox"
+                }
+            ]
+        },
+        {
+            "index": "total_config",
+            "label": "templateDetail.nextgen.totalSection.total",
+            "icon": "PriceListIcon",
+            "fields": [
+                {
+                    "index": "isShowTotalExcludeTax",
+                    "label": "templateDetail.nextgen.totalSection.totalExcludeTax",
+                    "subSection": "templateDetail.nextgen.totalSection.subtotalInfo",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "isShowTaxes",
+                    "label": "templateDetail.nextgen.totalSection.taxes",
+                    "subSection": "templateDetail.nextgen.totalSection.taxesDuties",
+                    "type": "nextgen_checkbox_with_children_field",
+                    "indent": true,
+                    "subFields": [
+                        {
+                            "index": "isShowTaxDetails",
+                            "label": "templateDetail.nextgen.totalSection.taxDetails",
+                            "type": "nextgen_checkbox"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "index": "footer_config",
+            "label": "templateDetail.nextgen.footerSection.footer",
+            "icon": "TextIcon",
+            "fields": [
+                {
+                    "index": "isShowRegistrationNumber",
+                    "label": "templateDetail.nextgen.footerSection.registrationNumber",
+                    "subSection": "templateDetail.nextgen.footerSection.storeBusinessDetails",
+                    "dependField": {
+                        "index": "registrationNumber",
+                        "type": "text"
+                    },
+                    "referField": {
+                        "sectionIndex": "store_config",
+                        "subfieldIndex": "registrationNumber"
+                    },
+                    "type": "nextgen_checkbox_with_subfield_fallback_default",
+                    "fallbackVariable": "generalSettings.registrationNumber"
+                },
+                {
+                    "index": "isShowTaxNumber",
+                    "label": "templateDetail.nextgen.storeSection.taxNumber",
+                    "typeHelpText": "type_help_text_tax",
+                    "subSection": "templateDetail.nextgen.footerSection.storeBusinessDetails",
+                    "type": "nextgen_checkbox_with_children_field",
+                    "indent": false,
+                    "gap": "050",
+                    "subFields": [
+                        {
+                            "index": "additionalTaxNumberSelected",
+                            "type": "nextgen_store_tax_select",
+                            "referField": {
+                                "sectionIndex": "store_config",
+                                "taxSelectIndex": "taxSelect",
+                                "taxDetectIndex": "taxDetect"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "index": "isShowEmail",
+                    "label": "templateDetail.nextgen.footerSection.email",
+                    "subSection": "templateDetail.nextgen.footerSection.storeContact",
+                    "dependField": {
+                        "index": "email",
+                        "type": "text"
+                    },
+                    "type": "nextgen_checkbox_with_subfield_fallback_default",
+                    "fallbackVariable": "generalSettings.email"
+                },
+                {
+                    "index": "isShowWebsite",
+                    "label": "templateDetail.nextgen.footerSection.website",
+                    "subSection": "templateDetail.nextgen.footerSection.storeContact",
+                    "dependField": {
+                        "index": "website",
+                        "type": "text"
+                    },
+                    "type": "nextgen_checkbox_with_subfield_fallback_default",
+                    "fallbackVariable": "generalSettings.storeDomain"
+                },
+                {
+                    "index": "isShowPhone",
+                    "label": "templateDetail.nextgen.footerSection.phone",
+                    "subSection": "templateDetail.nextgen.footerSection.storeContact",
+                    "dependField": {
+                        "index": "phone",
+                        "type": "text"
+                    },
+                    "type": "nextgen_checkbox_with_subfield_fallback_default",
+                    "fallbackVariable": "generalSettings.phone"
+                },
+                {
+                    "index": "isShowSubcontent",
+                    "label": "templateDetail.nextgen.footerSection.subContent",
+                    "subSection": "templateDetail.nextgen.footerSection.thankYouNotes",
+                    "type": "nextgen_checkbox_with_subfield_fallback_default",
+                    "displayPreviewStyle": "break_label",
+                    "dependField": {
+                        "index": "subcontent",
+                        "type": "text",
+                        "multiline": 5,
+                        "placeholder": "templateDetail.nextgen.footerSection.customTextPlaceholder"
+                    },
+                    "fallbackVariable": "label.additionalFooterNotesDetail"
+                }
+            ]
+        },
+        {
+            "index": "language_currency_config",
+            "label": "templateDetail.nextgen.sectionLanguageCurrency",
+            "icon": "GlobeIcon",
+            "fields": [
+                {
+                    "index": "documentCurrency",
+                    "label": "templateDetail.nextgen.languageCurrency.currency.documentCurrency",
+                    "labelInline": true,
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_select",
+                    "options": [
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.default",
+                            "value": "default"
+                        },
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.currency.customer",
+                            "value": "customer_currency"
+                        },
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.currency.store",
+                            "value": "store_currency"
+                        }
+                    ]
+                },
+                {
+                    "index": "currencyFormat",
+                    "label": "templateDetail.nextgen.languageCurrency.currency.formatMode",
+                    "labelInline": true,
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_select",
+                    "options": [
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.default",
+                            "value": "default"
+                        },
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.autoDetect",
+                            "value": "auto_detect"
+                        },
+                        {
+                            "label": "templateDetail.nextgen.languageCurrency.currency.custom",
+                            "value": "custom"
+                        }
+                    ]
+                },
+                {
+                    "index": "currencyFormatDetectBy",
+                    "label": "templateDetail.nextgen.languageCurrency.detectBy",
+                    "labelInline": true,
+                    "depend": "currencyFormat",
+                    "dependCondition": [
+                        {
+                            "eq": "auto_detect"
+                        }
+                    ],
+                    "dependType": "hidden",
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_select",
+                    "options": [
+                        {
+                            "label": "settingsPage.detailSettingSection.languagesPage.customerAddress",
+                            "value": "customer_address"
+                        },
+                        {
+                            "label": "settingsPage.detailSettingSection.languagesPage.billingAddress",
+                            "value": "billing_address"
+                        },
+                        {
+                            "label": "settingsPage.detailSettingSection.languagesPage.shippingAddress",
+                            "value": "shipping_address"
+                        }
+                    ]
+                },
+                {
+                    "index": "currencyCustomFormat",
+                    "label": "templateDetail.nextgen.languageCurrency.currency.format",
+                    "labelInline": true,
+                    "depend": "currencyFormat",
+                    "dependCondition": [
+                        {
+                            "eq": "custom"
+                        }
+                    ],
+                    "dependType": "hidden",
+                    "errorKey": "currencyCustomFormat",
+                    "updateOnBlur": true,
+                    "urlLabel": "templateDetail.nextgen.languageCurrency.currency.viewSyntax",
+                    "url": "NEXTGEN_CURRENCY_CUSTOM_FORMAT_URL",
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_text_field"
+                },
+                {
+                    "index": "customFractionDigits",
+                    "label": "templateDetail.nextgen.languageCurrency.currency.customFractionDigits",
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_checkbox"
+                },
+                {
+                    "index": "currencyFractionDigits",
+                    "depend": "customFractionDigits",
+                    "dependType": "hidden",
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_group_input",
+                    "condensed": true,
+                    "subFields": [
+                        {
+                            "index": "minFractionDigits",
+                            "label": "templateDetail.nextgen.languageCurrency.currency.min",
+                            "labelInline": true,
+                            "type": "nextgen_text_field",
+                            "format": "number",
+                            "min": 0,
+                            "max": 6
+                        },
+                        {
+                            "index": "maxFractionDigits",
+                            "label": "templateDetail.nextgen.languageCurrency.currency.max",
+                            "labelInline": true,
+                            "type": "nextgen_text_field",
+                            "format": "number",
+                            "min": 0,
+                            "max": 6
+                        }
+                    ]
+                },
+                {
+                    "index": "currencyDefaultHelpText",
+                    "beforeLinkLabel": "templateDetail.nextgen.languageCurrency.currency.defaultHelp.beforeLink",
+                    "urlLabel": "templateDetail.nextgen.languageCurrency.currency.defaultHelp.link",
+                    "afterLinkLabel": "templateDetail.nextgen.languageCurrency.currency.defaultHelp.afterLink",
+                    "url": "NEXTGEN_CURRENCY_DEFAULT_SETTINGS_URL",
+                    "subSection": "templateDetail.nextgen.languageCurrency.currency.title",
+                    "type": "nextgen_help_text_url"
+                }
+            ]
+        }
+    ]
+}

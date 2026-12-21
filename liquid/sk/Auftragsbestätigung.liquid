@@ -1,0 +1,1989 @@
+{% comment %}
+  SK STRANDKÖRBE & KAMINE
+  AUFTRAGSBESTÄTIGUNG – MS ORDER PRINTER
+  PREMIUM MINIMAL DESIGN
+
+  Designgrundlage: SK Angebotsvorlage
+
+  Zahlungsart, Zahlungszeitpunkt, Kategorie und Rechnungsnummer aus neuen Metafeldern mit Alt-Fallback
+  Automatische Shopify-Zahlungsart als Alternative
+  Zahlungsinformationen unten links; dynamischer Hinweis und separater Eigentumsvorbehalt
+  Lieferzeit
+  Ergänzende Informationen
+  UVP und Dein Preis
+  Persönliche Rabatte
+  UVP-Vergleich ausschließlich beim Einzelpreis
+
+  Preisformat: EUR / Deutsch
+{% endcomment %}
+
+{% assign total = orderTotal %}
+{% assign lineItems = order.lineItems %}
+
+{% assign order_date = '' %}
+{% assign delivery_time = '' %}
+{% assign additional_information = '' %}
+{% assign pos_address = '' %}
+{% assign manual_payment_method = '' %}
+{% assign new_payment_method = '' %}
+{% assign category = '' %}
+{% assign new_category = '' %}
+{% assign payment_timing = '' %}
+{% assign new_payment_timing = '' %}
+{% assign invoice_number = '' %}
+{% assign new_invoice_number = '' %}
+{% assign automatic_payment_method = '' %}
+{% assign payment_method = '' %}
+{% assign payment_status = '' %}
+{% assign payment_status_text = '' %}
+{% assign payment_status_color = '#00003e' %}
+
+{% assign personal_discount = 0 %}
+{% assign has_uvp = false %}
+
+{% comment %}
+  METAFELDER
+{% endcomment %}
+
+{% for metafield in order.dataMetafields %}
+  {% if metafield.namespace == 'custom' %}
+    {% if metafield.key == 'vorraussichtliche_lieferzeit' %}
+      {% assign delivery_time = metafield.value %}
+    {% endif %}
+
+    {% if metafield.key == 'erganzende_informationen' %}
+      {% assign additional_information = metafield.value %}
+    {% endif %}
+
+    {% if metafield.key == 'rechnungsadresse_pos' %}
+      {% assign pos_address = metafield.value %}
+    {% endif %}
+
+    {% case metafield.key %}
+      {% when 'zahlungsart' -%}
+        {%- assign manual_payment_method = metafield.value %}
+      {% when 'zahlungsart-d5c8' -%}
+        {%- assign new_payment_method = metafield.value %}
+      {% when 'kategorie' -%}
+        {%- assign category = metafield.value %}
+      {% when 'kategorie-40b8' -%}
+        {%- assign new_category = metafield.value %}
+      {% when 'zahlungszeitpunkt' -%}
+        {%- assign payment_timing = metafield.value %}
+      {% when 'zahlungszeitpunkt-f4aa' -%}
+        {%- assign new_payment_timing = metafield.value %}
+      {% when 'rechnungsnummer' -%}
+        {%- assign invoice_number = metafield.value %}
+      {% when 'rechnungsnummer-467b' -%}
+        {%- assign new_invoice_number = metafield.value %}
+    {% endcase %}
+  {% endif %}
+{% endfor %}
+
+{% comment %}
+  ALTERNATIVER METAFELDZUGRIFF
+{% endcomment %}
+
+{% if delivery_time == blank %}
+  {% assign delivery_time = order.metafields.custom.vorraussichtliche_lieferzeit.value %}
+{% endif %}
+
+{% if delivery_time == blank %}
+  {% assign delivery_time = order.metafields.custom.vorraussichtliche_lieferzeit %}
+{% endif %}
+
+{% if additional_information == blank %}
+  {% assign additional_information = order.metafields.custom.erganzende_informationen.value %}
+{% endif %}
+
+{% if additional_information == blank %}
+  {% assign additional_information = order.metafields.custom.erganzende_informationen %}
+{% endif %}
+
+{% if pos_address == blank %}
+  {% assign pos_address = order.metafields.custom.rechnungsadresse_pos.value %}
+{% endif %}
+
+{% if pos_address == blank %}
+  {% assign pos_address = order.metafields.custom.rechnungsadresse_pos %}
+{% endif %}
+
+{% if new_payment_method == blank %}
+  {% assign new_payment_method = order.metafields.custom['zahlungsart-d5c8'].value %}
+{% endif %}
+{% if new_payment_method == blank %}
+  {% assign new_payment_method = order.metafields.custom['zahlungsart-d5c8'] %}
+{% endif %}
+
+{% if manual_payment_method == blank %}
+  {% assign manual_payment_method = order.metafields.custom.zahlungsart.value %}
+{% endif %}
+{% if manual_payment_method == blank %}
+  {% assign manual_payment_method = order.metafields.custom.zahlungsart %}
+{% endif %}
+
+{% if new_payment_method != blank %}{% assign manual_payment_method = new_payment_method %}{% endif %}
+
+{% if new_category == blank %}
+  {% assign new_category = order.metafields.custom['kategorie-40b8'].value %}
+{% endif %}
+{% if new_category == blank %}
+  {% assign new_category = order.metafields.custom['kategorie-40b8'] %}
+{% endif %}
+
+{% if category == blank %}
+  {% assign category = order.metafields.custom.kategorie.value %}
+{% endif %}
+{% if category == blank %}
+  {% assign category = order.metafields.custom.kategorie %}
+{% endif %}
+
+{% if new_category != blank %}{% assign category = new_category %}{% endif %}
+
+{% if new_payment_timing == blank %}
+  {% assign new_payment_timing = order.metafields.custom['zahlungszeitpunkt-f4aa'].value %}
+{% endif %}
+{% if new_payment_timing == blank %}
+  {% assign new_payment_timing = order.metafields.custom['zahlungszeitpunkt-f4aa'] %}
+{% endif %}
+
+{% if payment_timing == blank %}
+  {% assign payment_timing = order.metafields.custom.zahlungszeitpunkt.value %}
+{% endif %}
+{% if payment_timing == blank %}
+  {% assign payment_timing = order.metafields.custom.zahlungszeitpunkt %}
+{% endif %}
+
+{% assign new_payment_timing = new_payment_timing | strip | downcase %}
+{% if new_payment_timing == 'vorkasse'
+  or new_payment_timing == 'nach erhalt'
+  or new_payment_timing == 'bereits bezahlt'
+%}
+  {% assign payment_timing = new_payment_timing %}
+{% endif %}
+
+{% if new_invoice_number == blank %}
+  {% assign new_invoice_number = order.metafields.custom['rechnungsnummer-467b'].value %}
+{% endif %}
+{% if new_invoice_number == blank %}
+  {% assign new_invoice_number = order.metafields.custom['rechnungsnummer-467b'] %}
+{% endif %}
+
+{% if invoice_number == blank %}
+  {% assign invoice_number = order.metafields.custom.rechnungsnummer.value %}
+{% endif %}
+{% if invoice_number == blank %}
+  {% assign invoice_number = order.metafields.custom.rechnungsnummer %}
+{% endif %}
+
+{% if new_invoice_number != blank %}{% assign invoice_number = new_invoice_number %}{% endif %}
+
+{% assign manual_payment_method = manual_payment_method | strip %}
+{% assign category = category | strip | downcase %}
+{% assign payment_timing = payment_timing | strip | downcase %}
+{% assign invoice_number = invoice_number | strip %}
+{% capture personal_service_text %}
+  {% case category %}
+    {% when 'strandkorb' %}Wir wünschen Dir viel Freude mit Deinem Strandkorb.
+    {% when 'kamin' %}Wir wünschen Dir viel Freude mit Deinem Kamin.
+    {% else %}Wir wünschen Dir viel Freude mit Deiner Auswahl.
+  {% endcase %}
+{% endcapture %}
+{% assign personal_service_text = personal_service_text | strip %}
+
+{% comment %}
+  AUFTRAGSDATUM
+{% endcomment %}
+
+{% assign order_date = order.createdAt %}
+
+{% if order_date == blank %}
+  {% assign order_date = order.created_at %}
+{% endif %}
+
+{% comment %}
+  AUTOMATISCHE ZAHLUNGSART
+
+  Alternative Variablen werden nacheinander geprüft.
+  Verfügbarkeit in MS Order Printer muss getestet werden.
+{% endcomment %}
+
+{% assign automatic_payment_method = paymentInfo.paymentMethod %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = paymentInfo.method %}
+{% endif %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = paymentInfo.paymentMethods | join: ', ' %}
+{% endif %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = order.paymentMethod %}
+{% endif %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = order.paymentGatewayNames | join: ', ' %}
+{% endif %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = paymentInfo.gateway %}
+{% endif %}
+
+{% if automatic_payment_method == blank %}
+  {% assign automatic_payment_method = order.gateway %}
+{% endif %}
+
+{% comment %}
+  ZAHLUNGSART AUSWÄHLEN
+
+  Manuelles Metafeld hat Vorrang.
+{% endcomment %}
+
+{% if manual_payment_method != blank %}
+  {% assign payment_method = manual_payment_method %}
+
+{% elsif automatic_payment_method != blank %}
+  {% assign payment_method = automatic_payment_method %}
+
+{% else %}
+  {% assign payment_method = 'Noch nicht hinterlegt' %}
+{% endif %}
+
+{% comment %}
+  ZAHLUNGSART VEREINHEITLICHEN
+{% endcomment %}
+
+{% assign payment_method_check = payment_method | strip | downcase %}
+
+{% case payment_method_check %}
+  {% when 'cash' %}
+    {% assign payment_method = 'Barzahlung' %}
+
+  {% when 'cash on delivery' %}
+    {% assign payment_method = 'Nachnahme' %}
+
+  {% when 'bank transfer' %}
+    {% assign payment_method = 'Banküberweisung' %}
+
+  {% when 'bank deposit' %}
+    {% assign payment_method = 'Banküberweisung' %}
+
+  {% when 'credit card' %}
+    {% assign payment_method = 'Kreditkarte' %}
+
+  {% when 'paypal' %}
+    {% assign payment_method = 'PayPal' %}
+
+  {% when 'paypal express checkout' %}
+    {% assign payment_method = 'PayPal' %}
+
+  {% when 'klarna' %}
+    {% assign payment_method = 'Klarna' %}
+
+  {% when 'apple pay' %}
+    {% assign payment_method = 'Apple Pay' %}
+
+  {% when 'google pay' %}
+    {% assign payment_method = 'Google Pay' %}
+
+  {% when 'gift card' %}
+    {% assign payment_method = 'Gutschein' %}
+
+  {% when 'shopify_payments' %}
+    {% assign payment_method = 'Shopify Payments' %}
+
+  {% when 'shopify payments' %}
+    {% assign payment_method = 'Shopify Payments' %}
+{% endcase %}
+
+{% comment %}
+  ZAHLUNGSSTATUS
+
+  Der Zahlungsstatus ist unabhängig
+  von der manuell ausgewählten Zahlungsart.
+{% endcomment %}
+
+{% assign payment_status = order.financialStatus %}
+
+{% if payment_status == blank %}
+  {% assign payment_status = order.financial_status %}
+{% endif %}
+
+{% if payment_status == blank %}
+  {% assign payment_status = order.displayFinancialStatus %}
+{% endif %}
+
+{% if payment_status == blank %}
+  {% assign payment_status = paymentInfo.paymentStatus %}
+{% endif %}
+
+{% if payment_status == blank %}
+  {% assign payment_status = paymentInfo.status %}
+{% endif %}
+
+{% if payment_status == blank %}
+  {% assign payment_status = order.paymentStatus %}
+{% endif %}
+
+{% assign payment_status_check = payment_status | strip | downcase %}
+
+{% case payment_status_check %}
+  {% when 'paid' %}
+    {% assign payment_status_text = 'Bezahlt' %}
+    {% assign payment_status_color = '#278047' %}
+
+  {% when 'bezahlt' %}
+    {% assign payment_status_text = 'Bezahlt' %}
+    {% assign payment_status_color = '#278047' %}
+
+  {% when 'pending' %}
+    {% assign payment_status_text = 'Offen' %}
+
+  {% when 'unpaid' %}
+    {% assign payment_status_text = 'Offen' %}
+
+  {% when 'payment pending' %}
+    {% assign payment_status_text = 'Offen' %}
+
+  {% when 'partially_paid' %}
+    {% assign payment_status_text = 'Teilweise bezahlt' %}
+
+  {% when 'partially paid' %}
+    {% assign payment_status_text = 'Teilweise bezahlt' %}
+
+  {% when 'authorized' %}
+    {% assign payment_status_text = 'Zahlung autorisiert' %}
+
+  {% when 'refunded' %}
+    {% assign payment_status_text = 'Vollständig erstattet' %}
+    {% assign payment_status_color = '#278047' %}
+
+  {% when 'partially_refunded' %}
+    {% assign payment_status_text = 'Teilweise erstattet' %}
+
+  {% when 'partially refunded' %}
+    {% assign payment_status_text = 'Teilweise erstattet' %}
+
+  {% when 'voided' %}
+    {% assign payment_status_text = 'Zahlung storniert' %}
+
+  {% when 'expired' %}
+    {% assign payment_status_text = 'Zahlungsautorisierung abgelaufen' %}
+
+  {% else %}
+    {% if payment_status != blank %}
+      {% assign payment_status_text = payment_status %}
+    {% else %}
+      {% assign payment_status_text = '' %}
+    {% endif %}
+{% endcase %}
+
+{% comment %}
+  ZAHLUNGSSTATUS UND HINWEIS-KÄSTCHEN GETRENNT
+  Der tatsächliche Zahlungsstatus hat Vorrang. Fehlt er, wird der
+  Statustext ersatzweise aus dem Metafeld Zahlungszeitpunkt abgeleitet.
+  Der Eigentumsvorbehalt richtet sich weiterhin ausschließlich nach dem
+  tatsächlichen Zahlungsstatus. Die Zahlungshinweise bleiben unverändert.
+{% endcomment %}
+{% assign payment_open = false %}
+{% assign payment_confirmed = false %}
+{% assign show_payment_hint = false %}
+{% case payment_status_check %}
+  {% when 'paid', 'bezahlt' %}
+    {% assign payment_confirmed = true %}
+    {% assign payment_status_text = 'Vollständig bezahlt' %}
+    {% assign payment_status_color = '#278047' %}
+  {% when 'pending', 'unpaid', 'payment pending', 'partially_paid', 'partially paid', 'authorized', 'expired' %}
+    {% assign payment_open = true %}
+  {% when 'refunded', 'partially_refunded', 'partially refunded', 'voided' %}
+    {% assign payment_open = false %}
+{% endcase %}
+{% if payment_status_check == blank %}
+  {% case payment_timing %}
+    {% when 'vorkasse', 'nach erhalt' %}
+      {% assign payment_status_text = 'Offen' %}
+      {% assign payment_status_color = '#00003e' %}
+    {% when 'bereits bezahlt' %}
+      {% assign payment_status_text = 'Bereits bezahlt' %}
+      {% assign payment_status_color = '#00003e' %}
+  {% endcase %}
+{% endif %}
+{% if payment_open or payment_status_check == blank %}
+  {% if payment_timing == 'vorkasse' or payment_timing == 'nach erhalt' %}
+    {% assign show_payment_hint = true %}
+  {% endif %}
+{% endif %}
+{% assign is_bank_transfer = false %}
+{% assign payment_method_lower = payment_method | downcase %}
+{% if payment_method_lower contains 'überweisung'
+  or payment_method_lower contains 'vorkasse'
+  or payment_method_lower contains 'bank transfer'
+  or payment_method_lower contains 'bank deposit'
+%}
+  {% assign is_bank_transfer = true %}
+{% endif %}
+
+{% comment %}
+  PRÜFUNG AUF ANZEIGBARE UVP
+{% endcomment %}
+
+{% for item in lineItems %}
+  {% assign compare_price_string = item.compareAtPrice
+    | remove: 'EUR'
+    | remove: '€'
+    | remove: '.'
+    | remove: ','
+    | remove: ' '
+    | remove: ' '
+    | remove: ' '
+    | strip
+  %}
+
+  {% assign current_price_string = item.price
+    | remove: 'EUR'
+    | remove: '€'
+    | remove: '.'
+    | remove: ','
+    | remove: ' '
+    | remove: ' '
+    | remove: ' '
+    | strip
+  %}
+
+  {% assign compare_price = compare_price_string | plus: 0 %}
+  {% assign current_price = current_price_string | plus: 0 %}
+
+  {% if item.compareAtPrice != blank and item.price != blank and compare_price > current_price and current_price > 0 %}
+    {% assign has_uvp = true %}
+  {% endif %}
+{% endfor %}
+
+{% comment %}
+  PERSÖNLICHER RABATT
+{% endcomment %}
+
+{% assign personal_discount_string = total.discount.value
+  | remove: 'EUR'
+  | remove: '€'
+  | remove: '.'
+  | remove: ','
+  | remove: '-'
+  | remove: '−'
+  | remove: ' '
+  | remove: ' '
+  | remove: ' '
+  | strip
+%}
+
+{% assign personal_discount = personal_discount_string | plus: 0 %}
+
+<div
+  style="
+    width:100%;
+    box-sizing:border-box;
+    padding:7mm 10mm;
+    margin:0 auto;
+    background-color:#ffffff;
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:9pt;
+    line-height:1.35;
+    color:#00003e;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  "
+>
+  <!-- LOGO -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      border-collapse:collapse;
+      margin-bottom:12px;
+    "
+  >
+    <tr>
+      <td
+        align="center"
+        style="text-align:center;padding:0;"
+      >
+        <img
+          src="https://cdn.shopify.com/s/files/1/1048/4806/4852/files/SK-Logo-00003E-transparent.png?v=1788033411"
+          alt="SK Strandkörbe und Kamine"
+          width="260"
+          style="
+            display:inline-block;
+            width:260px;
+            max-width:100%;
+            height:auto;
+            border:0;
+            margin:0 auto;
+          "
+        >
+      </td>
+    </tr>
+  </table>
+
+  <!-- UNTERNEHMENSZEILE -->
+
+  <div
+    style="
+      text-align:center;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:8pt;
+      font-weight:bold;
+      color:#00003e;
+      padding-bottom:9px;
+      margin-bottom:14px;
+      border-bottom:2px solid #00003e;
+    "
+  >
+    SK Strandkörbe &amp; Kamine · Stephan Kosser · Falkenseer Chaussee 21 · 13583 Berlin
+  </div>
+
+  {% comment %}
+    ABHOLUNG – gleiche Logik in allen SK-Vorlagen (Rechnung, Lieferschein, Angebot, Auftragsbestaetigung).
+    Custom Query: node(id: $id) { ... on Order { fulfillmentOrders } ... on DraftOrder { shippingLine } }
+    Bestellung: alle nicht stornierten Fulfillment Orders = PICK_UP.
+    Bestellentwurf: shippingLine.deliveryCategory = pick-up (oder Titel exakt aus pickup_labels).
+  {% endcomment %}
+  {% assign is_store_pickup = false %}
+  {% assign pickup_source = custom.node | default: custom %}
+  {% assign fulfillment_nodes = pickup_source.fulfillmentOrders.nodes %}
+  {% if fulfillment_nodes != blank %}
+    {% assign fulfillment_count = 0 %}
+    {% assign fulfillment_pickup_count = 0 %}
+    {% for fulfillment_node in fulfillment_nodes %}
+      {% unless fulfillment_node.status == 'CANCELLED' %}
+        {% assign fulfillment_count = fulfillment_count | plus: 1 %}
+        {% if fulfillment_node.deliveryMethod.methodType == 'PICK_UP' %}
+          {% assign fulfillment_pickup_count = fulfillment_pickup_count | plus: 1 %}
+        {% endif %}
+      {% endunless %}
+    {% endfor %}
+    {% if fulfillment_count > 0 and fulfillment_pickup_count == fulfillment_count %}
+      {% assign is_store_pickup = true %}
+    {% endif %}
+  {% elsif pickup_source.shippingLine != blank %}
+    {% assign pickup_labels = 'abholung|zur abholung|selbstabholung|abholung in der filiale|abholung im geschäft|abholung in unserer ausstellung|local pickup|local pick-up|pickup|pick up|pick-up|pick_up|store pickup|in-store pickup' | split: '|' %}
+    {% assign draft_category = pickup_source.shippingLine.deliveryCategory | strip | downcase %}
+    {% assign draft_title = pickup_source.shippingLine.title | strip | downcase %}
+    {% if draft_category contains 'pick' or pickup_labels contains draft_title %}
+      {% assign is_store_pickup = true %}
+    {% endif %}
+  {% endif %}
+
+  <!-- ADRESSBEREICH -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      margin-bottom:15px;
+      border-bottom:1px solid #e5e0d7;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:9pt;
+      color:#00003e;
+      line-height:1.35;
+    "
+  >
+    <tr>
+      <!-- RECHNUNGSANSCHRIFT -->
+
+      <td
+        width="50%"
+        valign="top"
+        style="
+          width:50%;
+          padding:2px 16px 13px 0;
+          vertical-align:top;
+          border:0;
+          font-family:Arial,Helvetica,sans-serif;
+          font-size:9pt;
+          color:#00003e;
+          line-height:1.35;
+        "
+      >
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            margin-bottom:5px;
+            color:#00003e;
+          "
+        >
+          Rechnungsanschrift
+        </div>
+
+        {% if paymentInfo.address != blank %}
+          {% if paymentInfo.company != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ paymentInfo.company | escape }}
+            </div>
+          {% endif %}
+
+          {% if paymentInfo.customerName != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ paymentInfo.customerName | escape }}
+            </div>
+          {% endif %}
+
+          <div
+            style="
+              margin:0;
+              padding:0;
+              line-height:1.35;
+              white-space:pre-line;
+              overflow-wrap:break-word;
+            "
+          >
+            {{ paymentInfo.address }}
+          </div>
+
+        {% elsif pos_address != blank %}
+          <div
+            style="
+              margin:0;
+              padding:0;
+              white-space:pre-line;
+              line-height:1.35;
+            "
+          >
+            {{ pos_address | escape | strip }}
+          </div>
+
+        {% elsif customer.name != blank %}
+          <div style="margin:0;padding:0;line-height:1.35;">
+            {{ customer.name | escape }}
+          </div>
+
+        {% else %}
+          —
+        {% endif %}
+
+        {% if customer.phone != blank %}
+          <div
+            style="
+              margin-top:3px;
+              line-height:1.35;
+            "
+          >
+            Telefon: {{ customer.phone | escape }}
+          </div>
+        {% endif %}
+      </td>
+
+      <!-- LIEFERANSCHRIFT -->
+
+      <td
+        width="50%"
+        valign="top"
+        style="
+          width:50%;
+          padding:2px 0 13px 0;
+          vertical-align:top;
+          border:0;
+          font-family:Arial,Helvetica,sans-serif;
+          font-size:9pt;
+          color:#00003e;
+          line-height:1.35;
+        "
+      >
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            margin-bottom:5px;
+            color:#00003e;
+          "
+        >
+          {% if is_store_pickup %}
+            Abholung in unserer Ausstellung
+          {% else %}
+            Lieferanschrift
+          {% endif %}
+        </div>
+
+        {% if is_store_pickup %}
+          <div style="margin:0;padding:0;line-height:1.35;">SK Strandkörbe &amp; Kamine</div>
+          <div style="margin:0;padding:0;line-height:1.35;">Falkenseer Chaussee 21</div>
+          <div style="margin:0;padding:0;line-height:1.35;">13583 Berlin</div>
+
+        {% elsif shippingAddress.address != blank %}
+          {% if shippingAddress.company != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ shippingAddress.company | escape }}
+            </div>
+          {% endif %}
+
+          {% if shippingAddress.customerName != blank %}
+            <div style="margin:0;padding:0;line-height:1.35;">
+              {{ shippingAddress.customerName | escape }}
+            </div>
+          {% endif %}
+
+          <div
+            style="
+              margin:0;
+              padding:0;
+              line-height:1.35;
+              white-space:pre-line;
+              overflow-wrap:break-word;
+            "
+          >
+            {{ shippingAddress.address }}
+          </div>
+
+          {% if shippingAddress.phone != blank %}
+            <div
+              style="
+                margin-top:3px;
+                line-height:1.35;
+              "
+            >
+              Telefon: {{ shippingAddress.phone | escape }}
+            </div>
+          {% endif %}
+
+        {% else %}
+          Noch keine separate Lieferanschrift angegeben
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <!-- DOKUMENTTITEL -->
+
+  <div
+    style="
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:19pt;
+      font-weight:bold;
+      color:#00003e;
+      letter-spacing:0.2px;
+      line-height:1.15;
+      margin-top:10px;
+      margin-bottom:7px;
+    "
+  >
+    AUFTRAGSBESTÄTIGUNG
+  </div>
+
+  <!-- AUFTRAGSDATEN -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    bgcolor="#f5f2ec"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      background-color:#f5f2ec;
+      margin-bottom:16px;
+      font-family:Arial,Helvetica,sans-serif;
+      color:#00003e;
+    "
+  >
+    <tr>
+      <!-- AUFTRAGSNUMMER -->
+
+      <td
+        width="33%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="
+          width:33%;
+          border:0;
+          border-right:1px solid #e5e0d7;
+          background-color:#f5f2ec;
+          padding:10px 8px;
+          vertical-align:top;
+          overflow-wrap:break-word;
+        "
+      >
+        <div
+          style="
+            font-size:7.5pt;
+            font-weight:bold;
+            color:#00003e;
+            margin-bottom:4px;
+          "
+        >
+          Auftragsnummer
+        </div>
+
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          {{ order.name | escape }}
+        </div>
+      </td>
+
+      <!-- AUFTRAGSDATUM -->
+
+      <td
+        width="33%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="
+          width:33%;
+          border:0;
+          border-right:1px solid #e5e0d7;
+          background-color:#f5f2ec;
+          padding:10px 8px;
+          vertical-align:top;
+          overflow-wrap:break-word;
+        "
+      >
+        <div
+          style="
+            font-size:7.5pt;
+            font-weight:bold;
+            color:#00003e;
+            margin-bottom:4px;
+          "
+        >
+          Auftragsdatum
+        </div>
+
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          {% if order_date != blank %}
+            {{ order_date | date: '%d.%m.%Y' }}
+
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </td>
+
+      <!-- LIEFERZEIT -->
+
+      <td
+        width="34%"
+        valign="top"
+        bgcolor="#f5f2ec"
+        style="
+          width:34%;
+          border:0;
+          border-right:1px solid #e5e0d7;
+          background-color:#f5f2ec;
+          padding:10px 8px;
+          vertical-align:top;
+          overflow-wrap:break-word;
+        "
+      >
+        <div
+          style="
+            font-size:7.5pt;
+            font-weight:bold;
+            color:#00003e;
+            margin-bottom:4px;
+          "
+        >
+          Lieferzeit
+        </div>
+
+        <div
+          style="
+            font-size:9pt;
+            font-weight:bold;
+            color:#00003e;
+            overflow-wrap:break-word;
+          "
+        >
+          {% if delivery_time != blank %}
+            {{ delivery_time | escape }}
+
+          {% else %}
+            Noch nicht angegeben
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- EINLEITUNG -->
+
+  <div
+    style="
+      margin-top:12px;
+      margin-bottom:14px;
+      font-family:Arial,Helvetica,sans-serif;
+      color:#00003e;
+    "
+  >
+    <div
+      style="
+        font-size:11pt;
+        font-weight:bold;
+        line-height:1.3;
+        margin-bottom:5px;
+        color:#00003e;
+      "
+    >
+      Für die Momente, die Dir gehören.
+    </div>
+
+    <div
+      style="
+        font-size:9pt;
+        font-weight:normal;
+        line-height:1.35;
+        color:#00003e;
+      "
+    >
+      Vielen Dank für Deinen Einkauf bei SK Strandkörbe &amp; Kamine.
+    </div>
+  </div>
+
+  <!-- ARTIKELTABELLE -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      margin-top:7px;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:9pt;
+      line-height:1.35;
+      color:#00003e;
+    "
+  >
+    <thead style="display:table-header-group;">
+      <tr>
+        <th
+          width="52%"
+          align="left"
+          bgcolor="#f5f2ec"
+          style="
+            width:52%;
+            text-align:left;
+            padding:8px 7px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Beschreibung
+        </th>
+
+        <th
+          width="7%"
+          align="center"
+          bgcolor="#f5f2ec"
+          style="
+            width:7%;
+            text-align:center;
+            padding:8px 2px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Menge
+        </th>
+
+        <th
+          width="7%"
+          align="right"
+          bgcolor="#f5f2ec"
+          style="
+            width:7%;
+            text-align:right;
+            padding:8px 3px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          MwSt.
+        </th>
+
+        <th
+          width="19%"
+          align="right"
+          bgcolor="#f5f2ec"
+          style="
+            width:19%;
+            text-align:right;
+            padding:8px 4px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Einzelpreis
+        </th>
+
+        <th
+          width="15%"
+          align="right"
+          bgcolor="#f5f2ec"
+          style="
+            width:15%;
+            text-align:right;
+            padding:8px 7px;
+            background-color:#f5f2ec;
+            border:0;
+            font-size:8pt;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Gesamtpreis
+        </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for item in lineItems %}
+        {% assign compare_price_string = item.compareAtPrice
+          | remove: 'EUR'
+          | remove: '€'
+          | remove: '.'
+          | remove: ','
+          | remove: ' '
+          | remove: ' '
+          | remove: ' '
+          | strip
+        %}
+
+        {% assign current_price_string = item.price
+          | remove: 'EUR'
+          | remove: '€'
+          | remove: '.'
+          | remove: ','
+          | remove: ' '
+          | remove: ' '
+          | remove: ' '
+          | strip
+        %}
+
+        {% assign compare_price = compare_price_string | plus: 0 %}
+        {% assign current_price = current_price_string | plus: 0 %}
+        {% assign show_item_uvp = false %}
+
+        {% if item.compareAtPrice != blank
+          and item.price != blank
+          and compare_price > current_price
+          and current_price > 0
+        %}
+          {% assign show_item_uvp = true %}
+        {% endif %}
+
+        <tr
+          style="
+            page-break-inside:avoid;
+            break-inside:avoid;
+          "
+        >
+          <!-- ARTIKELBESCHREIBUNG -->
+
+          <td
+            width="52%"
+            valign="top"
+            style="
+              width:52%;
+              padding:9px 7px;
+              border:0;
+              border-bottom:1px solid #e5e0d7;
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              line-height:1.35;
+              color:#00003e;
+              overflow-wrap:break-word;
+            "
+          >
+            <div
+              style="
+                font-size:9.5pt;
+                font-weight:bold;
+                line-height:1.3;
+                color:#00003e;
+                margin-bottom:3px;
+              "
+            >
+              {{ item.name | escape }}
+            </div>
+
+            {% if item.sku != blank %}
+              <div
+                style="
+                  margin-top:2px;
+                  font-size:8pt;
+                  line-height:1.3;
+                  color:#595969;
+                "
+              >
+                Art.-Nr.: {{ item.sku | escape }}
+              </div>
+            {% endif %}
+
+            {% if item.variantName != blank %}
+              {% unless item.variantName == 'Default Title' %}
+                <div
+                  style="
+                    margin-top:2px;
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                  "
+                >
+                  {{ item.variantName | escape }}
+                </div>
+              {% endunless %}
+            {% endif %}
+
+            {% for attribute in item.customAttributes %}
+              {% assign first_character = attribute.key | slice: 0, 1 %}
+
+              {% if attribute.value != blank and first_character != '_' %}
+                <div
+                  style="
+                    margin-top:2px;
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                  "
+                >
+                  {{ attribute.key | escape }}:
+                  {{ attribute.value | escape }}
+                </div>
+              {% endif %}
+            {% endfor %}
+
+            <!-- PERSÖNLICHER ARTIKELRABATT -->
+
+            {% for discountTag in item.discounts %}
+              {% assign line_discount_check = discountTag.valuePositive
+                | remove: 'EUR'
+                | remove: '€'
+                | remove: '.'
+                | remove: ','
+                | remove: '-'
+                | remove: '−'
+                | remove: ' '
+                | remove: ' '
+                | remove: ' '
+                | strip
+                | plus: 0
+              %}
+
+              {% if line_discount_check > 0 %}
+                <div
+                  style="
+                    margin-top:4px;
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                  "
+                >
+                  Persönlicher Rabatt:
+                  {{ discountTag.valuePositive }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </td>
+
+          <!-- MENGE -->
+
+          <td
+            width="7%"
+            align="center"
+            valign="top"
+            style="
+              width:7%;
+              padding:9px 2px;
+              border:0;
+              border-bottom:1px solid #e5e0d7;
+              text-align:center;
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              color:#00003e;
+            "
+          >
+            {{ item.qty }}
+          </td>
+
+          <!-- MEHRWERTSTEUER -->
+
+          <td
+            width="7%"
+            align="right"
+            valign="top"
+            style="
+              width:7%;
+              padding:9px 3px;
+              border:0;
+              border-bottom:1px solid #e5e0d7;
+              text-align:right;
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:8.5pt;
+              line-height:1.3;
+              color:#00003e;
+              white-space:normal;
+              overflow-wrap:break-word;
+              word-wrap:break-word;
+            "
+          >
+            {% if item.taxDescription != blank %}
+              {% assign vat_description = item.taxDescription
+                | replace: 'Tax:', ''
+                | replace: '19.00%', '19%'
+                | replace: '19.0%', '19%'
+                | replace: '19,00%', '19%'
+                | replace: '19,0%', '19%'
+                | replace: '19 %', '19%'
+                | replace: '7.00%', '7%'
+                | replace: '7.0%', '7%'
+                | replace: '7,00%', '7%'
+                | replace: '7,0%', '7%'
+              %}
+
+              {% assign vat_parts = vat_description | split: ', ' %}
+
+              {% for vat_part in vat_parts %}
+                <div
+                  style="
+                    font-size:8.5pt;
+                    line-height:1.3;
+                    color:#00003e;
+                    white-space:normal;
+                    word-wrap:break-word;
+                  "
+                >
+                  {{ vat_part | strip }}
+                </div>
+              {% endfor %}
+
+            {% else %}
+              —
+            {% endif %}
+          </td>
+
+          <!-- EINZELPREIS MIT UVP -->
+
+          <td
+            width="19%"
+            align="right"
+            valign="top"
+            style="
+              width:19%;
+              padding:9px 4px;
+              border:0;
+              border-bottom:1px solid #e5e0d7;
+              text-align:right;
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              color:#00003e;
+              font-variant-numeric:tabular-nums;
+              overflow-wrap:break-word;
+            "
+          >
+            {% if show_item_uvp %}
+              <div
+                style="
+                  margin:0;
+                  padding:0;
+                  text-align:right;
+                  line-height:1.65;
+                  white-space:nowrap;
+                  font-family:Arial,Helvetica,sans-serif;
+                "
+              >
+                <span
+                  style="
+                    font-size:7.5pt;
+                    font-weight:normal;
+                    color:#666666;
+                  "
+                  >UVP: {{ item.compareAtPrice -}}</span
+                ><br>
+
+                <span
+                  style="
+                    font-size:7.5pt;
+                    font-weight:normal;
+                    color:#00003e;
+                  "
+                  >Dein Preis</span
+                ><br>
+
+                <strong
+                  style="
+                    font-size:9pt;
+                    font-weight:bold;
+                    color:#00003e;
+                  "
+                >
+                  {{- item.price -}}
+                </strong>
+              </div>
+
+            {% else %}
+              <div
+                style="
+                  font-size:9pt;
+                  font-weight:normal;
+                  line-height:1.3;
+                  color:#00003e;
+                  white-space:nowrap;
+                "
+              >
+                {{ item.unitPrice }}
+              </div>
+            {% endif %}
+          </td>
+
+          <!-- GESAMTPREIS -->
+
+          <td
+            width="15%"
+            align="right"
+            valign="top"
+            style="
+              width:15%;
+              padding:9px 7px;
+              border:0;
+              border-bottom:1px solid #e5e0d7;
+              text-align:right;
+              vertical-align:top;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              font-weight:bold;
+              color:#00003e;
+              font-variant-numeric:tabular-nums;
+              overflow-wrap:break-word;
+            "
+          >
+            <div
+              style="
+                font-size:9pt;
+                font-weight:bold;
+                line-height:1.3;
+                color:#00003e;
+                white-space:nowrap;
+              "
+            >
+              {{ item.rowTotal }}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- PERSÖNLICHER SERVICE UND SUMMEN -->
+
+  <table
+    width="100%"
+    cellpadding="0"
+    cellspacing="0"
+    border="0"
+    style="
+      width:100%;
+      table-layout:fixed;
+      border-collapse:collapse;
+      margin-top:18px;
+      font-family:Arial,Helvetica,sans-serif;
+      color:#00003e;
+    "
+  >
+    <tr>
+      <!-- EINFACH. PERSÖNLICH. -->
+
+      <td
+        width="47%"
+        valign="top"
+        style="
+          width:47%;
+          padding:0 18px 0 0;
+          border:0;
+          vertical-align:top;
+          font-family:Arial,Helvetica,sans-serif;
+          color:#00003e;
+        "
+      >
+        <div
+          style="
+            margin-bottom:7px;
+            font-size:11pt;
+            line-height:1.25;
+            font-weight:bold;
+            color:#00003e;
+          "
+        >
+          Einfach. Persönlich.
+        </div>
+
+        <div
+          style="
+            margin:0;
+            padding:0;
+            font-size:9pt;
+            line-height:1.4;
+            color:#00003e;
+          "
+        >
+          Danke für Dein Vertrauen. {{ personal_service_text | escape }}
+        </div>
+
+        <div
+          style="
+            margin-top:9pt;
+            margin-bottom:5px;
+            font-size:9pt;
+            line-height:1.4;
+            color:#00003e;
+          "
+        >
+          Halte bei Rückfragen einfach Deine Auftragsnummer bereit.
+        </div>
+
+        <!-- ZAHLUNGSINFORMATIONEN -->
+        <div style="font-size:9pt;font-weight:bold;margin:10px 0 5px;">Zahlungsinformationen</div>
+        {% if payment_status_text != blank %}
+          <div style="font-size:8.5pt;line-height:1.4;margin-bottom:5px;">
+            <strong>Zahlungsstatus:</strong>
+            <span style="color:{{ payment_status_color }};">{{ payment_status_text | escape }}</span>
+          </div>
+        {% endif %}
+        <div style="font-size:8.5pt;line-height:1.4;margin-bottom:5px;">
+          <strong>Zahlung:</strong> {{ payment_method | escape }}
+        </div>
+        {% if show_payment_hint %}
+          <div style="background-color:#f5f2ec;padding:9px 10px;margin-top:8px;font-size:8pt;line-height:1.4;page-break-inside:avoid;">
+            <div style="font-size:10pt;font-weight:bold;margin-bottom:5px;">Hinweis</div>
+            {% if is_bank_transfer %}
+              {% if payment_timing == 'nach erhalt' %}
+                Wie vereinbart, kannst Du den offenen Betrag nach Erhalt Deiner Ware auf die unten angegebene
+                Bankverbindung überweisen.
+              {% elsif payment_timing == 'vorkasse' %}
+                Bitte überweise den offenen Betrag auf die unten angegebene Bankverbindung.
+                <div style="margin-top:5px;">
+                  Sobald Deine Zahlung bei uns eingegangen ist, kann Deine Bestellung wie vereinbart versendet oder
+                  abgeholt werden.
+                </div>
+              {% else %}
+                Bitte begleiche den offenen Betrag entsprechend der mit Dir vereinbarten Zahlungsbedingungen.
+              {% endif %}
+            {% else %}
+              {% if payment_timing == 'nach erhalt' %}
+                Wie vereinbart, erfolgt die Zahlung des offenen Betrags nach Erhalt Deiner Ware.
+              {% else %}
+                Bitte begleiche den offenen Betrag entsprechend der mit Dir vereinbarten Zahlungsart.
+              {% endif %}
+            {% endif %}
+            {% if invoice_number != blank %}
+              <div style="margin-top:6px;font-weight:bold;">Verwendungszweck: {{ invoice_number | escape }}</div>
+            {% else %}
+              <div style="margin-top:6px;font-weight:bold;">
+                Verwendungszweck: Rechnungsnummer noch nicht hinterlegt
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if payment_open %}
+          <div style="font-size:8pt;line-height:1.4;margin-top:9px;page-break-inside:avoid;">
+            <div style="font-weight:bold;margin-bottom:3px;">Eigentumsvorbehalt</div>
+            Die gelieferte Ware bleibt bis zur vollständigen Bezahlung des Kaufpreises Eigentum von SK Strandkörbe &amp;
+            Kamine.
+          </div>
+        {% endif %}
+      </td>
+
+      <!-- SUMMENBEREICH -->
+
+      <td
+        width="53%"
+        valign="top"
+        style="
+          width:53%;
+          padding:0;
+          vertical-align:top;
+          border:0;
+          font-family:Arial,Helvetica,sans-serif;
+          color:#00003e;
+        "
+      >
+        <table
+          width="100%"
+          cellpadding="0"
+          cellspacing="0"
+          border="0"
+          style="
+            width:100%;
+            table-layout:fixed;
+            border-collapse:collapse;
+            font-family:Arial,Helvetica,sans-serif;
+            font-size:9pt;
+            color:#00003e;
+          "
+        >
+          <!-- WARENWERT -->
+
+          <tr>
+            <td
+              width="65%"
+              valign="top"
+              style="
+                width:65%;
+                padding:4px 6px 4px 0;
+                vertical-align:top;
+                border:0;
+                font-size:9pt;
+                color:#00003e;
+              "
+            >
+              Warenwert
+            </td>
+
+            <td
+              width="35%"
+              align="right"
+              valign="top"
+              style="
+                width:35%;
+                padding:4px 0;
+                text-align:right;
+                vertical-align:top;
+                border:0;
+                font-size:9pt;
+                color:#00003e;
+                white-space:nowrap;
+                font-variant-numeric:tabular-nums;
+              "
+            >
+              {{ total.subtotal.value }}
+            </td>
+          </tr>
+
+          <!-- PERSÖNLICHER RABATT -->
+
+          {% if personal_discount > 0 %}
+            <tr>
+              <td
+                width="65%"
+                valign="top"
+                style="
+                  width:65%;
+                  padding:4px 6px 4px 0;
+                  border:0;
+                  font-size:9pt;
+                  color:#00003e;
+                "
+              >
+                Persönlicher Rabatt
+              </td>
+
+              <td
+                width="35%"
+                align="right"
+                valign="top"
+                style="
+                  width:35%;
+                  padding:4px 0;
+                  text-align:right;
+                  border:0;
+                  font-size:9pt;
+                  color:#00003e;
+                  white-space:nowrap;
+                  font-variant-numeric:tabular-nums;
+                "
+              >
+                {{ total.discount.value }}
+              </td>
+            </tr>
+          {% endif %}
+
+          <!-- VERSANDKOSTEN -->
+
+          <tr>
+            <td
+              width="65%"
+              valign="top"
+              style="
+                width:65%;
+                padding:4px 6px 4px 0;
+                border:0;
+                font-size:9pt;
+                color:#00003e;
+              "
+            >
+              Versandkosten
+            </td>
+
+            <td
+              width="35%"
+              align="right"
+              valign="top"
+              style="
+                width:35%;
+                padding:4px 0;
+                text-align:right;
+                border:0;
+                font-size:9pt;
+                color:#00003e;
+                white-space:nowrap;
+                font-variant-numeric:tabular-nums;
+              "
+            >
+              {% if total.shipping.value != blank %}
+                {{ total.shipping.value }}
+
+              {% elsif total.shipping.isFreeShipping == true %}
+                Kostenfrei
+
+              {% else %}
+                <span style="white-space:normal;">Nicht hinterlegt</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <!-- UMSATZSTEUER -->
+
+          {% if total.tax.details != blank %}
+            {% for taxDetail in total.tax.details %}
+              <tr>
+                <td
+                  width="65%"
+                  valign="top"
+                  style="
+                    width:65%;
+                    padding:4px 6px 4px 0;
+                    border:0;
+                    font-size:9pt;
+                    color:#00003e;
+                    line-height:1.3;
+                  "
+                >
+                  Umsatzsteuer
+
+                  {{
+                    taxDetail.label
+                    | replace: '19.00%', '19%'
+                    | replace: '19.0%', '19%'
+                    | replace: '19,00%', '19%'
+                    | replace: '19,0%', '19%'
+                    | replace: '7.00%', '7%'
+                    | replace: '7.0%', '7%'
+                  }}
+                </td>
+
+                <td
+                  width="35%"
+                  align="right"
+                  valign="top"
+                  style="
+                    width:35%;
+                    padding:4px 0;
+                    text-align:right;
+                    border:0;
+                    font-size:9pt;
+                    color:#00003e;
+                    white-space:nowrap;
+                    font-variant-numeric:tabular-nums;
+                  "
+                >
+                  {{ taxDetail.value }}
+                </td>
+              </tr>
+            {% endfor %}
+
+          {% elsif total.tax.value != blank %}
+            <tr>
+              <td
+                width="65%"
+                valign="top"
+                style="
+                  width:65%;
+                  padding:4px 6px 4px 0;
+                  border:0;
+                  font-size:9pt;
+                  color:#00003e;
+                "
+              >
+                Umsatzsteuer
+              </td>
+
+              <td
+                width="35%"
+                align="right"
+                valign="top"
+                style="
+                  width:35%;
+                  padding:4px 0;
+                  text-align:right;
+                  border:0;
+                  font-size:9pt;
+                  color:#00003e;
+                  white-space:nowrap;
+                  font-variant-numeric:tabular-nums;
+                "
+              >
+                {{ total.tax.value }}
+              </td>
+            </tr>
+          {% endif %}
+
+          <!-- ABSTAND ZUM GESAMTBETRAG -->
+
+          <tr>
+            <td
+              colspan="2"
+              style="
+                height:7px;
+                line-height:7px;
+                padding:0;
+                border:0;
+              "
+            >
+              &nbsp;
+            </td>
+          </tr>
+
+          <!-- AUFTRAGSBETRAG BRUTTO -->
+
+          <tr
+            style="
+              page-break-inside:avoid;
+              break-inside:avoid;
+            "
+          >
+            <td
+              colspan="2"
+              style="
+                padding:11px 0 0 0;
+                border-top:1px solid #e5e0d7;
+                font-family:Arial,Helvetica,sans-serif;
+                color:#00003e;
+              "
+            >
+              <div
+                style="
+                  font-size:9pt;
+                  font-weight:normal;
+                  text-align:right;
+                  color:#00003e;
+                  margin-bottom:4px;
+                "
+              >
+                {% if total.shipping.value == blank and total.shipping.isFreeShipping != true %}
+                  Betrag inkl. MwSt. (Versand offen)
+                {% else %}
+                  Auftragsbetrag brutto
+                {% endif %}
+              </div>
+
+              <div
+                style="
+                  font-size:14pt;
+                  font-weight:bold;
+                  line-height:1.2;
+                  text-align:right;
+                  color:#00003e;
+                  white-space:nowrap;
+                  font-variant-numeric:tabular-nums;
+                "
+              >
+                {{ total.grandTotal.value }}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ERGÄNZENDE INFORMATIONEN -->
+
+  {% assign additional_information_check = additional_information | strip %}
+
+  {% if additional_information_check != blank %}
+    <table
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      bgcolor="#f5f2ec"
+      style="
+        width:100%;
+        table-layout:fixed;
+        border-collapse:collapse;
+        margin-top:18px;
+        background-color:#f5f2ec;
+        font-family:Arial,Helvetica,sans-serif;
+        color:#00003e;
+      "
+    >
+      <tr>
+        <td
+          bgcolor="#f5f2ec"
+          valign="top"
+          style="
+            padding:12px 13px;
+            border:0;
+            background-color:#f5f2ec;
+            font-family:Arial,Helvetica,sans-serif;
+            color:#00003e;
+            vertical-align:top;
+            overflow-wrap:break-word;
+            word-wrap:break-word;
+          "
+        >
+          <div
+            style="
+              margin:0 0 6px 0;
+              font-size:10pt;
+              font-weight:bold;
+              line-height:1.3;
+              color:#00003e;
+              page-break-after:avoid;
+              break-after:avoid;
+            "
+          >
+            Ergänzende Informationen
+          </div>
+
+          <div
+            style="
+              margin:0;
+              padding:0;
+              font-family:Arial,Helvetica,sans-serif;
+              font-size:9pt;
+              line-height:1.4;
+              font-weight:normal;
+              color:#00003e;
+              white-space:pre-wrap;
+              overflow-wrap:break-word;
+              word-wrap:break-word;
+            "
+          >
+            {{ additional_information | escape | strip }}
+          </div>
+        </td>
+      </tr>
+    </table>
+  {% endif %}
+
+  <!-- DOKUMENTHINWEISE -->
+
+  <div
+    style="
+      margin-top:17px;
+      margin-bottom:12px;
+      padding:0;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:8pt;
+      line-height:1.35;
+      font-weight:normal;
+      color:#666666;
+      page-break-inside:avoid;
+      break-inside:avoid;
+    "
+  >
+    {% if has_uvp %}
+      <div
+        style="
+          margin:0 0 4px 0;
+          font-size:8pt;
+          line-height:1.35;
+          color:#666666;
+        "
+      >
+        UVP = unverbindliche Preisempfehlung des jeweiligen Herstellers.
+      </div>
+    {% endif %}
+
+    <div
+      style="
+        margin:0;
+        padding:0;
+        font-size:8pt;
+        line-height:1.35;
+        color:#666666;
+      "
+    >
+      Dieses Dokument ist eine Auftragsbestätigung und keine Rechnung.
+    </div>
+  </div>
+
+  <!-- FUSSZEILE -->
+
+  <div
+    style="
+      margin-top:10px;
+      padding-top:9px;
+      border-top:2px solid #00003e;
+      text-align:center;
+      font-family:Arial,Helvetica,sans-serif;
+      font-size:8pt;
+      line-height:1.35;
+      color:#00003e;
+      page-break-inside:avoid;
+      break-inside:avoid;
+    "
+  >
+    <strong
+      style="
+        font-family:Arial,Helvetica,sans-serif;
+        font-size:8pt;
+        font-weight:bold;
+        color:#00003e;
+      "
+    >
+      SK Strandkörbe &amp; Kamine · Stephan Kosser
+    </strong>
+
+    <br>
+
+    Falkenseer Chaussee 21 · 13583 Berlin · Tel. 030 83031512 · www.sk-shopping.de · info@sk-shopping.de
+
+    <br>
+
+    IBAN: DE23 1004 0048 0422 1362 00 · BIC: COBADEFFXXX
+
+    <br>
+
+    USt-IdNr.: DE155515036 · Steuernummer: 19/394/01078
+  </div>
+</div>
